@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::diff_merge::{block_plain_text, paragraph_plain_text};
 use docx4_model::{Block, InlineNode, Paragraph, Run, RunItem, Table, TableRow, WordDocument};
 
 /// Template data value supporting scalars, booleans, lists, and nested records.
@@ -174,8 +175,7 @@ pub fn render_inline_template(input: &str, ctx: &TemplateContext, replaced: &mut
 }
 
 fn render_paragraph_in_place(p: &mut Paragraph, ctx: &TemplateContext, replaced: &mut usize) {
-    // Coalesce run text when a placeholder spans adjacent runs
-    let full = crate::diff_merge::paragraph_plain_text(p);
+    let full = paragraph_plain_text(p);
     if !full.contains("{{") {
         return;
     }
@@ -203,7 +203,7 @@ fn row_text(row: &TableRow) -> String {
     let mut s = String::new();
     for cell in &row.cells {
         for blk in &cell.blocks {
-            s.push_str(&crate::diff_merge::block_plain_text(blk));
+            s.push_str(&block_plain_text(blk));
         }
     }
     s
@@ -284,7 +284,7 @@ pub fn render_document_template(
     while i < old_blocks.len() {
         let blk = &old_blocks[i];
         if let Block::Paragraph(p) = blk {
-            let txt = crate::diff_merge::paragraph_plain_text(p);
+            let txt = paragraph_plain_text(p);
             let trimmed = txt.trim();
             if let Some(rest) = trimmed.strip_prefix("{{#if ") {
                 if let Some(key) = rest.strip_suffix("}}") {
@@ -292,12 +292,11 @@ pub fn render_document_template(
                         .lookup(key.trim())
                         .map(TemplateValue::is_truthy)
                         .unwrap_or(false);
-                    // Find matching {{/if}}
                     let mut end_idx = old_blocks.len();
                     let mut j = i + 1;
                     while j < old_blocks.len() {
                         if let Block::Paragraph(ep) = &old_blocks[j] {
-                            if crate::diff_merge::paragraph_plain_text(ep).trim() == "{{/if}}" {
+                            if paragraph_plain_text(ep).trim() == "{{/if}}" {
                                 end_idx = j;
                                 break;
                             }

@@ -27,6 +27,7 @@ const HEADER_LEN: usize = 24;
 
 /// Error returned when decoding or encoding fails integrity or safety bounds checks.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CodecError {
     InvalidMagic,
     UnsupportedVersion(u16),

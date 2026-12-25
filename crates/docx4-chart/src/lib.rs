@@ -13,8 +13,8 @@ pub mod trendline_stats;
 
 pub use advanced_plots::{
     compile_box_whisker_chart, compile_bubble_chart, compile_combo_chart, compile_funnel_chart,
-    compile_radar_chart, compile_stock_chart, compile_waterfall_chart, BubbleCircleMeta,
-    BubbleCollisionReport, BubbleOverlapPair, PlotRect, RadarStyle,
+    compile_radar_chart, compile_stock_chart, compile_sunburst_chart, compile_waterfall_chart,
+    BubbleCircleMeta, BubbleCollisionReport, BubbleOverlapPair, PlotRect, RadarStyle,
 };
 pub use annotations::{
     build_legend_entries, compute_error_bar_deltas, emit_data_labels_with_leaders,
@@ -64,6 +64,7 @@ pub enum ChartPlotKind {
     Waterfall,
     Funnel,
     BoxWhisker,
+    Sunburst,
     Combo,
 }
 
@@ -89,6 +90,8 @@ pub enum MarkerSymbol {
 pub struct ChartSeries {
     pub name: String,
     pub categories: Vec<String>,
+    /// Multi-level hierarchical categories (outermost to innermost) for ChartEx Sunburst/Treemap.
+    pub category_levels: Vec<Vec<String>>,
     pub x_values: Vec<f64>,
     pub y_values: Vec<f64>,
     pub fill_hex: Option<String>,

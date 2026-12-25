@@ -207,6 +207,8 @@ pub struct DocChpProps {
     pub istd: u16,
     pub bold: bool,
     pub italic: bool,
+    pub bold_bi: bool,
+    pub italic_bi: bool,
     pub underline: bool,
     pub strike: bool,
     pub double_strike: bool,
@@ -232,6 +234,8 @@ impl Default for DocChpProps {
             istd: 10,
             bold: false,
             italic: false,
+            bold_bi: false,
+            italic_bi: false,
             underline: false,
             strike: false,
             double_strike: false,
@@ -260,6 +264,7 @@ pub struct DocPapProps {
     pub keep_lines: bool,
     pub keep_next: bool,
     pub page_break_before: bool,
+    pub contextual_spacing: bool,
     pub in_table: bool,
     pub is_table_row_end: bool,
     pub table_depth: u32,
@@ -380,8 +385,10 @@ impl DocChpProps {
                 0x4A30 if op.len() >= 2 => self.istd = u16::from_le_bytes([op[0], op[1]]),
                 0x0800 if !op.is_empty() => self.is_deleted = op[0] != 0,
                 0x0801 if !op.is_empty() => self.is_inserted = op[0] != 0,
-                0x0835 | 0x085C if !op.is_empty() => self.bold = toggle_bit(self.bold, op[0]),
-                0x0836 | 0x085D if !op.is_empty() => self.italic = toggle_bit(self.italic, op[0]),
+                0x0835 if !op.is_empty() => self.bold = toggle_bit(self.bold, op[0]),
+                0x085C if !op.is_empty() => self.bold_bi = toggle_bit(self.bold_bi, op[0]),
+                0x0836 if !op.is_empty() => self.italic = toggle_bit(self.italic, op[0]),
+                0x085D if !op.is_empty() => self.italic_bi = toggle_bit(self.italic_bi, op[0]),
                 0x0837 if !op.is_empty() => self.strike = toggle_bit(self.strike, op[0]),
                 0x2A53 if !op.is_empty() => self.double_strike = op[0] != 0,
                 0x083A if !op.is_empty() => self.small_caps = toggle_bit(self.small_caps, op[0]),
@@ -390,7 +397,7 @@ impl DocChpProps {
                 0x0855 if !op.is_empty() => self.special_char = op[0] != 0,
                 0x2A3E if !op.is_empty() => self.underline = op[0] != 0,
                 0x2A48 if !op.is_empty() => self.superscript_sub = op[0],
-                0x4A43 | 0x4A61 if op.len() >= 2 => {
+                0x4A43 if op.len() >= 2 => {
                     self.font_size_half_pt = u16::from_le_bytes([op[0], op[1]]).max(2);
                 }
                 0x4A4F if op.len() >= 2 => {
@@ -399,9 +406,13 @@ impl DocChpProps {
                 0x4A50 if op.len() >= 2 => {
                     self.ftc_east_asia = Some(u16::from_le_bytes([op[0], op[1]]))
                 }
-                0x4A51 | 0x4A60 if op.len() >= 2 => {
-                    self.ftc_bidi = Some(u16::from_le_bytes([op[0], op[1]]))
+                0x4A51 if op.len() >= 2 => {
+                    let ftc = u16::from_le_bytes([op[0], op[1]]);
+                    if self.ftc_ascii.is_none() {
+                        self.ftc_ascii = Some(ftc);
+                    }
                 }
+                0x4A60 if op.len() >= 2 => self.ftc_bidi = Some(u16::from_le_bytes([op[0], op[1]])),
                 0x2A42 if !op.is_empty() => self.color_hex = ico_to_hex(op[0]),
                 0x6870 if op.len() >= 4 => {
                     if op[3] != 0xFF {
@@ -428,6 +439,7 @@ impl DocPapProps {
                 0x2405 if !op.is_empty() => self.keep_lines = op[0] != 0,
                 0x2406 if !op.is_empty() => self.keep_next = op[0] != 0,
                 0x2407 if !op.is_empty() => self.page_break_before = op[0] != 0,
+                0x246D if !op.is_empty() => self.contextual_spacing = op[0] != 0,
                 0x2416 if !op.is_empty() => {
                     self.in_table = op[0] != 0;
                     if self.in_table && self.table_depth == 0 {

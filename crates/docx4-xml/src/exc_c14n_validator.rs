@@ -462,6 +462,7 @@ pub struct XsdElementRule {
 
 /// Single validation failure produced by `XsdSchemaValidator`.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct XsdValidationError {
     pub element_path: String,
     pub message: String,

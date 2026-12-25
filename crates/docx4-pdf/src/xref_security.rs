@@ -662,9 +662,9 @@ pub fn append_incremental_update(
     updated_objects: &[(u32, Vec<u8>)],
     root_id: u32,
     info_id: Option<u32>,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, crate::PdfError> {
     let prev_xref = find_last_startxref(base_pdf)
-        .ok_or_else(|| String::from("base PDF missing startxref offset"))?;
+        .ok_or_else(|| crate::PdfError::from("base PDF missing startxref offset"))?;
     let mut out = base_pdf.to_vec();
     if !out.ends_with(b"\n") {
         out.push(b'\n');

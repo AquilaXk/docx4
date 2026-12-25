@@ -55,6 +55,7 @@
     "dist/",
     "docx4_wasm.wasm",
     "PROVENANCE.json",
+    "verify-provenance.mjs",
     "LICENSE",
     "README.md",
     "index.html",

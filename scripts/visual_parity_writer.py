@@ -521,8 +521,7 @@ def main() -> int:
         for rel_doc in doc_list:
             doc_path = (root / rel_doc).resolve()
             if not doc_path.is_file():
-                print(f"SKIP missing: {rel_doc}", file=sys.stderr)
-                continue
+                sys.exit(f"ERROR: missing visual parity document: {rel_doc}")
             slug = rel_doc.replace("/", "__")
             if slug.endswith(".docx"):
                 slug = slug[:-5]

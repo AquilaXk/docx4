@@ -10,6 +10,7 @@ import {
   Docx4WasmBridge,
   WebGpuPageRenderer,
   isConnectMessage,
+  isUsableParentOrigin,
 } from "./dist/index.js";
 
 const canvas = document.getElementById("page-canvas");
@@ -262,6 +263,9 @@ function bindToolbarEvents() {
 
 function bindEmbedHandshake() {
   window.addEventListener("message", (event) => {
+    if (!isUsableParentOrigin(event.origin)) {
+      return;
+    }
     if (!bridge || !isConnectMessage(event.data)) {
       return;
     }

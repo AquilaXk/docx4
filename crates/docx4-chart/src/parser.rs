@@ -380,7 +380,8 @@ pub fn parse_chart_space_element(root: &XmlElement) -> Result<ChartSpaceModel, X
 }
 
 fn parse_chartex_space_element(root: &XmlElement) -> Result<ChartSpaceModel, XmlError> {
-    let mut data_map: std::collections::BTreeMap<String, (Vec<String>, Vec<f64>)> =
+    type ChartExDataEntry = (Vec<String>, Vec<Vec<String>>, Vec<f64>);
+    let mut data_map: std::collections::BTreeMap<String, ChartExDataEntry> =
         std::collections::BTreeMap::new();
 
     if let Some(cd_el) = root
@@ -393,6 +394,7 @@ fn parse_chartex_space_element(root: &XmlElement) -> Result<ChartSpaceModel, Xml
             }
             let did = d_el.attr("id").unwrap_or("0").to_string();
             let mut cats: Vec<String> = Vec::new();
+            let mut cat_levels: Vec<Vec<String>> = Vec::new();
             let mut vals: Vec<f64> = Vec::new();
             for dim in d_el.child_elements() {
                 if dim.local_name() == "strDim" {
@@ -402,8 +404,13 @@ fn parse_chartex_space_element(root: &XmlElement) -> Result<ChartSpaceModel, Xml
                             lvls.push(extract_cx_pt_strings(lvl));
                         }
                     }
-                    if let Some(first) = lvls.first() {
-                        let n = first.len();
+                    let n = lvls.iter().map(|v| v.len()).max().unwrap_or(0);
+                    if n > 0 {
+                        for lv in &mut lvls {
+                            if lv.len() < n {
+                                lv.resize(n, String::new());
+                            }
+                        }
                         cats = (0..n)
                             .map(|i| {
                                 for lv in &lvls {
@@ -416,6 +423,7 @@ fn parse_chartex_space_element(root: &XmlElement) -> Result<ChartSpaceModel, Xml
                                 format!("Item {}", i + 1)
                             })
                             .collect();
+                        cat_levels = lvls;
                     }
                 } else if dim.local_name() == "numDim" && vals.is_empty() {
                     if let Some(lvl) = dim.child_elements().find(|c| c.local_name() == "lvl") {
@@ -423,7 +431,7 @@ fn parse_chartex_space_element(root: &XmlElement) -> Result<ChartSpaceModel, Xml
                     }
                 }
             }
-            data_map.insert(did, (cats, vals));
+            data_map.insert(did, (cats, cat_levels, vals));
         }
     }
 
@@ -461,7 +469,7 @@ fn parse_chartex_space_element(root: &XmlElement) -> Result<ChartSpaceModel, Xml
                                     ser_el.attr("layoutId").unwrap_or("clusteredColumn");
                                 match layout_id {
                                     "sunburst" => {
-                                        plot_kind = ChartPlotKind::Doughnut { hole_pct: 38 };
+                                        plot_kind = ChartPlotKind::Sunburst;
                                     }
                                     "pie" => plot_kind = ChartPlotKind::Pie,
                                     "waterfall" => plot_kind = ChartPlotKind::Waterfall,
@@ -482,12 +490,14 @@ fn parse_chartex_space_element(root: &XmlElement) -> Result<ChartSpaceModel, Xml
                                     .find(|x| x.local_name() == "dataId")
                                     .and_then(|x| x.attr("val"))
                                     .unwrap_or("0");
-                                let (cats, y_vals) = data_map.get(did).cloned().unwrap_or_default();
+                                let (cats, cat_levels, y_vals) =
+                                    data_map.get(did).cloned().unwrap_or_default();
                                 let subtotal_indices = extract_cx_subtotals(ser_el);
 
                                 series.push(ChartSeries {
                                     name: s_name,
                                     categories: cats,
+                                    category_levels: cat_levels,
                                     x_values: Vec::new(),
                                     y_values: y_vals,
                                     fill_hex: None,
@@ -497,7 +507,7 @@ fn parse_chartex_space_element(root: &XmlElement) -> Result<ChartSpaceModel, Xml
                                     marker: MarkerSymbol::None,
                                     has_linear_trendline: false,
                                     show_data_labels_val: false,
-                                    show_data_labels_pct: layout_id == "sunburst",
+                                    show_data_labels_pct: false,
                                     trendlines: Vec::new(),
                                     error_bars: Vec::new(),
                                     bubble_sizes: Vec::new(),
@@ -522,9 +532,9 @@ fn parse_chartex_space_element(root: &XmlElement) -> Result<ChartSpaceModel, Xml
 
     Ok(ChartSpaceModel {
         title,
-        title_size_hps: None,
-        title_bold: None,
-        title_color_hex: None,
+        title_size_hps: Some(HalfPt(28)),
+        title_bold: Some(false),
+        title_color_hex: Some("595959".to_string()),
         plot_kind,
         legend_pos,
         show_major_gridlines,
@@ -702,6 +712,7 @@ fn parse_chart_series(ser_el: &XmlElement, default_has_marker: bool) -> ChartSer
     ChartSeries {
         name,
         categories,
+        category_levels: Vec::new(),
         x_values,
         y_values,
         fill_hex,
@@ -759,7 +770,42 @@ fn collect_tx_leaves(el: &XmlElement, out: &mut Vec<String>) {
     }
 }
 
+fn find_format_code(el: &XmlElement) -> Option<String> {
+    if el.local_name() == "formatCode" {
+        let s = el.text_concat();
+        if !s.trim().is_empty() {
+            return Some(s.trim().to_string());
+        }
+    }
+    for c in el.child_elements() {
+        if let Some(fc) = find_format_code(c) {
+            return Some(fc);
+        }
+    }
+    None
+}
+
+fn format_date_serial_if_applicable(raw: &str, fmt_code: Option<&str>) -> String {
+    let Some(fc) = fmt_code else {
+        return raw.to_string();
+    };
+    let lower = fc.to_ascii_lowercase();
+    let looks_date = lower.contains('y') && (lower.contains('m') || lower.contains('d'));
+    if !looks_date {
+        return raw.to_string();
+    }
+    if let Ok(serial) = raw.trim().parse::<f64>() {
+        if (1.0..=2_958_465.0).contains(&serial) {
+            if let Some(d) = crate::axis_scale::excel_serial_to_date(serial) {
+                return format!("{}/{}/{}", d.month, d.day, d.year);
+            }
+        }
+    }
+    raw.to_string()
+}
+
 fn extract_string_cache(el: &XmlElement) -> Vec<String> {
+    let fmt_code = find_format_code(el);
     let mut pts: Vec<(usize, String)> = Vec::new();
     collect_pt_values(el, &mut pts);
     if pts.is_empty() {
@@ -770,7 +816,7 @@ fn extract_string_cache(el: &XmlElement) -> Vec<String> {
     let mut out = vec![String::new(); max_idx + 1];
     for (idx, val) in pts {
         if idx < out.len() {
-            out[idx] = val;
+            out[idx] = format_date_serial_if_applicable(&val, fmt_code.as_deref());
         }
     }
     out

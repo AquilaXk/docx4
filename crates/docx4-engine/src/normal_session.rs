@@ -78,6 +78,7 @@ impl CmdVal {
 
 /// Error returned when dispatching or executing an engine command.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum EngineCommandError {
     UnknownCommand(String),
     UnsupportedCommand(String),

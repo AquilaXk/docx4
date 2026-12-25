@@ -57,9 +57,9 @@ jobs:
             --dpi 150 \
             --out-dir target/visual-regression \
             --strict-pages \
-            --min-ssim 0.88 \
-            --min-w16 95.0 \
-            --min-fg-w16 14.0
+            --min-ssim 0.90 \
+            --min-w16 96.0 \
+            --min-fg-w16 17.0
 
       - name: Upload Visual Regression Report
         if: always()

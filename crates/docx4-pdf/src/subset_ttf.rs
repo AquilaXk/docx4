@@ -51,9 +51,9 @@ pub fn build_subset_truetype(
     ttf: &TrueTypeFont,
     used_chars: &[(char, u16)],
     base_ps_name: &str,
-) -> Result<SubsetTtfArtifact, String> {
+) -> Result<SubsetTtfArtifact, crate::PdfError> {
     if !ttf.has_glyf_outlines() {
-        return Err(String::from(
+        return Err(crate::PdfError::from(
             "font does not contain TrueType glyf/loca tables",
         ));
     }
@@ -76,7 +76,7 @@ pub fn build_subset_truetype(
 
     let new_to_old_gid: Vec<u16> = closure.iter().copied().collect();
     if new_to_old_gid.len() > 65535 {
-        return Err(String::from("subset glyph count exceeds 65535"));
+        return Err(crate::PdfError::from("subset glyph count exceeds 65535"));
     }
     let mut old_to_new_gid = BTreeMap::new();
     for (new_idx, &old_gid) in new_to_old_gid.iter().enumerate() {

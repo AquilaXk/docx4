@@ -241,7 +241,7 @@ pub fn compile_chart_layout(
 
     match model.legend_pos {
         LegendPos::Bottom => bottom_pad += 320,
-        LegendPos::Top => top_pad += 280,
+        LegendPos::Top => top_pad += 360,
         LegendPos::Right => right_pad += (w * 22 / 100).clamp(900, 1650),
         LegendPos::Left => left_pad += (w * 22 / 100).clamp(900, 1650),
         LegendPos::None => {}
@@ -249,7 +249,10 @@ pub fn compile_chart_layout(
 
     let is_pie_family = matches!(
         model.plot_kind,
-        ChartPlotKind::Pie | ChartPlotKind::Doughnut { .. } | ChartPlotKind::Radar
+        ChartPlotKind::Pie
+            | ChartPlotKind::Doughnut { .. }
+            | ChartPlotKind::Sunburst
+            | ChartPlotKind::Radar
     );
     if is_pie_family {
         left_pad = if model.legend_pos == LegendPos::Left {
@@ -324,6 +327,9 @@ pub fn compile_chart_layout(
         }
         ChartPlotKind::BoxWhisker => {
             compile_box_whisker_chart(model, rect, domain_bounds, &mut prims, &mut hit_points);
+        }
+        ChartPlotKind::Sunburst => {
+            compile_sunburst_chart(model, rect, domain_bounds, &mut prims, &mut hit_points);
         }
         ChartPlotKind::Combo => {
             compile_combo_chart(model, rect, domain_bounds, &mut prims, &mut hit_points);

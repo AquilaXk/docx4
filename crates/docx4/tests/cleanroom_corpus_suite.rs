@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-Room Target Equivalent Corpus Verification Suite (`369` real Word documents:
-//! `200` `.docx` + `169` `.doc` binary Apache POI fixtures).
-//! Verifies exact SHA-256 manifest digests, the 5-stage `.docx` pipeline across ALL 200 `.docx`
-//! documents (including PNG render & PDF 1.7 export on all 73 `docx_rs_samples`, 46 `word_real_samples`,
-//! and 50 valid `poi_word_samples`), empirical Word conformance tiers (`00`..`29`), and `[MS-DOC]`
-//! binary parsing/lowering/Fail-Closed safety across ALL 169 `.doc` fixtures.
+//! Clean-Room Target Equivalent Corpus Verification Suite (`453` real Word documents:
+//! `280` `.docx` + `173` `.doc`/`.DOC` binary Apache POI fixtures).
+//! Verifies exact SHA-256 manifest digests, the 5-stage `.docx` pipeline across ALL 280 `.docx`
+//! documents (including PNG render & PDF 1.7 export on `docx_rs_samples`, `word_real_samples`,
+//! and valid `poi_word_samples`), empirical Word conformance tiers (`00`..`29`), and `[MS-DOC]`
+//! binary parsing/lowering/Fail-Closed safety across ALL 173 `.doc`/`.DOC` fixtures with
+//! explicit per-fixture classification (zero silent error slack).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -617,14 +618,41 @@ fn all_173_apache_poi_doc_binary_fixtures_parse_lower_validate_and_fail_closed()
 
     let mut parsed_ok = 0usize;
     let mut converted_ok = 0usize;
+    // Explicit 100% classification of every non-valid fixture in the 173-doc Apache POI .doc corpus.
+    // ZERO silent error slack: any unexpected error fails this test immediately.
+    const EXPECTED_ENCRYPTED_DOC: &[&str] = &[
+        "PasswordProtected.doc",
+        "password_password_cryptoapi.doc",
+        "password_tika_binaryrc4.doc",
+    ];
+    const EXPECTED_MALFORMED_OR_NON_WORD97_DOC: &[&str] = &[
+        "TestRobert_Flaherty.doc",
+        "word2.doc",
+        "clusterfuzz-testcase-POIHWPFFuzzer-5696094627495936.doc",
+        "clusterfuzz-testcase-minimized-POIHWPFFuzzer-5050208641482752.doc",
+        "clusterfuzz-testcase-minimized-POIHWPFFuzzer-5074346559012864.doc",
+        "clusterfuzz-testcase-minimized-POIHWPFFuzzer-5195207308541952.doc",
+        "clusterfuzz-testcase-minimized-POIHWPFFuzzer-5418937293340672.doc",
+        "clusterfuzz-testcase-minimized-POIHWPFFuzzer-5832867957309440.doc",
+    ];
+
     let mut non_empty_text = 0usize;
-    let mut fail_closed_rejected = 0usize;
+    let mut encrypted_rejected = 0usize;
+    let mut malformed_rejected = 0usize;
 
     for path in &entries {
-        let fname = path.file_name().unwrap().to_string_lossy();
+        let fname = path.file_name().unwrap().to_string_lossy().into_owned();
         let bytes = fs::read(path).unwrap();
+        let is_expected_encrypted = EXPECTED_ENCRYPTED_DOC.contains(&fname.as_str());
+        let is_expected_malformed = EXPECTED_MALFORMED_OR_NON_WORD97_DOC.contains(&fname.as_str());
+
         match docx4_docbin::open_doc_bytes(&bytes) {
             Ok(docbin) => {
+                assert!(
+                    !is_expected_encrypted && !is_expected_malformed,
+                    "expected Fail-Closed rejection on classified fixture {}, but open_doc_bytes returned Ok",
+                    fname
+                );
                 parsed_ok += 1;
                 let txt = docbin.plain_text();
                 if !txt.trim().is_empty() {
@@ -646,30 +674,42 @@ fn all_173_apache_poi_doc_binary_fixtures_parse_lower_validate_and_fail_closed()
                 );
                 converted_ok += 1;
             }
-            Err(_) => {
-                // Encrypted, Word 2/6 non-CFB, RTF-in-.doc, or intentionally malformed POI test files
-                // must fail closed cleanly with typed errors (never panic).
-                fail_closed_rejected += 1;
+            Err(docx4_docbin::DocBinError::EncryptedPasswordRequired) => {
+                assert!(
+                    is_expected_encrypted,
+                    "unexpected EncryptedPasswordRequired on unclassified .doc fixture {}",
+                    fname
+                );
+                encrypted_rejected += 1;
+            }
+            Err(err) => {
+                assert!(
+                    is_expected_malformed,
+                    "unexpected .doc parse failure on unclassified fixture {}: {:?}",
+                    fname, err
+                );
+                malformed_rejected += 1;
             }
         }
     }
 
-    assert_eq!(parsed_ok + fail_closed_rejected, 173);
-    assert!(
-        parsed_ok >= 100,
-        "expected >= 100 valid Apache POI .doc fixtures to parse & lower cleanly, got parsed_ok={}, fail_closed={}",
-        parsed_ok,
-        fail_closed_rejected
-    );
+    assert_eq!(parsed_ok, 162, "expected exact 162 valid .doc fixtures");
     assert_eq!(parsed_ok, converted_ok);
-    assert!(
-        non_empty_text >= 85,
-        "expected >= 85 .doc fixtures with extracted non-empty text, got {}",
-        non_empty_text
+    assert_eq!(
+        encrypted_rejected,
+        EXPECTED_ENCRYPTED_DOC.len(),
+        "expected all 3 encrypted .doc fixtures to fail closed with EncryptedPasswordRequired"
     );
+    assert_eq!(
+        malformed_rejected,
+        EXPECTED_MALFORMED_OR_NON_WORD97_DOC.len(),
+        "expected all 8 malformed/Word2/ClusterFuzz .doc fixtures to fail closed with typed errors"
+    );
+    assert_eq!(parsed_ok + encrypted_rejected + malformed_rejected, 173);
     assert!(
-        fail_closed_rejected >= 1,
-        "expected malformed/encrypted POI .doc fixtures to trigger Fail-Closed errors"
+        non_empty_text >= 140,
+        "expected >= 140 .doc fixtures with extracted non-empty text, got {}",
+        non_empty_text
     );
 }
 

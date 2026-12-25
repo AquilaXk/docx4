@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod accessibility;
+pub mod accessibility_ua;
 pub mod analytics;
 pub mod autocorrect_lexicon;
 pub mod cmd;
@@ -11,6 +12,8 @@ pub mod command_pipeline;
 pub mod command_registry;
 pub mod command_schemas;
 pub mod compare_combine;
+pub mod diff_merge;
+pub mod doc_template;
 pub mod find_autocorrect_recovery;
 pub mod macro_engine;
 pub mod mail_merge;

@@ -25,9 +25,11 @@ pub fn build_subset_cff(
     ttf: &TrueTypeFont,
     used_chars: &[(char, u16)],
     base_ps_name: &str,
-) -> Result<SubsetCffArtifact, String> {
+) -> Result<SubsetCffArtifact, crate::PdfError> {
     if !ttf.is_cff_font() {
-        return Err(String::from("font does not contain an OpenType CFF table"));
+        return Err(crate::PdfError::from(
+            "font does not contain an OpenType CFF table",
+        ));
     }
 
     let mut used_set: BTreeSet<u16> = BTreeSet::new();
@@ -40,7 +42,9 @@ pub fn build_subset_cff(
 
     let new_to_old_gid: Vec<u16> = used_set.iter().copied().collect();
     if new_to_old_gid.len() > 65000 {
-        return Err(String::from("CFF subset glyph count exceeds 65000"));
+        return Err(crate::PdfError::from(
+            "CFF subset glyph count exceeds 65000",
+        ));
     }
     let mut old_to_new_gid = BTreeMap::new();
     for (new_idx, &old_gid) in new_to_old_gid.iter().enumerate() {

@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! WCAG 2.1 AA and PDF/UA-1 document accessibility analyzer and structure-tree auditor.
 
-use docx4_model::{Block, InlineNode, Paragraph, Run, Table, WordDocument};
+use docx4_model::{Block, InlineNode, Run, Table, WordDocument};
+
+use crate::accessibility::parse_hex_rgb;
+pub use crate::accessibility::{relative_luminance, wcag_contrast_ratio};
+use crate::analytics::detect_heading_level;
+use crate::compare_combine::paragraph_plain_text;
 
 /// Severity of an accessibility diagnostic under WCAG 2.1 / PDF/UA-1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,37 +54,6 @@ impl AccessibilityReport {
             .iter()
             .any(|i| i.severity == A11ySeverity::Error)
     }
-}
-
-/// Compute WCAG 2.1 relative luminance and contrast ratio (delegated to `docx4_engine`).
-pub use docx4_engine::accessibility::{relative_luminance, wcag_contrast_ratio};
-
-fn parse_hex_rgb(hex: &str) -> Option<[u8; 3]> {
-    let h = hex.trim().trim_start_matches('#');
-    if h.len() != 6 {
-        return None;
-    }
-    let r = u8::from_str_radix(&h[0..2], 16).ok()?;
-    let g = u8::from_str_radix(&h[2..4], 16).ok()?;
-    let b = u8::from_str_radix(&h[4..6], 16).ok()?;
-    Some([r, g, b])
-}
-
-fn detect_heading_level(p: &Paragraph) -> Option<u8> {
-    if let Some(lvl) = p.props.outline_lvl {
-        return Some((lvl + 1).min(6));
-    }
-    let st = p.props.style_id.as_deref()?;
-    let lower = st.to_ascii_lowercase();
-    if let Some(rest) = lower.strip_prefix("heading") {
-        let digits = rest.trim();
-        if let Ok(n) = digits.parse::<u8>() {
-            if (1..=6).contains(&n) {
-                return Some(n);
-            }
-        }
-    }
-    None
 }
 
 fn heading_role(level: u8) -> &'static str {
@@ -175,7 +149,7 @@ pub fn audit_document_accessibility(doc: &WordDocument) -> AccessibilityReport {
     for (idx, block) in doc.body.blocks.iter().enumerate() {
         match block {
             Block::Paragraph(p) => {
-                let text = crate::diff_merge::paragraph_plain_text(p);
+                let text = paragraph_plain_text(p);
                 let preview: String = text.chars().take(64).collect();
                 let bg_rgb = p
                     .props

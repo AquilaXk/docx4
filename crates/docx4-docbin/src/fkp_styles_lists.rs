@@ -46,6 +46,7 @@ pub struct DocListLevel {
     pub start_at: i32,
     pub nfc: u8,
     pub text_pattern: String,
+    pub suffix: &'static str,
     pub dxa_left: i32,
     pub dxa_hanging: i32,
 }
@@ -354,6 +355,19 @@ pub fn sti_to_wml_style_id(sti: u16, fallback_name: &str) -> String {
     }
 }
 
+/// Extracts the `[MS-DOC]` `STSHI` default ASCII font index (`ftcAsci` at offset 14 of `STSH`).
+pub fn parse_stshi_default_font_idx(table_stream: &[u8], fib: &WordFib) -> Option<u16> {
+    let s = fib.fc_lcb.stshf.slice(table_stream)?;
+    if s.len() < 16 {
+        return None;
+    }
+    let cb_stshi = r_u16(s, 0)? as usize;
+    if cb_stshi < 14 || 2 + cb_stshi > s.len() {
+        return None;
+    }
+    r_u16(s, 14)
+}
+
 /// Parses the `[MS-DOC]` `STSH` stylesheet including paragraph, character, and table styles.
 pub fn parse_stsh_styles(table_stream: &[u8], fib: &WordFib) -> Vec<DocStyleEntry> {
     let mut styles = Vec::new();
@@ -534,20 +548,27 @@ pub fn resolve_style_pap_chp(
 /// Parses `[MS-DOC]` `PlfLst` + `PlfLfo` (`LFO` + `LFOLVL` overrides) into resolved list override definitions.
 pub fn parse_plcf_lists(table_stream: &[u8], fib: &WordFib) -> Vec<DocListOverride> {
     let mut out = Vec::new();
-    let plf_lst = match fib.fc_lcb.plf_lst.slice(table_stream) {
-        Some(v) if v.len() >= 2 => v,
-        _ => return out,
-    };
+    let fc_lst = fib.fc_lcb.plf_lst.fc as usize;
+    let lcb_lst = fib.fc_lcb.plf_lst.lcb as usize;
+    if lcb_lst < 2
+        || fc_lst >= table_stream.len()
+        || fc_lst.saturating_add(lcb_lst) > table_stream.len()
+    {
+        return out;
+    }
     let plf_lfo = match fib.fc_lcb.plf_lfo.slice(table_stream) {
         Some(v) if v.len() >= 4 => v,
         _ => return out,
     };
 
-    let c_lst = (r_u16(plf_lst, 0).unwrap_or(0) as usize).min(MAX_LISTS);
-    if 2 + c_lst * 28 > plf_lst.len() {
+    // Per [MS-DOC] 2.9.190 PlfLst, lcbPlfLst covers only cLst + LSTF[cLst];
+    // the LVL array (rgLvl) immediately follows fcPlfLst + lcbPlfLst in the Table stream.
+    let lst_tail = &table_stream[fc_lst..];
+    let c_lst = (r_u16(lst_tail, 0).unwrap_or(0) as usize).min(MAX_LISTS);
+    if 2 + c_lst * 28 > lst_tail.len() {
         return out;
     }
-    let lst_levels = parse_plf_lst_levels(plf_lst, c_lst);
+    let lst_levels = parse_plf_lst_levels(lst_tail, c_lst);
     let c_lfo = (r_u32(plf_lfo, 0).unwrap_or(0) as usize).min(MAX_LISTS);
     let mut lfo_data_pos = 4usize.saturating_add(c_lfo.saturating_mul(16));
 
@@ -597,12 +618,36 @@ fn parse_plf_lst_levels(plf_lst: &[u8], c_lst: usize) -> Vec<(i32, Vec<DocListLe
     lst_levels
 }
 
+fn normalize_doc_bullet_char(u: u16, is_bullet: bool) -> char {
+    if is_bullet {
+        match u {
+            0xF0B7 | 0x00B7 | 0x2022 => return '\u{2022}',
+            0xF0FC => return '\u{2713}',
+            0xF076 => return '\u{2756}',
+            0xF0D8 => return '\u{27A2}',
+            0xF0A7 | 0xF06E => return '\u{25AA}',
+            0xF0A8 | 0xF075 => return '\u{25C6}',
+            0xF06F | 0x006F => return '\u{25E6}',
+            0xF02D => return '\u{2013}',
+            0xF000..=0xF0FF => return '\u{2022}',
+            _ => {}
+        }
+    }
+    char::from_u32(u as u32).unwrap_or('\u{2022}')
+}
+
 fn read_single_lvl(buf: &[u8], pos: &mut usize, lv_idx: usize) -> Option<DocListLevel> {
     if *pos + 28 > buf.len() {
         return None;
     }
     let start_at = r_u32(buf, *pos).unwrap_or(1) as i32;
     let nfc = buf[*pos + 4];
+    let ixch_follow = buf[*pos + 15];
+    let suffix = match ixch_follow {
+        1 => "space",
+        2 => "nothing",
+        _ => "tab",
+    };
     let cb_chpx = buf[*pos + 24] as usize;
     let cb_papx = buf[*pos + 25] as usize;
     *pos += 28;
@@ -617,24 +662,30 @@ fn read_single_lvl(buf: &[u8], pos: &mut usize, lv_idx: usize) -> Option<DocList
     }
     let cch = (r_u16(buf, *pos).unwrap_or(0) as usize).min(64);
     *pos += 2;
+    let is_bullet = nfc == 23;
     let mut pattern = String::new();
     for k in 0..cch {
         if let Some(u) = r_u16(buf, *pos + k * 2) {
             if u < 9 {
                 pattern.push_str(&format!("%{}", u + 1));
-            } else if let Some(ch) = char::from_u32(u as u32) {
-                pattern.push(ch);
+            } else {
+                pattern.push(normalize_doc_bullet_char(u, is_bullet));
             }
         }
     }
     *pos = pos.saturating_add(cch.saturating_mul(2));
     if pattern.is_empty() {
-        pattern = format!("%{}.", lv_idx + 1);
+        pattern = if is_bullet {
+            "\u{2022}".to_string()
+        } else {
+            format!("%{}.", lv_idx + 1)
+        };
     }
     Some(DocListLevel {
         start_at,
         nfc,
         text_pattern: pattern,
+        suffix,
         dxa_left: if pap.dxa_left > 0 {
             pap.dxa_left
         } else {

@@ -276,11 +276,16 @@ pub fn decode_clx_piece_table(
 
         let prm_grpprl = expand_prm_grpprl(prm, &prc_grpprls);
         if is_compressed {
+            let piece_cp = if fib.is_word6_or_95() {
+                default_codepage
+            } else {
+                1252
+            };
             decode_compressed_piece_bytes(
                 word_doc,
                 file_offset,
                 cp_count,
-                default_codepage,
+                piece_cp,
                 &mut chars,
                 &mut char_fcs,
             )?;

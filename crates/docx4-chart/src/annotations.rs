@@ -570,7 +570,7 @@ fn emit_horizontal_wrapped_legend(
     let start_y = if model.legend_pos == LegendPos::Bottom {
         chart_h - 110 - ((rows.len().saturating_sub(1)) as i32) * row_h
     } else if model.title.is_some() {
-        610
+        760
     } else {
         260
     };

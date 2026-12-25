@@ -24,6 +24,7 @@ pub struct DocxErrorSpan {
 
 /// Rich structured error carrying machine code, optional OPC/XML location span, message, and fix hint.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct DocxError {
     pub code: &'static str,
     pub span: Option<DocxErrorSpan>,

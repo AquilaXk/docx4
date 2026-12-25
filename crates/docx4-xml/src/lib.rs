@@ -70,6 +70,7 @@ impl Default for XmlLimits {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum XmlError {
     DtdForbidden,
     DepthLimitExceeded { limit: usize },

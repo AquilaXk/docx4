@@ -975,7 +975,7 @@ pub extern "C" fn docx4_output_len(handle: u32) -> u32 {
         .unwrap_or(0)
 }
 
-/// Serializes the session's current state (including caret rect) as UTF-8 JSON into its output buffer.
+/// Serializes the session's current state (including layout-derived caret rect) as UTF-8 JSON into its output buffer.
 #[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn docx4_get_state_json(handle: u32) -> i32 {
     let mut sessions = SESSIONS.lock().unwrap_or_else(|e| e.into_inner());
@@ -983,15 +983,93 @@ pub extern "C" fn docx4_get_state_json(handle: u32) -> i32 {
         set_last_error(format!("invalid session handle {}", handle));
         return -1;
     };
-    let page_count = sess
-        .ensure_layout()
-        .map(|l| l.pages.len().max(1))
-        .unwrap_or(1);
-    let para_count = sess.paragraph_indices().len();
-    let caret_x = 72.0 + (sess.caret.offset as f64) * 6.5;
-    let caret_y = 72.0 + (sess.caret.paragraph as f64) * 18.0;
+    let indices = sess.paragraph_indices();
+    let para_count = indices.len();
+    let target_block = indices
+        .get(sess.caret.paragraph)
+        .copied()
+        .or_else(|| indices.last().copied())
+        .unwrap_or(0);
+    let caret_utf8_offset = sess
+        .docx
+        .document
+        .body
+        .blocks
+        .get(target_block)
+        .and_then(|b| match b {
+            Block::Paragraph(p) => {
+                let txt = paragraph_text(p);
+                let byte_idx = txt
+                    .char_indices()
+                    .nth(sess.caret.offset)
+                    .map(|(i, _)| i)
+                    .unwrap_or(txt.len());
+                Some(byte_idx)
+            }
+            _ => None,
+        })
+        .unwrap_or(0);
+    let default_margin_x = sess
+        .docx
+        .document
+        .body
+        .final_sect_pr
+        .as_ref()
+        .map(|s| (s.margin_left.0 as f64) / 20.0)
+        .unwrap_or(72.0);
+    let default_margin_y = sess
+        .docx
+        .document
+        .body
+        .final_sect_pr
+        .as_ref()
+        .map(|s| (s.margin_top.0 as f64) / 20.0)
+        .unwrap_or(72.0);
+    let (page_count, caret_x, caret_y, caret_height, caret_page) = match sess.ensure_layout() {
+        Ok(laid) => {
+            let pages = laid.pages.len().max(1);
+            let rect = docx4_layout::caret_visual_rect(
+                &laid.pages,
+                target_block,
+                caret_utf8_offset,
+                docx4_layout::CaretAffinity::Upstream,
+            )
+            .or_else(|| {
+                docx4_layout::caret_visual_rect(
+                    &laid.pages,
+                    target_block,
+                    0,
+                    docx4_layout::CaretAffinity::Downstream,
+                )
+            });
+            if let Some(r) = rect {
+                (
+                    pages,
+                    (r.x_twip.0 as f64) / 20.0,
+                    (r.y_top_twip.0 as f64) / 20.0,
+                    ((r.height_twip.0 as f64) / 20.0).max(10.0),
+                    r.page_index,
+                )
+            } else {
+                (
+                    pages,
+                    default_margin_x.max(0.0),
+                    default_margin_y.max(0.0),
+                    16.0,
+                    0,
+                )
+            }
+        }
+        Err(_) => (
+            1,
+            default_margin_x.max(0.0),
+            default_margin_y.max(0.0),
+            16.0,
+            0,
+        ),
+    };
     let json = format!(
-        "{{\"handle\":{},\"revision\":{},\"dirty\":{},\"pageCount\":{},\"paragraphCount\":{},\"canUndo\":{},\"canRedo\":{},\"sourceFormat\":{},\"caret\":{{\"paragraph\":{},\"offset\":{},\"x\":{:.2},\"y\":{:.2},\"height\":16.0,\"page\":0}}}}",
+        "{{\"handle\":{},\"revision\":{},\"dirty\":{},\"pageCount\":{},\"paragraphCount\":{},\"canUndo\":{},\"canRedo\":{},\"sourceFormat\":{},\"caret\":{{\"paragraph\":{},\"offset\":{},\"x\":{:.2},\"y\":{:.2},\"height\":{:.2},\"page\":{}}}}}",
         handle,
         sess.revision,
         sess.dirty,
@@ -1004,6 +1082,8 @@ pub extern "C" fn docx4_get_state_json(handle: u32) -> i32 {
         sess.caret.offset,
         caret_x,
         caret_y,
+        caret_height,
+        caret_page,
     );
     let bytes = json.into_bytes();
     let n = bytes.len();
@@ -1101,5 +1181,180 @@ mod tests {
         assert!(docx4_get_state_json(h) > 20);
         assert!(docx4_read_paragraphs_json(h, 0, 10) > 2);
         assert_eq!(docx4_close_session(h), 0);
+    }
+
+    fn exec_cmd(h: u32, json: &str) -> i32 {
+        let ptr = docx4_alloc(json.len() as u32);
+        assert!(ptr != 0);
+        {
+            let mut arena = ARENA.lock().unwrap();
+            if let Some(slot) = arena.get_mut(&ptr) {
+                slot.copy_from_slice(json.as_bytes());
+            }
+        }
+        let rc = docx4_exec_command_json(h, ptr, json.len() as u32);
+        docx4_dealloc(ptr, json.len() as u32);
+        rc
+    }
+
+    fn read_output_string(h: u32) -> String {
+        let sessions = SESSIONS.lock().unwrap();
+        let sess = sessions.get(&h).expect("session");
+        String::from_utf8(sess.output_buf.clone()).expect("utf8")
+    }
+
+    fn extract_json_f64(json: &str, key: &str) -> f64 {
+        let needle = format!("\"{}\":", key);
+        let pos = json.find(&needle).expect("json key") + needle.len();
+        let rest = &json[pos..];
+        let end = rest
+            .find(|c: char| !c.is_ascii_digit() && c != '.' && c != '-')
+            .unwrap_or(rest.len());
+        rest[..end].parse::<f64>().expect("f64")
+    }
+
+    #[test]
+    fn wasm_caret_rect_tracks_real_layout_geometry_across_offsets_and_paragraphs() {
+        let h = docx4_create_blank();
+        assert!(
+            exec_cmd(
+                h,
+                r#"{"op":"replace_paragraph","paragraph":0,"text":"WWWWWWWWWW"}"#
+            ) >= 1
+        );
+        assert!(exec_cmd(h, r#"{"op":"append_paragraph","text":"iiiiii"}"#) >= 1);
+
+        // Caret at paragraph 0, offset 0
+        assert!(exec_cmd(h, r#"{"op":"set_caret","paragraph":0,"offset":0}"#) >= 0);
+        assert!(docx4_get_state_json(h) > 0);
+        let s0 = read_output_string(h);
+        let x0 = extract_json_f64(&s0, "x");
+        let y0 = extract_json_f64(&s0, "y");
+
+        // Caret at paragraph 0, offset 10 ('W' is wide — real layout advance != 10 * 6.5 = 65.0!)
+        assert!(exec_cmd(h, r#"{"op":"set_caret","paragraph":0,"offset":10}"#) >= 0);
+        assert!(docx4_get_state_json(h) > 0);
+        let s1 = read_output_string(h);
+        let x1 = extract_json_f64(&s1, "x");
+        let y1 = extract_json_f64(&s1, "y");
+        assert!(x1 > x0 + 30.0, "x1={} must advance beyond x0={}", x1, x0);
+        assert!((y1 - y0).abs() < 1.0, "same line y1={} vs y0={}", y1, y0);
+
+        // Caret at paragraph 1, offset 6 ('i' is narrow — advance per char smaller than 'W')
+        assert!(exec_cmd(h, r#"{"op":"set_caret","paragraph":1,"offset":6}"#) >= 0);
+        assert!(docx4_get_state_json(h) > 0);
+        let s2 = read_output_string(h);
+        let x2 = extract_json_f64(&s2, "x");
+        let y2 = extract_json_f64(&s2, "y");
+        assert!(
+            y2 > y0 + 5.0,
+            "paragraph 1 y2={} must sit below paragraph 0 y0={}",
+            y2,
+            y0
+        );
+        assert!(
+            x2 > x0,
+            "offset 6 x2={} must exceed left margin x0={}",
+            x2,
+            x0
+        );
+        assert!(
+            x1 > x2,
+            "10 'W's (x1={}) must be wider than 6 'i's (x2={})",
+            x1,
+            x2
+        );
+
+        assert_eq!(docx4_close_session(h), 0);
+    }
+
+    #[test]
+    fn wasm_insert_toggle_style_heading_and_copilot_edits() {
+        let h = docx4_create_blank();
+        assert!(
+            exec_cmd(
+                h,
+                r#"{"op":"replace_paragraph","paragraph":0,"text":"Title"}"#
+            ) >= 1
+        );
+        assert!(exec_cmd(h, r#"{"op":"set_bold","paragraph":0,"enabled":true}"#) >= 1);
+        assert!(exec_cmd(h, r#"{"op":"set_italic","paragraph":0,"enabled":true}"#) >= 1);
+        assert!(exec_cmd(h, r#"{"op":"set_font_size","paragraph":0,"sizePt":18}"#) >= 1);
+        assert!(
+            exec_cmd(
+                h,
+                r#"{"op":"insert_text","paragraph":0,"offset":5,"text":" Updated"}"#
+            ) >= 1
+        );
+        assert!(
+            exec_cmd(
+                h,
+                r#"{"op":"apply_copilot_edits","edits":[{"paragraph":0,"text":"Copilot Revised"}]}"#
+            ) >= 1
+        );
+
+        assert!(docx4_read_paragraphs_json(h, 0, 5) > 0);
+        let paras = read_output_string(h);
+        assert!(paras.contains("Copilot Revised"), "paras={}", paras);
+
+        // Delete paragraph and verify undo restores it
+        assert!(exec_cmd(h, r#"{"op":"append_paragraph","text":"Second"}"#) >= 1);
+        assert!(exec_cmd(h, r#"{"op":"delete_paragraph","paragraph":1}"#) >= 1);
+        assert_eq!(docx4_undo(h), 1);
+        assert!(docx4_read_paragraphs_json(h, 0, 5) > 0);
+        assert!(read_output_string(h).contains("Second"));
+
+        assert_eq!(docx4_close_session(h), 0);
+    }
+
+    #[test]
+    fn wasm_open_bytes_verify_bytes_and_fail_closed_guards() {
+        let h = docx4_create_blank();
+        assert!(
+            exec_cmd(
+                h,
+                r#"{"op":"replace_paragraph","paragraph":0,"text":"Roundtrip"}"#
+            ) >= 1
+        );
+        let n = docx4_export_docx(h);
+        assert!(n > 100);
+        let exported = {
+            let sessions = SESSIONS.lock().unwrap();
+            sessions.get(&h).unwrap().output_buf.clone()
+        };
+        assert_eq!(docx4_close_session(h), 0);
+
+        let ptr = docx4_alloc(exported.len() as u32);
+        {
+            let mut arena = ARENA.lock().unwrap();
+            arena.get_mut(&ptr).unwrap().copy_from_slice(&exported);
+        }
+        assert_eq!(docx4_verify_bytes(ptr, exported.len() as u32), 1);
+        let h2 = docx4_open_bytes(ptr, exported.len() as u32);
+        assert!(h2 > 0);
+        docx4_dealloc(ptr, exported.len() as u32);
+
+        assert!(docx4_read_paragraphs_json(h2, 0, 5) > 0);
+        assert!(read_output_string(h2).contains("Roundtrip"));
+        assert_eq!(docx4_close_session(h2), 0);
+
+        // Invalid handle fails closed
+        assert_eq!(docx4_get_state_json(999_999), -1);
+        assert!(docx4_last_error_len() > 0);
+        // Oversized allocation fails closed
+        assert_eq!(docx4_alloc((MAX_ALLOC_BYTES + 1) as u32), 0);
+        // Deterministic clock & RNG seeding (32-byte seed required; <32 bytes fails closed)
+        docx4_set_clock_unix_secs(1_700_000_000, 0);
+        let seed_ptr = docx4_alloc(32);
+        assert_ne!(seed_ptr, 0);
+        {
+            let mut arena = ARENA.lock().unwrap();
+            arena
+                .get_mut(&seed_ptr)
+                .unwrap()
+                .copy_from_slice(&[0x5Au8; 32]);
+        }
+        assert_eq!(docx4_seed_rng(seed_ptr, 32), 0);
+        docx4_dealloc(seed_ptr, 32);
     }
 }

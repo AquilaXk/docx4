@@ -14,6 +14,7 @@ use docx4_units::Twip;
 
 /// Error returned by structural transaction, clipboard, or revision operations.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SessionError {
     BlockOutOfBounds(usize),
     NotAParagraph(usize),

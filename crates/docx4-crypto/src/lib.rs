@@ -49,6 +49,7 @@ pub use xmldsig::{
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CryptoError {
     NotAnEncryptedOfficePackage,
     UnsupportedVersion(u16, u16),

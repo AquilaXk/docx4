@@ -191,7 +191,10 @@ fn build_compressed_xref_stream_inner(
     Ok(out)
 }
 
-pub fn pack_object_stream(objects: &[(u32, &[u8])], compress: bool) -> Result<Vec<u8>, String> {
+pub fn pack_object_stream(
+    objects: &[(u32, &[u8])],
+    compress: bool,
+) -> Result<Vec<u8>, crate::PdfError> {
     let mut index_header = String::new();
     let mut body = Vec::new();
     for &(oid, data) in objects {
@@ -211,7 +214,8 @@ pub fn pack_object_stream(objects: &[(u32, &[u8])], compress: bool) -> Result<Ve
 
     let (payload, filter) = if compress && combined.len() > 48 {
         (
-            zlib_ffi::deflate_zlib(&combined, 6)?,
+            zlib_ffi::deflate_zlib(&combined, 6)
+                .map_err(|e| crate::PdfError::from(e.to_string()))?,
             " /Filter /FlateDecode",
         )
     } else {

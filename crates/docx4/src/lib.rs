@@ -7,28 +7,29 @@
 
 #![forbid(unsafe_code)]
 
-pub mod accessibility_ua;
 pub mod containers_and_crypto;
-pub mod diff_merge;
 pub mod dx_sdk;
-pub mod template_engine;
 
-pub use accessibility_ua::{
+pub use docx4_engine::accessibility_ua;
+pub use docx4_engine::diff_merge;
+pub use docx4_engine::doc_template as template_engine;
+
+pub use docx4_engine::accessibility_ua::{
     audit_document_accessibility, relative_luminance, wcag_contrast_ratio, A11yIssue, A11ySeverity,
     AccessibilityReport, StructureTreeNode,
 };
-pub use diff_merge::{
+pub use docx4_engine::diff_merge::{
     block_fingerprint, block_plain_text, diff_documents, diff_words, paragraph_plain_text,
     three_way_merge, BlockDiffOp, ConflictPolicy, DocumentDiffReport, MergeConflict,
     ThreeWayMergeResult, WordDiffOp,
 };
+pub use docx4_engine::doc_template::{
+    render_document_template, render_inline_template, TemplateContext, TemplateRenderStats,
+    TemplateValue,
+};
 pub use dx_sdk::{
     default_heading_props, DocxError, DocxErrorSpan, EditSession, ParagraphBuilder, RenderOptions,
     TableBuilder,
-};
-pub use template_engine::{
-    render_document_template, render_inline_template, TemplateContext, TemplateRenderStats,
-    TemplateValue,
 };
 
 pub use docx4_engine as engine;

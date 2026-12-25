@@ -560,6 +560,7 @@ fn emit_funnel_labels(
 }
 
 /// Compiles a Box-and-Whisker chart with Q1/Q2/Q3 quartiles, Tukey whiskers, mean cross, and outliers.
+/// Supports both single-series category grouping and multi-series clustered categories (`cx:series layoutId="boxWhisker"`).
 pub fn compile_box_whisker_chart(
     model: &ChartSpaceModel,
     rect: PlotRect,
@@ -567,31 +568,55 @@ pub fn compile_box_whisker_chart(
     prims: &mut Vec<ChartPrimitive>,
     hits: &mut Vec<ChartDataHitBox>,
 ) {
-    let groups = collect_box_whisker_groups(model);
-    let Some((lo, hi)) = groups_value_bounds(&groups) else {
+    let clusters = collect_box_whisker_clusters(model);
+    let Some((lo, hi)) = clusters_value_bounds(&clusters) else {
         return;
     };
     let y_cfg = find_axis_cfg(model, AxisPosition::Left, false);
     let ry = resolve_value_axis(lo.min(0.0), hi, 5, &y_cfg);
     emit_vertical_axis_primitives(rect.x, rect.y, rect.w, rect.h, &ry, &y_cfg, false, prims);
-    let slot_w = (rect.w as f64) / (groups.len() as f64);
-    let box_w = ((slot_w * 0.46).clamp(80.0, 380.0)).round() as i32;
-    for (gi, (cat, vals)) in groups.iter().enumerate() {
-        let Some(stats) = compute_descriptive_stats(vals, QuartileMethod::Inclusive) else {
-            continue;
-        };
-        let cx = rect.x + (((gi as f64) + 0.5) * slot_w).round() as i32;
-        emit_single_box_whisker(
-            cx,
-            box_w,
-            rect,
-            &ry,
-            &stats,
-            OFFICE_ACCENT_HEX[gi % OFFICE_ACCENT_HEX.len()],
-            prims,
-        );
+    let slot_w = (rect.w as f64) / (clusters.len().max(1) as f64);
+    for (gi, (cat, series_entries)) in clusters.iter().enumerate() {
+        let slot_left = (rect.x as f64) + (gi as f64) * slot_w;
+        let slot_cx = (slot_left + slot_w * 0.5).round() as i32;
+        let n_sub = series_entries.len().max(1);
+        let cluster_w = (slot_w * 0.62).max(120.0);
+        let sub_step = cluster_w / (n_sub as f64);
+        let box_w = ((sub_step * 0.80).clamp(64.0, 380.0)).round() as i32;
+
+        for (pos, &(si, ref vals)) in series_entries.iter().enumerate() {
+            let Some(stats) = compute_descriptive_stats(vals, QuartileMethod::Exclusive) else {
+                continue;
+            };
+            let cx = (slot_left + (slot_w - cluster_w) * 0.5 + ((pos as f64) + 0.5) * sub_step)
+                .round() as i32;
+            let col = model
+                .series
+                .get(si)
+                .map(|s| pick_color(s, si))
+                .unwrap_or_else(|| OFFICE_ACCENT_HEX[si % OFFICE_ACCENT_HEX.len()].to_string());
+            emit_single_box_whisker(cx, box_w, rect, &ry, &stats, &col, prims);
+            let (y_q3, y_q1) = (map_y(rect, &ry, stats.q3), map_y(rect, &ry, stats.q1));
+            let bounds = AabbTwip::from_xywh(
+                Twip(cx - box_w / 2),
+                Twip(y_q3.min(y_q1)),
+                Twip(box_w),
+                Twip((y_q1 - y_q3).abs().max(24)),
+            );
+            push_hit(
+                hits,
+                si,
+                gi,
+                "BoxWhisker",
+                format!("{} med={}", cat, format_axis_number(stats.median)),
+                gi as f64,
+                stats.median,
+                bounds,
+                domain,
+            );
+        }
         prims.push(ChartPrimitive::Text {
-            x: Twip(cx),
+            x: Twip(slot_cx),
             baseline_y: Twip(rect.y + rect.h + 210),
             align: ChartTextAlign::Center,
             size_hps: HalfPt(18),
@@ -599,25 +624,236 @@ pub fn compile_box_whisker_chart(
             color_hex: "595959".to_string(),
             text: cat.clone(),
         });
-        let (y_q3, y_q1) = (map_y(rect, &ry, stats.q3), map_y(rect, &ry, stats.q1));
-        let bounds = AabbTwip::from_xywh(
-            Twip(cx - box_w / 2),
-            Twip(y_q3.min(y_q1)),
-            Twip(box_w),
-            Twip((y_q1 - y_q3).abs().max(24)),
-        );
-        push_hit(
-            hits,
-            0,
-            gi,
-            "BoxWhisker",
-            format!("{} med={}", cat, format_axis_number(stats.median)),
-            gi as f64,
-            stats.median,
-            bounds,
-            domain,
-        );
     }
+}
+
+/// Compiles a hierarchical multi-ring ChartEx Sunburst chart (`cx:series layoutId="sunburst"`).
+/// Sibling groups at each level are sorted in descending total-value order clockwise from 12 o'clock
+/// to match OOXML / LibreOffice Sunburst layout semantics.
+pub fn compile_sunburst_chart(
+    model: &ChartSpaceModel,
+    rect: PlotRect,
+    domain: AabbTwip,
+    prims: &mut Vec<ChartPrimitive>,
+    hits: &mut Vec<ChartDataHitBox>,
+) {
+    let Some(ser) = model.series.first() else {
+        return;
+    };
+    let n_pts = ser.y_values.len();
+    if n_pts == 0 {
+        return;
+    }
+    let total: f64 = ser.y_values.iter().map(|v| v.abs()).sum();
+    if total <= 1e-12 {
+        return;
+    }
+    let raw_levels: Vec<Vec<String>> = if !ser.category_levels.is_empty() {
+        // Reverse so ring 0 is innermost (Branch) and ring L-1 is outermost (Leaf)
+        ser.category_levels.iter().rev().cloned().collect()
+    } else {
+        vec![ser.categories.clone()]
+    };
+    let n_rings = raw_levels.len().max(1);
+
+    // Build hierarchical tree preserving original branch order for palette assignment,
+    // then sort sibling groups descending by total value at each level.
+    #[derive(Clone)]
+    struct SunNode {
+        label: String,
+        branch_idx: usize,
+        value: f64,
+        first_pt: usize,
+        children: Vec<SunNode>,
+    }
+
+    fn build_nodes(
+        indices: &[usize],
+        ring: usize,
+        levels: &[Vec<String>],
+        vals: &[f64],
+        branch_id_opt: Option<usize>,
+    ) -> Vec<SunNode> {
+        if ring >= levels.len() || indices.is_empty() {
+            return Vec::new();
+        }
+        let mut groups: Vec<(String, Vec<usize>)> = Vec::new();
+        for &idx in indices {
+            let lbl = levels[ring]
+                .get(idx)
+                .map(|s| s.trim())
+                .unwrap_or("")
+                .to_string();
+            if lbl.is_empty() {
+                continue;
+            }
+            if let Some(pos) = groups.iter().position(|(k, _)| k == &lbl) {
+                groups[pos].1.push(idx);
+            } else {
+                groups.push((lbl, vec![idx]));
+            }
+        }
+        let mut nodes: Vec<SunNode> = groups
+            .into_iter()
+            .enumerate()
+            .map(|(gi, (label, idxs))| {
+                let b_idx = branch_id_opt.unwrap_or(gi);
+                let sum: f64 = idxs.iter().map(|&i| vals[i].abs()).sum();
+                let first_pt = idxs[0];
+                let children = build_nodes(&idxs, ring + 1, levels, vals, Some(b_idx));
+                SunNode {
+                    label,
+                    branch_idx: b_idx,
+                    value: sum,
+                    first_pt,
+                    children,
+                }
+            })
+            .collect();
+        nodes.sort_by(|a, b| {
+            b.value
+                .partial_cmp(&a.value)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| a.first_pt.cmp(&b.first_pt))
+        });
+        nodes
+    }
+
+    let all_idx: Vec<usize> = (0..n_pts).collect();
+    let root_nodes = build_nodes(&all_idx, 0, &raw_levels, &ser.y_values, None);
+
+    let cx = rect.x + rect.w / 2;
+    let cy = rect.y + rect.h / 2;
+    let outer_r = ((rect.w.min(rect.h) as f64) * 0.45).max(320.0);
+    let hole_r = outer_r * 0.25;
+    let ring_step = (outer_r - hole_r) / (n_rings as f64);
+
+    #[allow(clippy::too_many_arguments)]
+    fn emit_ring(
+        nodes: &[SunNode],
+        ring_idx: usize,
+        start_a: f64,
+        total_val: f64,
+        cx: i32,
+        cy: i32,
+        hole_r: f64,
+        ring_step: f64,
+        ser_name: &str,
+        domain: AabbTwip,
+        prims: &mut Vec<ChartPrimitive>,
+        hits: &mut Vec<ChartDataHitBox>,
+    ) {
+        let r_in = hole_r + (ring_idx as f64) * ring_step;
+        let r_out = hole_r + ((ring_idx + 1) as f64) * ring_step;
+        let mut cur_a = start_a;
+        for node in nodes {
+            let span = (node.value / total_val) * std::f64::consts::TAU;
+            let a0 = cur_a;
+            let a1 = cur_a + span;
+            cur_a = a1;
+            let col = OFFICE_ACCENT_HEX[node.branch_idx % OFFICE_ACCENT_HEX.len()].to_string();
+            let poly = build_annular_sector_polygon(cx, cy, r_in, r_out, a0, a1);
+            if poly.len() >= 3 {
+                let bounds = AabbTwip::from_points(&poly);
+                prims.push(ChartPrimitive::FillPolygon {
+                    points: poly.clone(),
+                    fill_hex: col,
+                });
+                prims.push(ChartPrimitive::StrokePolyline {
+                    points: poly,
+                    closed: true,
+                    stroke_twip: Twip(16),
+                    dash: DashPatternBits::SOLID,
+                    stroke_hex: "FFFFFF".to_string(),
+                });
+                if span >= 0.14 {
+                    let mid_a = (a0 + a1) * 0.5;
+                    let mid_r = (r_in + r_out) * 0.5;
+                    let tx = cx + (mid_r * mid_a.cos()).round() as i32;
+                    let ty = cy + (mid_r * mid_a.sin()).round() as i32 + 52;
+                    prims.push(ChartPrimitive::Text {
+                        x: Twip(tx),
+                        baseline_y: Twip(ty),
+                        align: ChartTextAlign::Center,
+                        size_hps: HalfPt(15),
+                        bold: false,
+                        color_hex: "FFFFFF".to_string(),
+                        text: node.label.clone(),
+                    });
+                }
+                push_hit(
+                    hits,
+                    ring_idx,
+                    node.first_pt,
+                    ser_name,
+                    node.label.clone(),
+                    node.first_pt as f64,
+                    node.value,
+                    bounds,
+                    domain,
+                );
+            }
+            if !node.children.is_empty() {
+                emit_ring(
+                    &node.children,
+                    ring_idx + 1,
+                    a0,
+                    total_val,
+                    cx,
+                    cy,
+                    hole_r,
+                    ring_step,
+                    ser_name,
+                    domain,
+                    prims,
+                    hits,
+                );
+            }
+        }
+    }
+
+    emit_ring(
+        &root_nodes,
+        0,
+        -std::f64::consts::FRAC_PI_2,
+        total,
+        cx,
+        cy,
+        hole_r,
+        ring_step,
+        &ser.name,
+        domain,
+        prims,
+        hits,
+    );
+}
+
+fn build_annular_sector_polygon(
+    cx: i32,
+    cy: i32,
+    r_in: f64,
+    r_out: f64,
+    a0: f64,
+    a1: f64,
+) -> Vec<PointTwip> {
+    let span = (a1 - a0).abs();
+    let steps = ((span / 0.10).ceil() as usize).clamp(4, 48);
+    let mut pts = Vec::with_capacity((steps + 1) * 2);
+    for k in 0..=steps {
+        let a = a0 + (a1 - a0) * (k as f64) / (steps as f64);
+        pts.push(PointTwip::new(
+            cx + (r_out * a.cos()).round() as i32,
+            cy + (r_out * a.sin()).round() as i32,
+        ));
+    }
+    for k in (0..=steps).rev() {
+        let a = a0 + (a1 - a0) * (k as f64) / (steps as f64);
+        pts.push(PointTwip::new(
+            cx + (r_in * a.cos()).round() as i32,
+            cy + (r_in * a.sin()).round() as i32,
+        ));
+    }
+    pts
 }
 
 /// Compiles a multi-plot Combo chart overlaying primary bars/areas with secondary lines/markers.
@@ -826,13 +1062,17 @@ fn push_hit(
     });
 }
 
-fn groups_value_bounds(groups: &[(String, Vec<f64>)]) -> Option<(f64, f64)> {
+type BoxWhiskerCluster = (String, Vec<(usize, Vec<f64>)>);
+
+fn clusters_value_bounds(clusters: &[BoxWhiskerCluster]) -> Option<(f64, f64)> {
     let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
-    for (_, vals) in groups {
-        for &v in vals {
-            if v.is_finite() {
-                lo = lo.min(v);
-                hi = hi.max(v);
+    for (_, entries) in clusters {
+        for (_, vals) in entries {
+            for &v in vals {
+                if v.is_finite() {
+                    lo = lo.min(v);
+                    hi = hi.max(v);
+                }
             }
         }
     }
@@ -1135,42 +1375,55 @@ fn waterfall_bounds(steps: &[(f64, f64, f64, bool)]) -> (f64, f64) {
     (lo, hi.max(lo + 1.0))
 }
 
-fn collect_box_whisker_groups(model: &ChartSpaceModel) -> Vec<(String, Vec<f64>)> {
-    if model.series.len() > 1 {
+fn collect_box_whisker_clusters(model: &ChartSpaceModel) -> Vec<BoxWhiskerCluster> {
+    let has_shared_categories = model
+        .series
+        .iter()
+        .any(|s| !s.categories.is_empty() && s.categories.iter().any(|c| !c.trim().is_empty()));
+    if !has_shared_categories && model.series.len() > 1 {
         return model
             .series
             .iter()
             .enumerate()
-            .map(|(i, s)| {
+            .map(|(si, s)| {
                 let lbl = if s.name.is_empty() {
-                    format!("Group {}", i + 1)
+                    format!("Group {}", si + 1)
                 } else {
                     s.name.clone()
                 };
-                (lbl, s.y_values.clone())
+                (lbl, vec![(si, s.y_values.clone())])
             })
             .collect();
     }
-    let ser = match model.series.first() {
-        Some(s) => s,
-        None => return Vec::new(),
-    };
     let mut order: Vec<String> = Vec::new();
-    let mut map: std::collections::BTreeMap<String, Vec<f64>> = std::collections::BTreeMap::new();
-    for (i, &v) in ser.y_values.iter().enumerate() {
-        let key = ser
-            .categories
-            .get(i)
-            .cloned()
-            .unwrap_or_else(|| "Series 1".to_string());
-        if !map.contains_key(&key) {
-            order.push(key.clone());
+    let mut map: std::collections::BTreeMap<String, std::collections::BTreeMap<usize, Vec<f64>>> =
+        std::collections::BTreeMap::new();
+    for (si, ser) in model.series.iter().enumerate() {
+        for (i, &v) in ser.y_values.iter().enumerate() {
+            let key = ser
+                .categories
+                .get(i)
+                .filter(|c| !c.trim().is_empty())
+                .cloned()
+                .unwrap_or_else(|| {
+                    if ser.name.is_empty() {
+                        format!("Series {}", si + 1)
+                    } else {
+                        ser.name.clone()
+                    }
+                });
+            if !map.contains_key(&key) {
+                order.push(key.clone());
+            }
+            map.entry(key).or_default().entry(si).or_default().push(v);
         }
-        map.entry(key).or_default().push(v);
     }
     order
         .into_iter()
-        .filter_map(|k| map.remove(&k).map(|vs| (k, vs)))
+        .filter_map(|k| {
+            map.remove(&k)
+                .map(|m| (k, m.into_iter().collect::<Vec<(usize, Vec<f64>)>>()))
+        })
         .collect()
 }
 
@@ -1190,6 +1443,7 @@ fn emit_single_box_whisker(
     );
     let (y_q1, y_q3) = (map_y(rect, ry, stats.q1), map_y(rect, ry, stats.q3));
     let (y_med, y_mean) = (map_y(rect, ry, stats.median), map_y(rect, ry, stats.mean));
+    let stroke_col = darken_hex(col, 0.28);
     emit_whisker_lines(
         cx,
         (box_w / 3).max(36),
@@ -1197,7 +1451,7 @@ fn emit_single_box_whisker(
         y_q3,
         y_q1,
         y_wh_lo,
-        col,
+        &stroke_col,
         prims,
     );
     let (bx, top, bh) = (cx - box_w / 2, y_q3.min(y_q1), (y_q1 - y_q3).abs().max(18));
@@ -1206,7 +1460,7 @@ fn emit_single_box_whisker(
         y: Twip(top),
         w: Twip(box_w),
         h: Twip(bh),
-        fill_hex: soft_tint_hex(col, 0.35),
+        fill_hex: col.to_string(),
     });
     prims.push(ChartPrimitive::StrokeRect {
         x: Twip(bx),
@@ -1214,22 +1468,35 @@ fn emit_single_box_whisker(
         w: Twip(box_w),
         h: Twip(bh),
         stroke_twip: Twip(18),
-        stroke_hex: col.to_string(),
+        stroke_hex: stroke_col.clone(),
     });
     prims.push(ChartPrimitive::StrokePolyline {
         points: vec![PointTwip::new(bx, y_med), PointTwip::new(bx + box_w, y_med)],
         closed: false,
         stroke_twip: Twip(24),
         dash: DashPatternBits::SOLID,
-        stroke_hex: col.to_string(),
+        stroke_hex: stroke_col.clone(),
     });
-    emit_mean_cross(cx, y_mean, 38, col, prims);
+    emit_mean_cross(cx, y_mean, 38, &stroke_col, prims);
     for &ov in &stats.outliers {
         prims.push(ChartPrimitive::FillPolygon {
             points: circle_polygon(cx, map_y(rect, ry, ov), 32, 10),
             fill_hex: col.to_string(),
         });
     }
+}
+
+fn darken_hex(hex: &str, factor: f64) -> String {
+    let h = hex.trim_start_matches('#');
+    if h.len() < 6 {
+        return "333333".to_string();
+    }
+    let scale = (1.0 - factor).clamp(0.0, 1.0);
+    let d = |c: u8| ((c as f64) * scale).round().clamp(0.0, 255.0) as u8;
+    let r = d(u8::from_str_radix(&h[0..2], 16).unwrap_or(68));
+    let g = d(u8::from_str_radix(&h[2..4], 16).unwrap_or(114));
+    let b = d(u8::from_str_radix(&h[4..6], 16).unwrap_or(196));
+    format!("{:02X}{:02X}{:02X}", r, g, b)
 }
 
 #[allow(clippy::too_many_arguments)]

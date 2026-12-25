@@ -29,6 +29,7 @@ struct BridgeEmitCtx<'a> {
     fonts: &'a [String],
     bookmarks: &'a [DocBookmark],
     shapes: &'a [DocShapeMetadata],
+    blips: &'a [ExtractedBlipMedia],
     hyper_links: Vec<String>,
 }
 
@@ -41,6 +42,7 @@ fn xml_escape(s: &str) -> String {
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
             '\'' => out.push_str("&apos;"),
+            '\u{FFFE}' | '\u{FFFF}' => {}
             c if (c as u32) >= 0x20 || matches!(c, '\t' | '\n' | '\r') => out.push(c),
             _ => {}
         }
@@ -101,6 +103,7 @@ fn build_docx_bytes_from_docbin_inner(doc: &DocBinDocument) -> Result<Vec<u8>, S
         fonts: &doc.fonts,
         bookmarks: &doc.bookmarks,
         shapes: &doc.shapes,
+        blips: &doc.blips,
         hyper_links: Vec::new(),
     };
     let body_xml = emit_main_document_xml(doc, hdr_ftr_flags, &mut ctx);
@@ -373,7 +376,7 @@ fn append_core_package_parts(
     });
     entries.push(ZipOutEntry {
         name: "word/styles.xml".to_string(),
-        data: emit_styles_xml(&doc.styles, &doc.fonts).into_bytes(),
+        data: emit_styles_xml(&doc.styles, &doc.fonts, doc.default_ftc_ascii).into_bytes(),
         compress: true,
     });
     entries.push(ZipOutEntry {
@@ -477,10 +480,42 @@ fn emit_core_props_xml(doc: &DocBinDocument) -> String {
     s
 }
 
-fn emit_styles_xml(styles: &[DocStyleEntry], fonts: &[String]) -> String {
-    let mut s = String::from(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:styles xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">\n  <w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>\n",
+fn emit_styles_xml(
+    styles: &[DocStyleEntry],
+    fonts: &[String],
+    default_ftc_ascii: Option<u16>,
+) -> String {
+    let normal_entry = styles.iter().find(|st| st.wml_style_id == "Normal");
+    let mut normal_chp = DocChpProps::default();
+    let mut normal_pap = crate::sprm::DocPapProps::default();
+    if let Some(n) = normal_entry {
+        normal_chp.apply_grpprl(&n.chp_grpprl);
+        normal_pap.apply_grpprl(&n.pap_grpprl);
+    }
+    let default_font = normal_chp
+        .ftc_ascii
+        .and_then(|i| fonts.get(i as usize))
+        .or_else(|| default_ftc_ascii.and_then(|i| fonts.get(i as usize)))
+        .or_else(|| fonts.first())
+        .map(|f| f.as_str())
+        .unwrap_or("Times New Roman");
+    let default_sz = if normal_chp.font_size_half_pt > 0 {
+        normal_chp.font_size_half_pt
+    } else {
+        20
+    };
+    let mut s = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:styles xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">\n  <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii=\"{0}\" w:hAnsi=\"{0}\" w:cs=\"{0}\"/><w:sz w:val=\"{1}\"/><w:szCs w:val=\"{1}\"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr/></w:pPrDefault></w:docDefaults>\n",
+        xml_escape(default_font),
+        default_sz
     );
+    s.push_str("  <w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/>");
+    let normal_ppr = build_style_ppr_xml(&normal_pap);
+    if !normal_ppr.is_empty() {
+        s.push_str(&format!("<w:pPr>{}</w:pPr>", normal_ppr));
+    }
+    s.push_str(&emit_rpr_xml(&normal_chp, fonts));
+    s.push_str("</w:style>\n");
     for st in styles {
         if st.wml_style_id == "Normal" {
             continue;
@@ -496,6 +531,23 @@ fn emit_styles_xml(styles: &[DocStyleEntry], fonts: &[String]) -> String {
             xml_escape(&st.wml_style_id),
             xml_escape(&st.name)
         ));
+        if let Some(base_id) = st
+            .base_istd
+            .and_then(|bi| styles.iter().find(|x| x.istd == bi))
+            .map(|x| x.wml_style_id.as_str())
+        {
+            if base_id != st.wml_style_id {
+                s.push_str(&format!("<w:basedOn w:val=\"{}\"/>", xml_escape(base_id)));
+            }
+        }
+        if st.is_paragraph_style && !st.pap_grpprl.is_empty() {
+            let mut pap = crate::sprm::DocPapProps::default();
+            pap.apply_grpprl(&st.pap_grpprl);
+            let ppr = build_style_ppr_xml(&pap);
+            if !ppr.is_empty() {
+                s.push_str(&format!("<w:pPr>{}</w:pPr>", ppr));
+            }
+        }
         let mut chp = DocChpProps::default();
         chp.apply_grpprl(&st.chp_grpprl);
         s.push_str(&emit_rpr_xml(&chp, fonts));
@@ -503,6 +555,68 @@ fn emit_styles_xml(styles: &[DocStyleEntry], fonts: &[String]) -> String {
     }
     s.push_str("</w:styles>");
     s
+}
+
+fn build_style_ppr_xml(pap: &crate::sprm::DocPapProps) -> String {
+    let mut ppr = String::new();
+    if pap.keep_next {
+        ppr.push_str("<w:keepNext/>");
+    }
+    if pap.keep_lines {
+        ppr.push_str("<w:keepLines/>");
+    }
+    if pap.contextual_spacing {
+        ppr.push_str("<w:contextualSpacing/>");
+    }
+    if pap.dya_before > 0 || pap.dya_after > 0 || pap.dya_line.is_some() {
+        ppr.push_str("<w:spacing");
+        if pap.dya_before > 0 {
+            ppr.push_str(&format!(" w:before=\"{}\"", pap.dya_before));
+        }
+        if pap.dya_after > 0 {
+            ppr.push_str(&format!(" w:after=\"{}\"", pap.dya_after));
+        }
+        if let Some((line, mult)) = pap.dya_line {
+            let rule = if mult {
+                "auto"
+            } else if line < 0 {
+                "exact"
+            } else {
+                "atLeast"
+            };
+            ppr.push_str(&format!(
+                " w:line=\"{}\" w:lineRule=\"{}\"",
+                line.unsigned_abs(),
+                rule
+            ));
+        }
+        ppr.push_str("/>");
+    }
+    if pap.dxa_left != 0 || pap.dxa_right != 0 || pap.dxa_first_line != 0 {
+        ppr.push_str("<w:ind");
+        if pap.dxa_left != 0 {
+            ppr.push_str(&format!(" w:left=\"{}\"", pap.dxa_left));
+        }
+        if pap.dxa_right != 0 {
+            ppr.push_str(&format!(" w:right=\"{}\"", pap.dxa_right));
+        }
+        if pap.dxa_first_line > 0 {
+            ppr.push_str(&format!(" w:firstLine=\"{}\"", pap.dxa_first_line));
+        } else if pap.dxa_first_line < 0 {
+            ppr.push_str(&format!(" w:hanging=\"{}\"", -pap.dxa_first_line));
+        }
+        ppr.push_str("/>");
+    }
+    if pap.jc != 0 {
+        let jc = match pap.jc {
+            1 => "center",
+            2 => "right",
+            3 | 4 => "both",
+            _ => "left",
+        };
+        ppr.push_str(&format!("<w:jc w:val=\"{}\"/>", jc));
+    }
+    ppr
 }
 
 fn emit_numbering_xml(lists: &[DocListOverride]) -> String {
@@ -513,11 +627,17 @@ fn emit_numbering_xml(lists: &[DocListOverride]) -> String {
         s.push_str(&format!("  <w:abstractNum w:abstractNumId=\"{}\">\n", idx));
         for (lv_i, lvl) in lfo.levels.iter().enumerate().take(9) {
             let fmt = nfc_to_wml_num_fmt(lvl.nfc);
+            let suff = if lvl.suffix != "tab" {
+                format!("<w:suff w:val=\"{}\"/>", lvl.suffix)
+            } else {
+                String::new()
+            };
             s.push_str(&format!(
-                "    <w:lvl w:ilvl=\"{}\"><w:start w:val=\"{}\"/><w:numFmt w:val=\"{}\"/><w:lvlText w:val=\"{}\"/><w:pPr><w:ind w:left=\"{}\" w:hanging=\"{}\"/></w:pPr></w:lvl>\n",
+                "    <w:lvl w:ilvl=\"{}\"><w:start w:val=\"{}\"/><w:numFmt w:val=\"{}\"/>{}<w:lvlText w:val=\"{}\"/><w:pPr><w:ind w:left=\"{}\" w:hanging=\"{}\"/></w:pPr></w:lvl>\n",
                 lv_i,
                 lvl.start_at.max(1),
                 fmt,
+                suff,
                 xml_escape(&lvl.text_pattern),
                 lvl.dxa_left.max(0),
                 lvl.dxa_hanging.max(0)
@@ -549,6 +669,7 @@ fn emit_notes_xml(
         fonts,
         bookmarks: &[],
         shapes: &[],
+        blips: &[],
         hyper_links: Vec::new(),
     };
     for n in notes {
@@ -570,6 +691,7 @@ fn emit_comments_xml(comments: &[DocNoteItem], fonts: &[String]) -> String {
         fonts,
         bookmarks: &[],
         shapes: &[],
+        blips: &[],
         hyper_links: Vec::new(),
     };
     for c in comments {
@@ -597,6 +719,7 @@ fn emit_hdr_ftr_xml(tag: &str, blocks: &[DocBlock], fonts: &[String]) -> String 
         fonts,
         bookmarks: &[],
         shapes: &[],
+        blips: &[],
         hyper_links: Vec::new(),
     };
     for b in blocks {
@@ -861,6 +984,9 @@ fn build_paragraph_ppr_xml(p: &DocParagraph) -> String {
     if p.pap.page_break_before {
         ppr.push_str("<w:pageBreakBefore/>");
     }
+    if p.pap.contextual_spacing {
+        ppr.push_str("<w:contextualSpacing/>");
+    }
     if p.pap.ilfo > 0 {
         ppr.push_str(&format!(
             "<w:numPr><w:ilvl w:val=\"{}\"/><w:numId w:val=\"{}\"/></w:numPr>",
@@ -927,7 +1053,14 @@ fn append_spacing_and_indent_ppr(ppr: &mut String, p: &DocParagraph) {
         }
         ppr.push_str("/>");
     }
-    if p.pap.dxa_left != 0 || p.pap.dxa_right != 0 || p.pap.dxa_first_line != 0 {
+    let skip_list_style_indent = p.pap.ilfo > 0
+        && p.style_id.as_deref() == Some("ListParagraph")
+        && p.pap.dxa_first_line == 0
+        && p.pap.dxa_left == 720
+        && p.pap.dxa_right == 0;
+    if !skip_list_style_indent
+        && (p.pap.dxa_left != 0 || p.pap.dxa_right != 0 || p.pap.dxa_first_line != 0)
+    {
         ppr.push_str("<w:ind");
         if p.pap.dxa_left != 0 {
             ppr.push_str(&format!(" w:left=\"{}\"", p.pap.dxa_left));
@@ -977,7 +1110,7 @@ fn emit_inline_xml(out: &mut String, inl: &DocInline, ctx: &mut BridgeEmitCtx<'_
         DocInline::CommentRef(id) => {
             out.push_str(&format!("<w:r><w:commentReference w:id=\"{}\"/></w:r>", id));
         }
-        DocInline::PictureBlip(idx) => emit_picture_drawing_xml(out, *idx, ctx.shapes),
+        DocInline::PictureBlip(idx) => emit_picture_drawing_xml(out, *idx, ctx.shapes, ctx.blips),
         DocInline::Field {
             instruction,
             cached_result,
@@ -986,7 +1119,67 @@ fn emit_inline_xml(out: &mut String, inl: &DocInline, ctx: &mut BridgeEmitCtx<'_
     }
 }
 
-fn emit_picture_drawing_xml(out: &mut String, idx: usize, shapes: &[DocShapeMetadata]) {
+fn probe_image_dimensions_px(bytes: &[u8]) -> Option<(u32, u32)> {
+    // PNG IHDR: 8-byte signature + 4-byte length + "IHDR" + u32 width + u32 height
+    if bytes.len() >= 24 && bytes.starts_with(b"\x89PNG\r\n\x1a\n") && &bytes[12..16] == b"IHDR" {
+        let w = u32::from_be_bytes([bytes[16], bytes[17], bytes[18], bytes[19]]);
+        let h = u32::from_be_bytes([bytes[20], bytes[21], bytes[22], bytes[23]]);
+        if w > 0 && h > 0 {
+            return Some((w, h));
+        }
+    }
+    // JPEG SOF0/SOF1/SOF2
+    if bytes.len() >= 11 && bytes[0] == 0xFF && bytes[1] == 0xD8 {
+        let mut i = 2usize;
+        while i + 4 < bytes.len() {
+            if bytes[i] != 0xFF {
+                break;
+            }
+            while i < bytes.len() && bytes[i] == 0xFF {
+                i += 1;
+            }
+            if i >= bytes.len() {
+                break;
+            }
+            let marker = bytes[i];
+            i += 1;
+            if matches!(marker, 0xD8 | 0xD9 | 0x01 | 0xD0..=0xD7) {
+                continue;
+            }
+            if i + 2 > bytes.len() {
+                break;
+            }
+            let seg_len = u16::from_be_bytes([bytes[i], bytes[i + 1]]) as usize;
+            if matches!(marker, 0xC0..=0xC3) && i + 7 <= bytes.len() {
+                let h = u16::from_be_bytes([bytes[i + 3], bytes[i + 4]]) as u32;
+                let w = u16::from_be_bytes([bytes[i + 5], bytes[i + 6]]) as u32;
+                if w > 0 && h > 0 {
+                    return Some((w, h));
+                }
+            }
+            if seg_len < 2 || i + seg_len > bytes.len() {
+                break;
+            }
+            i += seg_len;
+        }
+    }
+    // BMP / DIB
+    if bytes.len() >= 26 && &bytes[0..2] == b"BM" {
+        let w = i32::from_le_bytes([bytes[18], bytes[19], bytes[20], bytes[21]]).unsigned_abs();
+        let h = i32::from_le_bytes([bytes[22], bytes[23], bytes[24], bytes[25]]).unsigned_abs();
+        if w > 0 && h > 0 {
+            return Some((w, h));
+        }
+    }
+    None
+}
+
+fn emit_picture_drawing_xml(
+    out: &mut String,
+    idx: usize,
+    shapes: &[DocShapeMetadata],
+    blips: &[ExtractedBlipMedia],
+) {
     let shape = shapes.get(idx.saturating_sub(1));
     let alt = shape.and_then(|s| s.alt_text.as_deref()).unwrap_or("");
     let descr_attr = if alt.is_empty() {
@@ -994,9 +1187,23 @@ fn emit_picture_drawing_xml(out: &mut String, idx: usize, shapes: &[DocShapeMeta
     } else {
         format!(" descr=\"{}\"", xml_escape(alt))
     };
+    let (cx, cy) = blips
+        .iter()
+        .find(|b| b.index == idx)
+        .and_then(|b| probe_image_dimensions_px(&b.bytes))
+        .map(|(w_px, h_px)| {
+            let mut cx = (w_px as u64).saturating_mul(9525);
+            let mut cy = (h_px as u64).saturating_mul(9525);
+            let max_cx = 5_486_400u64;
+            if cx > max_cx {
+                cy = cy.saturating_mul(max_cx) / cx.max(1);
+                cx = max_cx;
+            }
+            (cx.max(9525), cy.max(9525))
+        })
+        .unwrap_or((1_828_800, 1_371_600));
     out.push_str(&format!(
-        "<w:r><w:drawing><wp:inline><wp:extent cx=\"1828800\" cy=\"1371600\"/><wp:docPr id=\"{}\" name=\"Picture {}\"{}/><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:nvPicPr><pic:cNvPr id=\"{}\" name=\"image{}\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"rIdImg{}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1828800\" cy=\"1371600\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>",
-        idx, idx, descr_attr, idx, idx, idx
+        "<w:r><w:drawing><wp:inline><wp:extent cx=\"{cx}\" cy=\"{cy}\"/><wp:docPr id=\"{idx}\" name=\"Picture {idx}\"{descr_attr}/><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:nvPicPr><pic:cNvPr id=\"{idx}\" name=\"image{idx}\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"rIdImg{idx}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>",
     ));
 }
 

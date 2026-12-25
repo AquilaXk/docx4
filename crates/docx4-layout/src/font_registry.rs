@@ -1,4 +1,3 @@
-#![allow(unused_imports)]
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! TrueType / OpenType font registry (`host-fonts-v1` + OS defaults) and deterministic metrics oracle.
 

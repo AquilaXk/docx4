@@ -178,6 +178,15 @@ pub struct ValidationReport {
     pub findings: Vec<ValidationFinding>,
 }
 
+impl Default for ValidationReport {
+    fn default() -> Self {
+        Self {
+            worst_tier: WordConformanceTier::Clean,
+            findings: Vec::new(),
+        }
+    }
+}
+
 impl ValidationReport {
     pub fn to_json(&self) -> String {
         contracts::format_report_json(self)

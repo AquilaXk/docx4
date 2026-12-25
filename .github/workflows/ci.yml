@@ -34,7 +34,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Verify Zero-3P Cargo.lock & Clean-Room Strict Audit
-        run: python3 scripts/audit_genuine_loc.py --strict
+        run: |
+          python3 scripts/audit_genuine_loc.py --strict
+          python3 -c 'import tomllib, pathlib; d = tomllib.loads(pathlib.Path("Cargo.lock").read_text()); ext = [p["name"] for p in d.get("package", []) if "source" in p]; assert not ext, f"External Cargo.lock deps forbidden: {ext}"; print(f"LOCKFILE_ZERO_3P=PASS workspace_pkgs={len(d.get(\"package\", []))}")'
 
       - name: Check Formatting
         run: cargo fmt --all -- --check
@@ -46,6 +48,21 @@ jobs:
         env:
           RUSTDOCFLAGS: "-D warnings"
         run: cargo doc --workspace --no-deps --locked
+
+  msrv-check:
+    name: MSRV Check (Rust 1.88)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install Rust 1.88 (MSRV)
+        uses: dtolnay/rust-toolchain@1.88.0
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check Workspace Compiles on MSRV 1.88
+        run: cargo check --workspace --all-targets --locked
 
   test:
     name: Test (${{ matrix.os }})
@@ -93,16 +110,13 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Build Native CLI (for 0-LSB Native vs WASM Parity) & WASM cdylib
+      - name: Build Native CLI (for 0-LSB Native vs WASM Parity) & Verify Committed WASM + Provenance
         run: |
           cargo build --release -p docx4-cli --bin docx4 --locked
           RUSTFLAGS="--remap-path-prefix=${{ github.workspace }}=/workspace" cargo build --release -p docx4-wasm --target wasm32-unknown-unknown --locked
-          cp target/wasm32-unknown-unknown/release/docx4_wasm.wasm web/docx4_wasm.wasm
-
-      - name: Verify Provenance, Build ESM+.d.ts, Run npm Tests & Pack Check
-        run: |
           npm run build
-          node web/verify-provenance.mjs --generate
           npm run verify:provenance
+          node -e 'const fs = require("node:fs"); const crypto = require("node:crypto"); const a = fs.readFileSync("target/wasm32-unknown-unknown/release/docx4_wasm.wasm"); const b = fs.readFileSync("web/docx4_wasm.wasm"); if (a.byteLength === 0) throw new Error("empty built wasm"); const mod = new WebAssembly.Module(a); console.log("BUILT_WASM_OK bytes=" + a.byteLength + " exports=" + WebAssembly.Module.exports(mod).length + " committed_sha=" + crypto.createHash("sha256").update(b).digest("hex").slice(0, 16));'
           npm test
           npm run pack:check
+          node web/dev-server.mjs --check

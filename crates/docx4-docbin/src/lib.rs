@@ -39,8 +39,8 @@ use crate::crypto_rc4::{
 };
 use crate::fib::{FibError, WordFib};
 use crate::fkp_styles_lists::{
-    parse_chpx_fkps, parse_papx_fkps, parse_plcf_lists, parse_stsh_styles, parse_sttbf_ffn,
-    DocListOverride, DocStyleEntry,
+    parse_chpx_fkps, parse_papx_fkps, parse_plcf_lists, parse_stsh_styles,
+    parse_stshi_default_font_idx, parse_sttbf_ffn, DocListOverride, DocStyleEntry,
 };
 use crate::office_art_summary::{
     extract_office_art_blips, parse_summary_information_stream, ExtractedBlipMedia,
@@ -110,6 +110,7 @@ impl From<FibError> for DocBinError {
 pub struct DocBinDocument {
     pub fib: WordFib,
     pub codepage: u16,
+    pub default_ftc_ascii: Option<u16>,
     pub fonts: Vec<String>,
     pub styles: Vec<DocStyleEntry>,
     pub lists: Vec<DocListOverride>,
@@ -373,6 +374,7 @@ pub fn open_doc_bytes_with_password(
     let chps = parse_chpx_fkps(&word_doc, &table_stream, &fib);
     let paps = parse_papx_fkps(&word_doc, &table_stream, &fib);
     let fonts = parse_sttbf_ffn(&table_stream, &fib);
+    let default_ftc_ascii = parse_stshi_default_font_idx(&table_stream, &fib);
     let styles = parse_stsh_styles(&table_stream, &fib);
     let lists = parse_plcf_lists(&table_stream, &fib);
     let bookmarks = parse_bookmarks(&table_stream, &fib, default_cp);
@@ -404,6 +406,7 @@ pub fn open_doc_bytes_with_password(
     Ok(DocBinDocument {
         fib,
         codepage: default_cp,
+        default_ftc_ascii,
         fonts,
         styles,
         lists,

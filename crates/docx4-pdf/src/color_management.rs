@@ -300,9 +300,11 @@ pub fn format_icc_based_cs_array(profile_obj_id: u32) -> Vec<u8> {
 }
 
 /// Builds a `/DeviceN` multi-ink spot color space with a Type 4 PostScript tint transform.
-pub fn compile_devicen_spot_colorspace(inks: &[(&str, [f32; 4])]) -> Result<Vec<u8>, String> {
+pub fn compile_devicen_spot_colorspace(
+    inks: &[(&str, [f32; 4])],
+) -> Result<Vec<u8>, crate::PdfError> {
     if inks.is_empty() || inks.len() > 8 {
-        return Err(String::from("DeviceN requires 1..=8 spot inks"));
+        return Err(crate::PdfError::from("DeviceN requires 1..=8 spot inks"));
     }
     let mut names = String::from("[");
     let mut domain = String::from("[");

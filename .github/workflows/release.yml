@@ -117,12 +117,10 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Build WASM, Generate Provenance & Pack npm Tarball
+      - name: Build WASM, Verify Committed Provenance & Pack npm Tarball
         run: |
-          cargo build --release -p docx4-wasm --target wasm32-unknown-unknown --locked
-          cp target/wasm32-unknown-unknown/release/docx4_wasm.wasm web/docx4_wasm.wasm
+          RUSTFLAGS="--remap-path-prefix=${{ github.workspace }}=/workspace" cargo build --release -p docx4-wasm --target wasm32-unknown-unknown --locked
           npm run build
-          node web/verify-provenance.mjs --generate
           npm run verify:provenance
           mkdir -p release-assets
           cp web/docx4_wasm.wasm release-assets/docx4_wasm.wasm

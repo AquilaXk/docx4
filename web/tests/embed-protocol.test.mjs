@@ -324,3 +324,22 @@ test("Canvas2D, WebGPU fallback, React, Vue, and Custom Element adapters instant
   // Custom Element class exports observedAttributes
   assert.deepEqual([...Docx4ViewerElement.observedAttributes], ["dpi", "zoom", "renderer", "page"]);
 });
+
+test("app.js embed handshake enforces isUsableParentOrigin guard", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const url = await import("node:url");
+  const appPath = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..", "app.js");
+  const src = fs.readFileSync(appPath, "utf8");
+  assert.ok(src.includes("isUsableParentOrigin"), "app.js must import and use isUsableParentOrigin");
+  assert.match(
+    src,
+    /if\s*\(!isUsableParentOrigin\(event\.origin\)\)\s*\{\s*return;\s*\}/,
+    "app.js docx4-connect handler must enforce isUsableParentOrigin(event.origin)",
+  );
+  assert.equal(isUsableParentOrigin("https://consors.office.example"), true);
+  assert.equal(isUsableParentOrigin("http://127.0.0.1:4173"), true);
+  assert.equal(isUsableParentOrigin("null"), false);
+  assert.equal(isUsableParentOrigin("file://"), false);
+  assert.equal(isUsableParentOrigin(""), false);
+});

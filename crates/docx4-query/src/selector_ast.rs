@@ -8,6 +8,7 @@ use crate::range_spatial::BBox2D;
 
 /// Parse error produced by `parse_selector`.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct SelectorParseError {
     pub position: usize,
     pub message: String,

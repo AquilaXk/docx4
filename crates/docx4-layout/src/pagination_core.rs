@@ -1,44 +1,23 @@
-#![allow(unused_imports)]
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Core multi-column, multi-story, floating-anchor, and footnote pagination loop.
 
 #[allow(unused_imports)]
 use std::collections::{BTreeMap, HashMap};
-use std::hash::{Hash, Hasher};
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
 use crate::*;
-use docx4_chart::{
-    compile_chart_layout_with_theme, ChartPrimitive, ChartSpaceModel, ChartTextAlign, CompiledChart,
-};
-use docx4_drawing::{DrawingScene, TextboxVAnchor};
-use docx4_fields::{FieldEvalContext, ParsedField, TocHeadingEntry};
-use docx4_image::DecodedImage;
+use docx4_fields::{FieldEvalContext, TocHeadingEntry};
 use docx4_model::{
-    extract_child_runs_from_element, extract_drawing_spec, parse_block, Block, CellVAlign,
-    CommentsStory, DrawingSpec, HeaderFooterSlot, HeaderFooterStory, InlineNode, Justification,
-    LineRule, ModelBorderEdge, NotesStory, Paragraph, Run, RunItem, SectPr, SectionBreakKind,
-    TabLeaderKind, TabStopKind, Table, VMergeState, VertAlignRun, WordDocument,
+    Block, InlineNode, Paragraph, Run, RunItem, SectPr, SectionBreakKind, VertAlignRun,
+    WordDocument,
 };
-use docx4_numbering::{NumberingEvaluator, NumberingSheet, ResolvedListMarker};
-use docx4_omml::{
-    layout_math_expr, parse_omath_expr, parse_omath_para, LaidOutMath, MathAtomRole,
-    MathJustification, MathMetricsOracle, MathPrimitive,
-};
-use docx4_style::{
-    resolve_tc_border_conflict, BorderSpec, ResolvedParagraphStyle, ResolvedRunStyle, StyleSheet,
-};
-use docx4_ttf::TrueTypeFont;
-use docx4_units::{
-    AabbTwip, BlockSummaryMask, DashPatternBits, FenwickIndex, FieldDirtyMask, HalfPt, PointTwip,
-    Twip,
-};
-use docx4_xml::{XmlElement, XmlNode};
+use docx4_numbering::NumberingEvaluator;
+use docx4_style::StyleSheet;
+use docx4_units::{BlockSummaryMask, FieldDirtyMask, HalfPt, Twip};
 
 use crate::engine_cache::*;
 use crate::floating_stories::*;
-use crate::line_break_hash::*;
 use crate::line_emit::*;
 use crate::paragraph_layout::*;
 use crate::table_layout::*;

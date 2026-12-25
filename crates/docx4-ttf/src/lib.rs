@@ -33,6 +33,7 @@ use std::sync::Arc;
 use docx4_units::{HalfPt, Twip};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TtfError {
     TruncatedData,
     UnsupportedSfntMagic,

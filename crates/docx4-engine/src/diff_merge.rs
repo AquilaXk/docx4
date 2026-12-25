@@ -5,6 +5,9 @@ use docx4_model::{
     Block, InlineNode, Paragraph, ParagraphProps, Run, RunItem, RunProps, Table, WordDocument,
 };
 
+/// Extract plain text from a single `Paragraph`.
+pub use crate::compare_combine::paragraph_plain_text;
+
 /// Single edit operation in a structural block-level diff.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BlockDiffOp {
@@ -83,9 +86,6 @@ fn fnv1a_64(bytes: &[u8]) -> u64 {
     }
     h
 }
-
-/// Extract plain text from a single `Paragraph`.
-pub use docx4_engine::compare_combine::paragraph_plain_text;
 
 /// Extract plain text representation of any `Block`.
 pub fn block_plain_text(b: &Block) -> String {
@@ -299,7 +299,6 @@ pub fn diff_documents(left: &WordDocument, right: &WordDocument) -> DocumentDiff
         });
     }
 
-    // Coalesce adjacent Delete + Insert pairs with >= 0.4 word similarity into Modify ops
     let mut ops: Vec<BlockDiffOp> = Vec::with_capacity(raw_ops.len());
     let mut idx = 0usize;
     while idx < raw_ops.len() {

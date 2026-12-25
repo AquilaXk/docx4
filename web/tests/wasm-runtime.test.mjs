@@ -304,6 +304,23 @@ test("WASM runtime: ABI init, font registration, real .docx/.doc corpus load, ed
     assert.ok(html.includes("<") && html.includes("Copilot Updated Paragraph"));
     const md = editSession.exportMarkdown();
     assert.ok(md.includes("Copilot Updated Paragraph"));
+
+    // Verify getCaretRect returns real proportional layout coordinates (not linear 6.5*offset)
+    editSession.execCommand({ op: "replace_paragraph", paragraph: 0, text: "WWWWWWWWWW" });
+    editSession.execCommand({ op: "replace_paragraph", paragraph: 1, text: "iiiiiiiiii" });
+    editSession.execCommand({ op: "set_caret", paragraph: 0, offset: 0 });
+    const c0 = editSession.getState().caret;
+    editSession.execCommand({ op: "set_caret", paragraph: 0, offset: 10 });
+    const cW = editSession.getState().caret;
+    editSession.execCommand({ op: "set_caret", paragraph: 1, offset: 10 });
+    const cI = editSession.getState().caret;
+    assert.ok(cW.x > c0.x + 40, `10 W advance should exceed 40pt: ${cW.x} vs ${c0.x}`);
+    assert.ok(cI.x > c0.x, `10 i advance should exceed margin: ${cI.x} vs ${c0.x}`);
+    assert.ok(
+      cW.x > cI.x + 15,
+      `proportional layout must place 10 'W's (${cW.x}) well right of 10 'i's (${cI.x})`,
+    );
+    assert.ok(cI.y > c0.y + 5, `paragraph 1 (${cI.y}) must sit below paragraph 0 (${c0.y})`);
   } finally {
     editSession.close();
   }
