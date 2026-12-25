@@ -1,0 +1,80 @@
+name: Rendering / Visual Bug
+description: Report a pagination, typography, table, equation, chart, drawing, or pixel-parity rendering defect in docx4.
+title: "[Visual]: "
+labels: ["bug", "visual-parity", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template to report layout shifts, pagination mismatches, missing glyphs, broken tables/equations/charts, or visual differences across PNG, SVG, PDF, or WASM outputs.
+        (렌더링 깨짐, 줄바꿈·표·수식·차트 오차, 시각적 불일치 버그 제보용 템플릿입니다. 한국어·영어 모두 환영합니다.)
+
+  - type: dropdown
+    id: format
+    attributes:
+      label: Source Format
+      description: Input document format being rendered.
+      options:
+        - OOXML WordprocessingML (.docx)
+        - Legacy Binary Word (.doc / CFBF)
+        - Other / Converted Format (RTF / HTML / ODT / Markdown)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Affected Output / Backend
+      description: Where does the visual discrepancy appear?
+      options:
+        - PNG (docx4 render)
+        - SVG (docx4 export-svg)
+        - PDF 1.7 (docx4 export-pdf)
+        - WASM / Local Web Studio (web/)
+        - Native CLI vs. WASM Parity
+    validations:
+      required: true
+
+  - type: input
+    id: version_env
+    attributes:
+      label: docx4 Version, OS & Fonts
+      description: Output of `docx4 --version` (or commit SHA), OS, and installed/bundled fonts (`DOCX4_FONT_DIR`).
+      placeholder: "docx4 0.7.0 / Ubuntu 24.04 / Carlito, Caladea, Noto Sans KR"
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Command
+      description: Exact command used to render or compare pages.
+      placeholder: |
+        ```bash
+        DOCX4_FONT_DIR=assets/fonts docx4 render sample.docx out --dpi 150
+        docx4 render-diff expected.png out/page_001.png --threshold 2.0
+        ```
+    validations:
+      required: true
+
+  - type: textarea
+    id: visual_details
+    attributes:
+      label: Expected vs. Actual Visual Result
+      description: Describe the layout/visual defect and drag-and-drop non-confidential screenshots or diff PNGs below.
+      placeholder: |
+        **Expected:** 2 pages with aligned table borders and header text.
+        **Actual:** Table breaks early onto page 3 (`render-diff` mismatch: 4.1%).
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Verification Checklist
+      description: Do not upload confidential or copyrighted documents.
+      options:
+        - label: I confirmed this reproduces on the latest commit on `main` (or latest release).
+          required: true
+        - label: I attached non-confidential screenshots or a minimal sample file demonstrating the visual bug.
+          required: false
