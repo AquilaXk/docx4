@@ -1,0 +1,6 @@
+[package]
+name = "docx4-units"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Fixed-point OOXML coordinate units (Twip, EMU, HalfPt, EighthPt, Line240, DocGrid) for docx4"

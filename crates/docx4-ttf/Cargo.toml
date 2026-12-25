@@ -1,0 +1,9 @@
+[package]
+name = "docx4-ttf"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Pure-Rust clean-room TrueType/TTC binary table parser (head, hhea, OS/2, maxp, cmap fmt 4/12, hmtx, loca, glyf simple & composite contours)"
+
+[dependencies]
+docx4-units = { path = "../docx4-units" }

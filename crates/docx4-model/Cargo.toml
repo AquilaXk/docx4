@@ -1,0 +1,12 @@
+[package]
+name = "docx4-model"
+version = "0.4.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Typed + Residual Lossless WordprocessingML, DrawingML, and Office Math AST, Tracked Changes invariants, and CT_* sequence serializer"
+
+[dependencies]
+docx4-units = { path = "../docx4-units" }
+docx4-xml = { path = "../docx4-xml" }
+docx4-drawing = { path = "../docx4-drawing" }
+docx4-omml = { path = "../docx4-omml" }

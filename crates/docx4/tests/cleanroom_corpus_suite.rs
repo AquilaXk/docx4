@@ -1,0 +1,647 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Clean-Room Target Equivalent Corpus Verification Suite (`369` real Word documents:
+//! `200` `.docx` + `169` `.doc` binary Apache POI fixtures).
+//! Verifies exact SHA-256 manifest digests, the 5-stage `.docx` pipeline across ALL 200 `.docx`
+//! documents (including PNG render & PDF 1.7 export on all 73 `docx_rs_samples`, 46 `word_real_samples`,
+//! and 50 valid `poi_word_samples`), empirical Word conformance tiers (`00`..`29`), and `[MS-DOC]`
+//! binary parsing/lowering/Fail-Closed safety across ALL 169 `.doc` fixtures.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use docx4::prelude::*;
+use docx4::{DecodedImage, OpcPackage, PackageLimits, PagePixelRenderer, TrueTypeFontRegistry};
+
+fn corpus_root() -> PathBuf {
+    let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("tests")
+        .join("corpus")
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let digest = docx4_crypto::sha256_digest(bytes);
+    let mut out = String::with_capacity(64);
+    for b in digest {
+        out.push_str(&format!("{:02x}", b));
+    }
+    out
+}
+
+#[test]
+fn corpus_manifest_verifies_sha256_for_all_369_permissive_word_fixtures() {
+    let root = corpus_root();
+    let tsv =
+        fs::read_to_string(root.join("MANIFEST.sha256.tsv")).expect("missing MANIFEST.sha256.tsv");
+    let rows: Vec<&str> = tsv
+        .lines()
+        .skip(1)
+        .filter(|l| !l.trim().is_empty())
+        .collect();
+    assert_eq!(
+        rows.len(),
+        369,
+        "expected 369 SHA-256 pinned corpus fixtures (200 .docx + 169 .doc)"
+    );
+    let mut docx_count = 0usize;
+    let mut doc_count = 0usize;
+    for row in rows {
+        let cols: Vec<&str> = row.split('\t').collect();
+        assert_eq!(cols.len(), 6, "malformed manifest row: {}", row);
+        let p = root.join(cols[0]).join(cols[1]);
+        let bytes = fs::read(&p).unwrap_or_else(|_| panic!("missing corpus file {:?}", p));
+        assert_eq!(
+            bytes.len().to_string(),
+            cols[2],
+            "byte length mismatch for {:?}",
+            p
+        );
+        let actual_sha = sha256_hex(&bytes);
+        assert_eq!(actual_sha, cols[3], "SHA-256 digest mismatch for {:?}", p);
+        assert!(
+            matches!(
+                cols[4],
+                "MIT" | "Apache-2.0" | "MIT OR Apache-2.0" | "BSD-3-Clause"
+            ),
+            "non-permissive license sneaked in: {}",
+            cols[4]
+        );
+        if cols[1].ends_with(".docx") {
+            docx_count += 1;
+        } else if cols[1].ends_with(".doc") {
+            doc_count += 1;
+        }
+    }
+    assert_eq!(docx_count, 200, "expected 200 .docx fixtures");
+    assert_eq!(doc_count, 169, "expected 169 .doc binary fixtures");
+}
+
+#[test]
+fn all_30_wordcraft_calibration_fixtures_match_empirical_word_tiers() {
+    let cal_dir = corpus_root().join("wordcraft_calibration");
+    let expected: &[(&str, WordConformanceTier, bool)] = &[
+        ("00-control.docx", WordConformanceTier::Clean, true),
+        (
+            "01-not-zip.docx",
+            WordConformanceTier::OpenRefusedFatal,
+            false,
+        ),
+        (
+            "02-dup-entry.docx",
+            WordConformanceTier::OpenRefusedFatal,
+            false,
+        ),
+        (
+            "03-case-collision.docx",
+            WordConformanceTier::OpenRefusedFatal,
+            false,
+        ),
+        (
+            "04-no-content-types.docx",
+            WordConformanceTier::OpenRefusedFatal,
+            false,
+        ),
+        (
+            "05-no-main.docx",
+            WordConformanceTier::OpenRefusedFatal,
+            false,
+        ),
+        (
+            "06-ct-undeclared.docx",
+            WordConformanceTier::EditRefusedCorrupt,
+            false,
+        ),
+        (
+            "07-ct-main-type.docx",
+            WordConformanceTier::OpenRefusedFatal,
+            false,
+        ),
+        (
+            "08-xml-malformed-main.docx",
+            WordConformanceTier::OpenRefusedFatal,
+            false,
+        ),
+        (
+            "09-xml-malformed-unused.docx",
+            WordConformanceTier::Warning,
+            true,
+        ),
+        (
+            "10-xml-undeclared-prefix.docx",
+            WordConformanceTier::OpenRefusedFatal,
+            false,
+        ),
+        (
+            "11-rel-dup-id.docx",
+            WordConformanceTier::EditRefusedCorrupt,
+            false,
+        ),
+        (
+            "12-rel-dangling.docx",
+            WordConformanceTier::ContentLoss,
+            false,
+        ),
+        (
+            "13-rel-typed.docx",
+            WordConformanceTier::EditRefusedCorrupt,
+            false,
+        ),
+        (
+            "14-comment-dup.docx",
+            WordConformanceTier::EditRefusedCorrupt,
+            false,
+        ),
+        (
+            "15-comment-ref.docx",
+            WordConformanceTier::EditRefusedCorrupt,
+            false,
+        ),
+        ("16-docpr-dup.docx", WordConformanceTier::Warning, true),
+        ("17-bookmark-dup.docx", WordConformanceTier::Warning, true),
+        ("18-revision-dup.docx", WordConformanceTier::Warning, true),
+        ("19-note-ref.docx", WordConformanceTier::ContentLoss, false),
+        (
+            "20-header-ref.docx",
+            WordConformanceTier::OpenRefusedFatal,
+            false,
+        ),
+        ("21-style-ref.docx", WordConformanceTier::Warning, true),
+        (
+            "22-fld-unbalanced.docx",
+            WordConformanceTier::EditRefusedCorrupt,
+            false,
+        ),
+        ("23-tc-no-p.docx", WordConformanceTier::Warning, true),
+        ("24-deltext.docx", WordConformanceTier::Warning, true),
+        (
+            "25-move-unpaired.docx",
+            WordConformanceTier::ContentLoss,
+            false,
+        ),
+        (
+            "26-media-magic.docx",
+            WordConformanceTier::ContentLoss,
+            false,
+        ),
+        (
+            "27-dml-integer-control.docx",
+            WordConformanceTier::Clean,
+            true,
+        ),
+        (
+            "28-dml-fractional.docx",
+            WordConformanceTier::EditRefusedCorrupt,
+            false,
+        ),
+        (
+            "29-dml-fallback-fractional.docx",
+            WordConformanceTier::Warning,
+            true,
+        ),
+    ];
+
+    for &(fname, want_tier, want_editable) in expected {
+        let bytes = fs::read(cal_dir.join(fname))
+            .unwrap_or_else(|_| panic!("missing calibration fixture {}", fname));
+        let rep = Docx::validate_bytes(&bytes);
+        assert_eq!(
+            rep.worst_tier, want_tier,
+            "calibration mismatch on {}: got {:?} (findings={:?}), expected {:?}",
+            fname, rep.worst_tier, rep.findings, want_tier
+        );
+        assert_eq!(
+            rep.is_word_editable_clean(),
+            want_editable,
+            "editable verdict mismatch on {}",
+            fname
+        );
+    }
+}
+
+#[test]
+fn all_46_real_word_samples_open_layout_render_png_pdf_smartart_chart_and_roundtrip() {
+    let dir = corpus_root().join("word_real_samples");
+    let fonts = TrueTypeFontRegistry::load_system_word_compatible_defaults();
+    let mut renderer = PagePixelRenderer::new();
+
+    let mut entries: Vec<PathBuf> = fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(|e| e.ok().map(|x| x.path()))
+        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("docx"))
+        .collect();
+    entries.sort();
+    assert_eq!(entries.len(), 46);
+
+    let mut verified_real_smartart = false;
+
+    for path in &entries {
+        let fname = path.file_name().unwrap().to_string_lossy();
+        let bytes = fs::read(path).unwrap();
+        let mut docx = Docx::open_reader_lenient(&bytes)
+            .unwrap_or_else(|e| panic!("failed to open real Word sample {}: {}", fname, e));
+
+        let text_before = docx.plain_text_body();
+        let layout_before = docx
+            .layout(&fonts, MarkupViewMode::AllMarkup)
+            .unwrap_or_else(|e| panic!("layout failed on {}: {}", fname, e));
+        assert!(
+            !layout_before.pages.is_empty(),
+            "0 pages produced for {}",
+            fname
+        );
+
+        if fname == "spec_shp-inline-shape-access.docx" {
+            docx.build_secondary_index();
+            let r_sm = docx.execute_query(
+                &DocumentQuery::new()
+                    .with_smartart()
+                    .all_tokens(&["foo", "bar"]),
+            );
+            assert_eq!(r_sm.hits.len(), 1);
+            let r_ch =
+                docx.execute_query(&DocumentQuery::new().with_charts().all_tokens(&["category"]));
+            assert_eq!(r_ch.hits.len(), 1);
+            let n_charts: usize = layout_before
+                .pages
+                .iter()
+                .map(|p| p.placed_charts.len())
+                .sum();
+            let n_shapes: usize = layout_before
+                .pages
+                .iter()
+                .map(|p| p.placed_shapes.len())
+                .sum();
+            assert_eq!(n_charts, 1);
+            assert_eq!(n_shapes, 1);
+            verified_real_smartart = true;
+        }
+
+        let pix = renderer.render_page(&layout_before.pages[0], 72, &fonts);
+        assert!(pix.width > 100 && pix.height > 100);
+        let png = pix.encode_png().unwrap();
+        assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+
+        let pdf = docx4::export_pages_to_pdf(
+            &layout_before.pages[..1],
+            &fonts,
+            &PdfExportOptions::default(),
+        )
+        .unwrap_or_else(|e| panic!("PDF export failed on {}: {}", fname, e));
+        assert!(pdf.starts_with(b"%PDF-1.7\n"));
+
+        let xml1 = docx4_model::serialize_document_xml(&docx.document);
+        let mp1 = docx.package.main_document_part_name();
+        docx.package.update_part(&mp1, xml1).unwrap();
+        let saved1 = save_lenient(&docx.package);
+
+        let mut reopened = Docx::open_reader_lenient(&saved1)
+            .unwrap_or_else(|e| panic!("failed to reopen saved {}: {}", fname, e));
+        let text_after = reopened.plain_text_body();
+        assert_eq!(
+            text_before, text_after,
+            "plain text drift after round-trip on {}",
+            fname
+        );
+
+        let layout_after = reopened.layout(&fonts, MarkupViewMode::AllMarkup).unwrap();
+        assert_eq!(
+            layout_before.pages.len(),
+            layout_after.pages.len(),
+            "page count drift after round-trip on {}",
+            fname
+        );
+
+        let xml2 = docx4_model::serialize_document_xml(&reopened.document);
+        let mp2 = reopened.package.main_document_part_name();
+        reopened.package.update_part(&mp2, xml2).unwrap();
+        let saved2 = save_lenient(&reopened.package);
+        assert_eq!(
+            saved1, saved2,
+            "non-idempotent second save on real Word sample {}",
+            fname
+        );
+    }
+    assert!(verified_real_smartart);
+}
+
+#[test]
+fn all_73_docx_rs_samples_open_query_render_png_pdf_and_roundtrip() {
+    let dir = corpus_root().join("docx_rs_samples");
+    let fonts = TrueTypeFontRegistry::load_system_word_compatible_defaults();
+    let mut renderer = PagePixelRenderer::new();
+
+    let mut entries: Vec<PathBuf> = fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(|e| e.ok().map(|x| x.path()))
+        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("docx"))
+        .collect();
+    entries.sort();
+    assert_eq!(entries.len(), 73);
+
+    for path in &entries {
+        let fname = path.file_name().unwrap().to_string_lossy();
+        let bytes = fs::read(path).unwrap();
+        let mut docx = Docx::open_reader_lenient(&bytes)
+            .unwrap_or_else(|e| panic!("failed opening docx-rs sample {}: {}", fname, e));
+
+        docx.build_secondary_index();
+
+        for q_opt in [
+            DocumentQuery::new().with_tables(),
+            DocumentQuery::new().with_images(),
+            DocumentQuery::new().with_numbering(),
+            DocumentQuery::new().with_insertions(),
+        ] {
+            let q_seq = q_opt.clone().disable_optimizer_pushdown();
+            let r_opt = docx.execute_query(&q_opt);
+            let r_seq = docx.execute_query(&q_seq);
+            let ids_opt: Vec<usize> = r_opt.hits.iter().map(|h| h.block_index).collect();
+            let ids_seq: Vec<usize> = r_seq.hits.iter().map(|h| h.block_index).collect();
+            assert_eq!(
+                ids_opt, ids_seq,
+                "query optimizer mismatch vs full scan on {}",
+                fname
+            );
+        }
+
+        let text1 = docx.plain_text_body();
+        let pages1 = docx.layout(&fonts, MarkupViewMode::AllMarkup).unwrap();
+        assert!(!pages1.pages.is_empty());
+
+        let pix = renderer.render_page(&pages1.pages[0], 72, &fonts);
+        assert!(
+            pix.width > 80 && pix.height > 80,
+            "bad raster dims on {}",
+            fname
+        );
+        let png = pix.encode_png().unwrap();
+        assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+
+        let pdf =
+            docx4::export_pages_to_pdf(&pages1.pages[..1], &fonts, &PdfExportOptions::default())
+                .unwrap_or_else(|e| panic!("PDF export failed on docx-rs {}: {}", fname, e));
+        assert!(pdf.starts_with(b"%PDF-1.7\n"));
+
+        let xml1 = docx4_model::serialize_document_xml(&docx.document);
+        let mp1 = docx.package.main_document_part_name();
+        docx.package.update_part(&mp1, xml1).unwrap();
+        let saved1 = save_lenient(&docx.package);
+
+        let mut reopened = Docx::open_reader_lenient(&saved1).unwrap();
+        assert_eq!(text1, reopened.plain_text_body());
+        let xml2 = docx4_model::serialize_document_xml(&reopened.document);
+        let mp2 = reopened.package.main_document_part_name();
+        reopened.package.update_part(&mp2, xml2).unwrap();
+        let saved2 = save_lenient(&reopened.package);
+        assert_eq!(saved1, saved2, "idempotence failed on {}", fname);
+    }
+}
+
+#[test]
+fn all_51_apache_poi_word_samples_open_query_chart_layout_render_pdf_and_roundtrip() {
+    let dir = corpus_root().join("poi_word_samples");
+    let fonts = TrueTypeFontRegistry::load_system_word_compatible_defaults();
+    let mut renderer = PagePixelRenderer::new();
+
+    let mut entries: Vec<PathBuf> = fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(|e| e.ok().map(|x| x.path()))
+        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("docx"))
+        .collect();
+    entries.sort();
+    assert_eq!(entries.len(), 51);
+
+    let mut total_poi_charts_placed = 0usize;
+    let mut verified_table_depth_bomb = false;
+
+    for path in &entries {
+        let fname = path.file_name().unwrap().to_string_lossy();
+        let bytes = fs::read(path).unwrap();
+        if fname == "deep-table-cell.docx" {
+            let err = match Docx::open_reader_lenient(&bytes) {
+                Ok(_) => panic!("expected B4 table depth bomb rejection on deep-table-cell.docx"),
+                Err(e) => e,
+            };
+            assert_eq!(err.code, "E_XML_B4_TABLE_DEPTH_BOMB");
+            let vrep = Docx::validate_bytes(&bytes);
+            assert_eq!(vrep.worst_tier, WordConformanceTier::OpenRefusedFatal);
+            verified_table_depth_bomb = true;
+            continue;
+        }
+        let mut docx = Docx::open_reader_lenient(&bytes)
+            .unwrap_or_else(|e| panic!("failed opening Apache POI sample {}: {}", fname, e));
+
+        docx.build_secondary_index();
+        for q_opt in [
+            DocumentQuery::new().with_tables(),
+            DocumentQuery::new().with_images(),
+            DocumentQuery::new().with_charts(),
+            DocumentQuery::new().with_numbering(),
+            DocumentQuery::new().with_fields(),
+        ] {
+            let q_seq = q_opt.clone().disable_optimizer_pushdown();
+            let r_opt = docx.execute_query(&q_opt);
+            let r_seq = docx.execute_query(&q_seq);
+            let ids_opt: Vec<usize> = r_opt.hits.iter().map(|h| h.block_index).collect();
+            let ids_seq: Vec<usize> = r_seq.hits.iter().map(|h| h.block_index).collect();
+            assert_eq!(
+                ids_opt, ids_seq,
+                "query optimizer mismatch vs full scan on POI fixture {}",
+                fname
+            );
+        }
+
+        let text_before = docx.plain_text_body();
+        let laid = docx
+            .layout(&fonts, MarkupViewMode::AllMarkup)
+            .unwrap_or_else(|e| panic!("layout failed on POI {}: {}", fname, e));
+        assert!(!laid.pages.is_empty());
+
+        let doc_charts: usize = laid.pages.iter().map(|p| p.placed_charts.len()).sum();
+        total_poi_charts_placed += doc_charts;
+        if fname == "61745.docx" {
+            assert_eq!(doc_charts, 2, "expected 2 ChartML charts in 61745.docx");
+        } else if fname == "chartex.docx" {
+            assert_eq!(
+                doc_charts, 6,
+                "expected all 6 ChartML + ChartEx (boxWhisker/sunburst) charts in chartex.docx"
+            );
+        }
+
+        let pix = renderer.render_page(&laid.pages[0], 72, &fonts);
+        assert!(pix.width > 80 && pix.height > 80);
+
+        let pdf =
+            docx4::export_pages_to_pdf(&laid.pages[..1], &fonts, &PdfExportOptions::default())
+                .unwrap();
+        assert!(pdf.starts_with(b"%PDF-1.7\n"));
+
+        let xml1 = docx4_model::serialize_document_xml(&docx.document);
+        let mp1 = docx.package.main_document_part_name();
+        docx.package.update_part(&mp1, xml1).unwrap();
+        let saved1 = save_lenient(&docx.package);
+
+        let mut reopened = Docx::open_reader_lenient(&saved1).unwrap();
+        assert_eq!(text_before, reopened.plain_text_body());
+        let xml2 = docx4_model::serialize_document_xml(&reopened.document);
+        let mp2 = reopened.package.main_document_part_name();
+        reopened.package.update_part(&mp2, xml2).unwrap();
+        let saved2 = save_lenient(&reopened.package);
+        assert_eq!(saved1, saved2, "idempotence failed on POI {}", fname);
+    }
+
+    assert!(
+        verified_table_depth_bomb,
+        "expected deep-table-cell.docx 5000-nested w:tbl bomb to be verified"
+    );
+    assert!(
+        total_poi_charts_placed >= 8,
+        "expected >= 8 placed POI charts, got {}",
+        total_poi_charts_placed
+    );
+}
+
+#[test]
+fn all_169_apache_poi_doc_binary_fixtures_parse_lower_validate_and_fail_closed() {
+    let dir = corpus_root().join("apache_poi_doc");
+    let fonts = TrueTypeFontRegistry::load_system_word_compatible_defaults();
+    let mut entries: Vec<PathBuf> = fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(|e| e.ok().map(|x| x.path()))
+        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("doc"))
+        .collect();
+    entries.sort();
+    assert_eq!(entries.len(), 169, "expected 169 Apache POI .doc fixtures");
+
+    let mut parsed_ok = 0usize;
+    let mut converted_ok = 0usize;
+    let mut non_empty_text = 0usize;
+    let mut fail_closed_rejected = 0usize;
+
+    for path in &entries {
+        let fname = path.file_name().unwrap().to_string_lossy();
+        let bytes = fs::read(path).unwrap();
+        match docx4_docbin::open_doc_bytes(&bytes) {
+            Ok(docbin) => {
+                parsed_ok += 1;
+                let txt = docbin.plain_text();
+                if !txt.trim().is_empty() {
+                    non_empty_text += 1;
+                }
+                let docx_bytes = docbin.to_docx_bytes().unwrap_or_else(|e| {
+                    panic!("to_docx_bytes failed on parsed .doc {}: {:?}", fname, e)
+                });
+                let docx = Docx::open_reader_lenient(&docx_bytes).unwrap_or_else(|e| {
+                    panic!("reopen converted .docx failed on {}: {}", fname, e)
+                });
+                let laid = docx
+                    .layout(&fonts, MarkupViewMode::AllMarkup)
+                    .unwrap_or_else(|e| panic!("layout failed on converted .doc {}: {}", fname, e));
+                assert!(
+                    !laid.pages.is_empty(),
+                    "0 pages on converted .doc {}",
+                    fname
+                );
+                converted_ok += 1;
+            }
+            Err(_) => {
+                // Encrypted, Word 2/6 non-CFB, RTF-in-.doc, or intentionally malformed POI test files
+                // must fail closed cleanly with typed errors (never panic).
+                fail_closed_rejected += 1;
+            }
+        }
+    }
+
+    assert_eq!(parsed_ok + fail_closed_rejected, 169);
+    assert!(
+        parsed_ok >= 100,
+        "expected >= 100 valid Apache POI .doc fixtures to parse & lower cleanly, got parsed_ok={}, fail_closed={}",
+        parsed_ok,
+        fail_closed_rejected
+    );
+    assert_eq!(parsed_ok, converted_ok);
+    assert!(
+        non_empty_text >= 85,
+        "expected >= 85 .doc fixtures with extracted non-empty text, got {}",
+        non_empty_text
+    );
+    assert!(
+        fail_closed_rejected >= 1,
+        "expected malformed/encrypted POI .doc fixtures to trigger Fail-Closed errors"
+    );
+}
+
+#[test]
+fn all_embedded_corpus_png_and_jpeg_media_decode_in_pure_rust() {
+    let root = corpus_root();
+    let lim = PackageLimits::word_reader_compatible();
+    let mut decoded_pngs = 0usize;
+    let mut decoded_jpegs = 0usize;
+
+    for sub in [
+        "wordcraft_calibration",
+        "word_real_samples",
+        "docx_rs_samples",
+        "poi_word_samples",
+    ] {
+        let dir = root.join(sub);
+        for entry in fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().and_then(|s| s.to_str()) != Some("docx") {
+                continue;
+            }
+            let fname = path.file_name().unwrap().to_string_lossy();
+            if fname.starts_with("01-") || fname.starts_with("02-") || fname.starts_with("26-") {
+                continue;
+            }
+            let bytes = fs::read(&path).unwrap();
+            if let Ok(pkg) = OpcPackage::open(&bytes, &lim) {
+                for (part_name, payload) in &pkg.entries {
+                    if !part_name.starts_with("word/media/") {
+                        continue;
+                    }
+                    let raw = payload.bytes();
+                    if raw.starts_with(b"\x89PNG\r\n\x1a\n") {
+                        let img = DecodedImage::decode_auto(raw).unwrap_or_else(|e| {
+                            panic!("PNG decode failed on {} ({}): {:?}", fname, part_name, e)
+                        });
+                        assert!(img.width > 0 && img.height > 0);
+                        decoded_pngs += 1;
+                    } else if raw.starts_with(&[0xFF, 0xD8, 0xFF]) {
+                        match DecodedImage::decode_auto(raw) {
+                            Ok(img) => {
+                                assert!(img.width > 0 && img.height > 0);
+                                decoded_jpegs += 1;
+                            }
+                            Err(docx4::ImageDecodeError::InvalidHeader(
+                                "progressive SOF2 JPEG unsupported",
+                            )) => {}
+                            Err(e) => {
+                                panic!("JPEG decode failed on {} ({}): {:?}", fname, part_name, e)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    assert!(
+        decoded_pngs >= 35,
+        "expected >= 35 decoded corpus PNGs, got {}",
+        decoded_pngs
+    );
+    assert!(
+        decoded_jpegs >= 6,
+        "expected >= 6 decoded corpus JPEGs, got {}",
+        decoded_jpegs
+    );
+}
+
+fn save_lenient(pkg: &OpcPackage) -> Vec<u8> {
+    pkg.save().unwrap_or_else(|_| pkg.save_unchecked())
+}

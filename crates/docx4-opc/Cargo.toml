@@ -1,0 +1,10 @@
+[package]
+name = "docx4-opc"
+version = "0.2.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Security-bounded OPC/ZIP Clone-and-Override package layer, Slicing-by-4 CRC-32, RelStore bidirectional graph auditor, and lazy multi-story loader"
+
+[dependencies]
+docx4-xml = { path = "../docx4-xml" }
+docx4-model = { path = "../docx4-model" }

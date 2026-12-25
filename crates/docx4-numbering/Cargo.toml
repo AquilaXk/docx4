@@ -1,0 +1,9 @@
+[package]
+name = "docx4-numbering"
+version = "0.2.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+docx4-units = { path = "../docx4-units" }
+docx4-xml = { path = "../docx4-xml" }

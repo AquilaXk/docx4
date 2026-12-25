@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Clean-Room Dependency & License Gate for docx4 (cargo-deny configuration)
+# Rejects all copyleft (AGPL, GPL, LGPL, MPL), BSD-3-Clause without waiver,
+# unmaintained crates (RUSTSEC-2026-0192 ttf-parser/rustybuzz), and C/C++ -sys crates on WASM.
+
+[advisories]
+vulnerability = "deny"
+unmaintained = "deny"
+yanked = "deny"
+ignore = []
+
+[licenses]
+unlicensed = "deny"
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Unicode-3.0",
+]
+copyleft = "deny"
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+deny = [
+    { name = "ttf-parser" },
+    { name = "rustybuzz" },
+    { name = "tiny-skia" },
+    { name = "piet-cosmic-text" },
+    { name = "freetype-sys" },
+    { name = "harfbuzz-sys" },
+]

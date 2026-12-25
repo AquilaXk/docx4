@@ -1,0 +1,9 @@
+[package]
+name = "docx4-fields"
+version = "0.2.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+docx4-units = { path = "../docx4-units" }
+docx4-numbering = { path = "../docx4-numbering" }

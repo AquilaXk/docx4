@@ -1,0 +1,11 @@
+[package]
+name = "docx4-style"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "ECMA-376 §17.7 Style Cascade, XOR Toggle Property Rule, Table Look Precedence, and Unicode Font Slot Router"
+
+[dependencies]
+docx4-units = { path = "../docx4-units" }
+docx4-xml = { path = "../docx4-xml" }
+docx4-model = { path = "../docx4-model" }

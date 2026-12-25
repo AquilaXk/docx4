@@ -1,0 +1,13 @@
+[package]
+name = "docx4-docbin"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+docx4-xml = { path = "../docx4-xml" }
+docx4-opc = { path = "../docx4-opc" }
+docx4-model = { path = "../docx4-model" }
+
+[dev-dependencies]
+docx4-validate = { path = "../docx4-validate" }

@@ -1,0 +1,9 @@
+[package]
+name = "docx4-crypto"
+version = "0.6.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+docx4-docbin = { path = "../docx4-docbin" }
+docx4-xml = { path = "../docx4-xml" }

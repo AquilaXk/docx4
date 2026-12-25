@@ -1,0 +1,10 @@
+[package]
+name = "docx4-chart"
+version = "0.5.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Clean-room pure-Rust ECMA-376 DrawingML ChartML (c:chartSpace) parser, nice-axis layout compiler, OLS trendline solver, and 8x8 bitboard + O(log N) 2D hit-tester"
+
+[dependencies]
+docx4-units = { path = "../docx4-units" }
+docx4-xml = { path = "../docx4-xml" }

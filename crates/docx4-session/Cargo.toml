@@ -1,0 +1,17 @@
+[package]
+name = "docx4-session"
+version = "0.3.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Interactive editor session, bit-packed Korean 2-Beolsik Hangul IME automaton, non-destructive Undo-Tree, pixel hit-test cursor control, and real-time OT collaboration"
+
+[dependencies]
+docx4-units = { path = "../docx4-units" }
+docx4-model = { path = "../docx4-model" }
+docx4-style = { path = "../docx4-style" }
+docx4-layout = { path = "../docx4-layout" }
+docx4-render = { path = "../docx4-render" }
+docx4-collab = { path = "../docx4-collab" }
+
+[dev-dependencies]
+docx4-xml = { path = "../docx4-xml" }

@@ -1,0 +1,13 @@
+[package]
+name = "docx4-validate"
+version = "0.2.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "docx4-recognizer"
+path = "src/bin/docx4_recognizer.rs"
+
+[dependencies]
+docx4-opc = { path = "../docx4-opc" }
+docx4-xml = { path = "../docx4-xml" }

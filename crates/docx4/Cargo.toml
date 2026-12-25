@@ -1,0 +1,36 @@
+[package]
+name = "docx4"
+version = "0.6.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Ergonomic DX-friendly unified facade, fluent builder, cost-based BitChunk64 query API, DrawingML/SmartArt, ChartML, Office Math (m:oMath), sub-ms incremental relayout, interactive IME/OT session, 150-DPI PNG renderer, and PDF 1.7 exporter"
+
+[[bin]]
+name = "docx4-corpus"
+path = "src/bin/docx4-corpus.rs"
+
+[dependencies]
+docx4-units = { path = "../docx4-units" }
+docx4-xml = { path = "../docx4-xml" }
+docx4-opc = { path = "../docx4-opc" }
+docx4-numbering = { path = "../docx4-numbering" }
+docx4-fields = { path = "../docx4-fields" }
+docx4-image = { path = "../docx4-image" }
+docx4-validate = { path = "../docx4-validate" }
+docx4-drawing = { path = "../docx4-drawing" }
+docx4-omml = { path = "../docx4-omml" }
+docx4-chart = { path = "../docx4-chart" }
+docx4-model = { path = "../docx4-model" }
+docx4-style = { path = "../docx4-style" }
+docx4-ttf = { path = "../docx4-ttf" }
+docx4-query = { path = "../docx4-query" }
+docx4-layout = { path = "../docx4-layout" }
+docx4-render = { path = "../docx4-render" }
+docx4-pdf = { path = "../docx4-pdf" }
+docx4-collab = { path = "../docx4-collab" }
+docx4-session = { path = "../docx4-session" }
+docx4-crypto = { path = "../docx4-crypto" }
+docx4-docbin = { path = "../docx4-docbin" }
+docx4-metafile = { path = "../docx4-metafile" }
+docx4-shaping = { path = "../docx4-shaping" }
+docx4-proof = { path = "../docx4-proof" }

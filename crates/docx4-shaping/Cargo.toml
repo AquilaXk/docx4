@@ -1,0 +1,10 @@
+[package]
+name = "docx4-shaping"
+version = "0.6.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Clean-room pure-Rust Unicode UAX #9 BiDi, Arabic cursive joining, ECMA-376 script/slot itemizer, MS Word METRIC_TWINS/Aptos/Symbol/Wingdings font resolver, and OpenType GSUB/GPOS text shaper"
+
+[dependencies]
+docx4-units = { path = "../docx4-units" }
+docx4-ttf = { path = "../docx4-ttf" }

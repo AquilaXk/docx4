@@ -1,0 +1,14 @@
+[package]
+name = "docx4-mcp"
+version = "0.6.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+docx4-crypto = { path = "../docx4-crypto" }
+docx4-formats = { path = "../docx4-formats" }
+docx4-layout = { path = "../docx4-layout" }
+docx4-render = { path = "../docx4-render" }
+docx4-pdf = { path = "../docx4-pdf" }
+docx4-validate = { path = "../docx4-validate" }
+docx4-engine = { path = "../docx4-engine" }

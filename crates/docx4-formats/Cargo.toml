@@ -1,0 +1,14 @@
+[package]
+name = "docx4-formats"
+version = "0.6.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+docx4-units = { path = "../docx4-units" }
+docx4-xml = { path = "../docx4-xml" }
+docx4-opc = { path = "../docx4-opc" }
+docx4-model = { path = "../docx4-model" }
+docx4-omml = { path = "../docx4-omml" }
+docx4-docbin = { path = "../docx4-docbin" }
+docx4-crypto = { path = "../docx4-crypto" }

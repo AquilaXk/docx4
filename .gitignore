@@ -1,0 +1,10 @@
+/target/
+**/__pycache__/
+*.pyc
+.DS_Store
+.audit/
+dist/
+release-assets/
+*.swp
+*.swo
+.env

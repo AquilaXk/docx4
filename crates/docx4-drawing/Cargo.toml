@@ -1,0 +1,10 @@
+[package]
+name = "docx4-drawing"
+version = "0.4.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Clean-room DrawingML vector shape, arrow/connector, nested 2D affine group (wpg:wgp), custom geometry, rich textbox, and bitboard 2D hit-testing engine"
+
+[dependencies]
+docx4-units = { path = "../docx4-units" }
+docx4-xml = { path = "../docx4-xml" }

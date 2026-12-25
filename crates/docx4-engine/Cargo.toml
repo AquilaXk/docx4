@@ -1,0 +1,20 @@
+[package]
+name = "docx4-engine"
+version = "0.6.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+docx4-units = { path = "../docx4-units" }
+docx4-xml = { path = "../docx4-xml" }
+docx4-opc = { path = "../docx4-opc" }
+docx4-model = { path = "../docx4-model" }
+docx4-style = { path = "../docx4-style" }
+docx4-omml = { path = "../docx4-omml" }
+docx4-crypto = { path = "../docx4-crypto" }
+docx4-formats = { path = "../docx4-formats" }
+docx4-proof = { path = "../docx4-proof" }
+docx4-query = { path = "../docx4-query" }
+docx4-layout = { path = "../docx4-layout" }
+docx4-collab = { path = "../docx4-collab" }
+docx4-session = { path = "../docx4-session" }

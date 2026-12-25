@@ -1,0 +1,63 @@
+name: Regression & Visual Parity
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docx4-regression-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  corpus-and-libreoffice-parity:
+    name: Corpus (.docx + .doc) & LibreOffice Writer Visual Regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install LibreOffice Writer, Poppler & Reference Fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libreoffice-writer poppler-utils \
+            fonts-liberation fonts-dejavu-core fonts-noto-cjk
+          fc-cache -f
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Verify Corpus SHA-256 Manifest
+        run: python3 scripts/audit_genuine_loc.py --verify-corpus
+
+      - name: Build Release Binaries (docx4 & docx4-corpus)
+        run: cargo build --release -p docx4-cli --bin docx4 -p docx4 --bin docx4-corpus --locked
+
+      - name: Run Full Corpus & Differential Regression Suite
+        env:
+          DOCX4_FONT_DIR: ${{ github.workspace }}/assets/fonts
+        run: |
+          cargo test --release --workspace --locked -- --nocapture
+          python3 scripts/visual_parity_writer.py --cli ./target/release/docx4 --dpi 150 --out-dir target/visual-regression --strict-pages
+
+      - name: Upload Visual Regression Report
+        if: always()
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
+        with:
+          name: docx4-visual-regression
+          path: target/visual-regression/
+          if-no-files-found: ignore
+          retention-days: 7

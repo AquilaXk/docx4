@@ -1,0 +1,18 @@
+[package]
+name = "docx4-render"
+version = "0.2.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "1:1 pixel-accurate page rasterizer with analytical 4x-subscanline TrueType/CFF AA, embedded PNG/JPEG blitting, and native PNG encoder"
+
+[dependencies]
+docx4-units = { path = "../docx4-units" }
+docx4-opc = { path = "../docx4-opc" }
+docx4-ttf = { path = "../docx4-ttf" }
+docx4-image = { path = "../docx4-image" }
+docx4-metafile = { path = "../docx4-metafile" }
+docx4-layout = { path = "../docx4-layout" }
+
+[dev-dependencies]
+docx4-model = { path = "../docx4-model" }
+docx4-style = { path = "../docx4-style" }
