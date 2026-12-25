@@ -134,13 +134,40 @@ impl NumberingSheet {
         Ok(sheet)
     }
 
-    /// Serializes `word/numbering.xml`, preserving `raw_root` if untouched or emitting structured XML.
+    /// Serializes `word/numbering.xml` from structured `abstract_nums` and `nums`,
+    /// preserving root attributes, namespaces, and auxiliary elements (e.g. `w:numPicBullet`)
+    /// from `raw_root` when present.
     pub fn serialize_xml(&self) -> Vec<u8> {
         if let Some(raw) = &self.raw_root {
+            let mut root = XmlElement {
+                qname: raw.qname.clone(),
+                attrs: raw.attrs.clone(),
+                children: Vec::new(),
+            };
+            // Preserve auxiliary non-abstractNum/non-num children (such as w:numPicBullet)
+            for node in &raw.children {
+                if let docx4_xml::XmlNode::Element(el) = node {
+                    if el.local_name() != "abstractNum" && el.local_name() != "num" {
+                        root.children.push(docx4_xml::XmlNode::Element(el.clone()));
+                    }
+                }
+            }
+            for abs in self.abstract_nums.values() {
+                root.children
+                    .push(docx4_xml::XmlNode::Element(serialize_abstract_num(abs)));
+            }
+            for inst in self.nums.values() {
+                root.children
+                    .push(docx4_xml::XmlNode::Element(serialize_num_instance(inst)));
+            }
             docx4_xml::serialize_xml_document(&XmlDocument {
-                declaration: self.declaration.clone(),
+                declaration: self.declaration.clone().or_else(|| {
+                    Some(
+                        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>".to_string(),
+                    )
+                }),
                 root_namespaces: self.namespaces.clone(),
-                root: raw.clone(),
+                root,
             })
         } else {
             serialize_numbering_sheet_xml(self)

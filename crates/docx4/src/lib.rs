@@ -355,14 +355,107 @@ impl CowWordDocument {
     }
 }
 
+#[derive(Debug, Clone, Default)]
+struct MultiPartSaveState {
+    styles_hash: [u8; 32],
+    settings_hash: [u8; 32],
+    numbering_hash: Option<[u8; 32]>,
+    headers_hash: BTreeMap<String, [u8; 32]>,
+    footers_hash: BTreeMap<String, [u8; 32]>,
+    header_paths: BTreeMap<String, String>,
+    footer_paths: BTreeMap<String, String>,
+    footnotes_hash: Option<[u8; 32]>,
+    endnotes_hash: Option<[u8; 32]>,
+    comments_hash: Option<[u8; 32]>,
+}
+
+const CT_STYLES: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml";
+const CT_SETTINGS: &str =
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml";
+const CT_NUMBERING: &str =
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml";
+const CT_HEADER: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml";
+const CT_FOOTER: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml";
+const CT_FOOTNOTES: &str =
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml";
+const CT_ENDNOTES: &str =
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml";
+const CT_COMMENTS: &str =
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml";
+
+const REL_STYLES: &str =
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles";
+const REL_SETTINGS: &str =
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings";
+const REL_NUMBERING: &str =
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering";
+const REL_HEADER: &str =
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/header";
+const REL_FOOTER: &str =
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer";
+const REL_FOOTNOTES: &str =
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes";
+const REL_ENDNOTES: &str =
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/endnotes";
+const REL_COMMENTS: &str =
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments";
+
+fn relative_target_from_owner(owner_part: &str, target_part: &str) -> String {
+    let owner_dir = match owner_part.rfind('/') {
+        Some(idx) => &owner_part[..idx],
+        None => "",
+    };
+    if owner_dir.is_empty() {
+        target_part.trim_start_matches('/').to_string()
+    } else if let Some(rest) = target_part
+        .trim_start_matches('/')
+        .strip_prefix(&format!("{}/", owner_dir))
+    {
+        rest.to_string()
+    } else {
+        format!("/{}", target_part.trim_start_matches('/'))
+    }
+}
+
+fn find_related_part_path(pkg: &OpcPackage, main_part: &str, rel_suffix: &str) -> Option<String> {
+    let rels_key = docx4_opc::rels_path_for_part(main_part);
+    let base_dir = docx4_opc::source_dir_for_rels(&rels_key);
+    let store = pkg.rels.get(&rels_key)?;
+    for rel in store.by_id.values() {
+        if !rel.is_external && rel.rel_type.ends_with(rel_suffix) {
+            if let Some(resolved) = store.resolve_target_for_id(&base_dir, &rel.id.0) {
+                return Some(resolved);
+            }
+        }
+    }
+    None
+}
+
+fn allocate_numbered_word_part(pkg: &OpcPackage, prefix: &str) -> String {
+    let mut n = 1usize;
+    loop {
+        let cand = format!("word/{}{}.xml", prefix, n);
+        if !pkg.entries.contains_key(&cand) {
+            return cand;
+        }
+        n += 1;
+    }
+}
+
 pub struct Docx {
     pub package: OpcPackage,
     pub document: WordDocument,
     pub styles: StyleSheet,
     pub settings: DocumentSettings,
     pub numbering: Option<NumberingSheet>,
+    pub headers: BTreeMap<String, HeaderFooterStory>,
+    pub footers: BTreeMap<String, HeaderFooterStory>,
+    pub footnotes: Option<NotesStory>,
+    pub endnotes: Option<NotesStory>,
+    pub comments: Option<CommentsStory>,
     secondary_index: Option<DocumentSecondaryIndex>,
     pub warnings: Vec<DocxWarning>,
+    part_state: MultiPartSaveState,
 }
 
 impl Docx {
@@ -446,33 +539,226 @@ impl Docx {
             },
             None => None,
         };
-        if let Err(e) = package.load_footnotes(&limits.xml_limits) {
-            warnings.push(DocxWarning {
-                part: "word/footnotes.xml".to_string(),
-                detail: e.to_string(),
-            });
+        let footnotes = match package.load_footnotes(&limits.xml_limits) {
+            Ok(v) => v,
+            Err(e) => {
+                warnings.push(DocxWarning {
+                    part: "word/footnotes.xml".to_string(),
+                    detail: e.to_string(),
+                });
+                None
+            }
+        };
+        let endnotes = match package.load_endnotes(&limits.xml_limits) {
+            Ok(v) => v,
+            Err(e) => {
+                warnings.push(DocxWarning {
+                    part: "word/endnotes.xml".to_string(),
+                    detail: e.to_string(),
+                });
+                None
+            }
+        };
+        let comments = match package.load_comments(&limits.xml_limits) {
+            Ok(v) => v,
+            Err(e) => {
+                warnings.push(DocxWarning {
+                    part: "word/comments.xml".to_string(),
+                    detail: e.to_string(),
+                });
+                None
+            }
+        };
+
+        let mut headers = BTreeMap::new();
+        let mut footers = BTreeMap::new();
+        let mut header_paths = BTreeMap::new();
+        let mut footer_paths = BTreeMap::new();
+
+        let main_part = package.main_document_part_name();
+        let main_rels_key = docx4_opc::rels_path_for_part(&main_part);
+        let base_dir = docx4_opc::source_dir_for_rels(&main_rels_key);
+        if let Some(rels) = package.rels.get(&main_rels_key) {
+            for (rid, rel) in &rels.by_id {
+                if rel.is_external {
+                    continue;
+                }
+                let is_hdr = rel.rel_type.ends_with("/header");
+                let is_ftr = rel.rel_type.ends_with("/footer");
+                if !is_hdr && !is_ftr {
+                    continue;
+                }
+                if let Some(target_path) = rels.resolve_target_for_id(&base_dir, &rid.0) {
+                    if let Some(raw_bytes) = package.part_bytes(&target_path) {
+                        match HeaderFooterStory::parse_xml(raw_bytes, &limits.xml_limits) {
+                            Ok(story) => {
+                                if is_ftr {
+                                    footer_paths.insert(rid.0.clone(), target_path);
+                                    footers.insert(rid.0.clone(), story);
+                                } else {
+                                    header_paths.insert(rid.0.clone(), target_path);
+                                    headers.insert(rid.0.clone(), story);
+                                }
+                            }
+                            Err(e) => warnings.push(DocxWarning {
+                                part: target_path,
+                                detail: e.to_string(),
+                            }),
+                        }
+                    }
+                }
+            }
         }
-        if let Err(e) = package.load_endnotes(&limits.xml_limits) {
-            warnings.push(DocxWarning {
-                part: "word/endnotes.xml".to_string(),
-                detail: e.to_string(),
-            });
-        }
-        if let Err(e) = package.load_comments(&limits.xml_limits) {
-            warnings.push(DocxWarning {
-                part: "word/comments.xml".to_string(),
-                detail: e.to_string(),
-            });
-        }
+
+        let styles_base = find_related_part_path(&package, &main_part, "/styles")
+            .unwrap_or_else(|| "word/styles.xml".to_string());
+        let styles_hash =
+            docx4_crypto::sha256_digest(&styles.serialize_styles_xml_with_base(
+                package.part_bytes(&styles_base),
+                &limits.xml_limits,
+            ));
+        let settings_hash = docx4_crypto::sha256_digest(&settings.serialize_settings_xml());
+        let numbering_hash = numbering
+            .as_ref()
+            .map(|n| docx4_crypto::sha256_digest(&n.serialize_xml()));
+        let headers_hash = headers
+            .iter()
+            .map(|(k, v)| (k.clone(), docx4_crypto::sha256_digest(&v.serialize_xml())))
+            .collect();
+        let footers_hash = footers
+            .iter()
+            .map(|(k, v)| (k.clone(), docx4_crypto::sha256_digest(&v.serialize_xml())))
+            .collect();
+        let footnotes_hash = footnotes
+            .as_ref()
+            .map(|n| docx4_crypto::sha256_digest(&n.serialize_xml()));
+        let endnotes_hash = endnotes
+            .as_ref()
+            .map(|n| docx4_crypto::sha256_digest(&n.serialize_xml()));
+        let comments_hash = comments
+            .as_ref()
+            .map(|c| docx4_crypto::sha256_digest(&c.serialize_xml()));
+
+        let part_state = MultiPartSaveState {
+            styles_hash,
+            settings_hash,
+            numbering_hash,
+            headers_hash,
+            footers_hash,
+            header_paths,
+            footer_paths,
+            footnotes_hash,
+            endnotes_hash,
+            comments_hash,
+        };
+
         Ok(Self {
             package,
             document,
             styles,
             settings,
             numbering,
+            headers,
+            footers,
+            footnotes,
+            endnotes,
+            comments,
             secondary_index: None,
             warnings,
+            part_state,
         })
+    }
+
+    /// Adds a new header story, binds it to the final section's `header_footer_refs`,
+    /// and returns its allocated relationship ID (`rId*`).
+    pub fn add_header(&mut self, slot: HeaderFooterSlot, story: HeaderFooterStory) -> String {
+        let main_part = self.package.main_document_part_name();
+        let rels_key = docx4_opc::rels_path_for_part(&main_part);
+        let mut candidate_n = 1u64;
+        let rid = loop {
+            let id = format!("rId{}", candidate_n);
+            let exists_in_rels = self
+                .package
+                .rels
+                .get(&rels_key)
+                .map(|s| s.by_id.contains_key(&RelId(id.clone())))
+                .unwrap_or(false);
+            if !exists_in_rels && !self.headers.contains_key(&id) && !self.footers.contains_key(&id)
+            {
+                break id;
+            }
+            candidate_n += 1;
+        };
+        self.headers.insert(rid.clone(), story);
+        let sect = self
+            .document
+            .body
+            .final_sect_pr
+            .get_or_insert_with(SectPr::default);
+        sect.header_footer_refs
+            .retain(|r| r.is_footer || r.slot != slot);
+        sect.header_footer_refs.push(docx4_model::HeaderFooterRef {
+            is_footer: false,
+            slot,
+            rel_id: rid.clone(),
+        });
+        rid
+    }
+
+    /// Adds a new footer story, binds it to the final section's `header_footer_refs`,
+    /// and returns its allocated relationship ID (`rId*`).
+    pub fn add_footer(&mut self, slot: HeaderFooterSlot, story: HeaderFooterStory) -> String {
+        let main_part = self.package.main_document_part_name();
+        let rels_key = docx4_opc::rels_path_for_part(&main_part);
+        let mut candidate_n = 1u64;
+        let rid = loop {
+            let id = format!("rId{}", candidate_n);
+            let exists_in_rels = self
+                .package
+                .rels
+                .get(&rels_key)
+                .map(|s| s.by_id.contains_key(&RelId(id.clone())))
+                .unwrap_or(false);
+            if !exists_in_rels && !self.headers.contains_key(&id) && !self.footers.contains_key(&id)
+            {
+                break id;
+            }
+            candidate_n += 1;
+        };
+        self.footers.insert(rid.clone(), story);
+        let sect = self
+            .document
+            .body
+            .final_sect_pr
+            .get_or_insert_with(SectPr::default);
+        sect.header_footer_refs
+            .retain(|r| !r.is_footer || r.slot != slot);
+        sect.header_footer_refs.push(docx4_model::HeaderFooterRef {
+            is_footer: true,
+            slot,
+            rel_id: rid.clone(),
+        });
+        rid
+    }
+
+    /// Returns a mutable reference to the footnotes story, initializing an empty one if absent.
+    pub fn ensure_footnotes_mut(&mut self) -> &mut NotesStory {
+        self.footnotes.get_or_insert_with(NotesStory::new_footnotes)
+    }
+
+    /// Returns a mutable reference to the endnotes story, initializing an empty one if absent.
+    pub fn ensure_endnotes_mut(&mut self) -> &mut NotesStory {
+        self.endnotes.get_or_insert_with(NotesStory::new_endnotes)
+    }
+
+    /// Returns a mutable reference to the comments story, initializing an empty one if absent.
+    pub fn ensure_comments_mut(&mut self) -> &mut CommentsStory {
+        self.comments.get_or_insert_with(CommentsStory::new)
+    }
+
+    /// Returns a mutable reference to the numbering sheet, initializing an empty one if absent.
+    pub fn ensure_numbering_mut(&mut self) -> &mut NumberingSheet {
+        self.numbering.get_or_insert_with(NumberingSheet::default)
     }
 
     pub fn warnings(&self) -> &[DocxWarning] {
@@ -597,15 +883,22 @@ impl Docx {
             all_hf_refs.extend(sect.header_footer_refs.iter().cloned());
         }
         for hf_ref in all_hf_refs {
-            if let Ok(Some((_, story))) = self
+            if hf_ref.is_footer {
+                if let Some(story) = self.footers.get(&hf_ref.rel_id) {
+                    ctx.footers_by_rel.insert(hf_ref.rel_id, story.clone());
+                } else if let Ok(Some((_, story))) = self
+                    .package
+                    .load_header_or_footer_by_rel(&hf_ref.rel_id, &lim)
+                {
+                    ctx.footers_by_rel.insert(hf_ref.rel_id, story);
+                }
+            } else if let Some(story) = self.headers.get(&hf_ref.rel_id) {
+                ctx.headers_by_rel.insert(hf_ref.rel_id, story.clone());
+            } else if let Ok(Some((_, story))) = self
                 .package
                 .load_header_or_footer_by_rel(&hf_ref.rel_id, &lim)
             {
-                if hf_ref.is_footer {
-                    ctx.footers_by_rel.insert(hf_ref.rel_id, story);
-                } else {
-                    ctx.headers_by_rel.insert(hf_ref.rel_id, story);
-                }
+                ctx.headers_by_rel.insert(hf_ref.rel_id, story);
             }
         }
 
@@ -711,14 +1004,20 @@ impl Docx {
                 .may_match(BlockSummaryMask::HAS_FOOTNOTE_REF, 0)
         });
         if any_fn {
-            ctx.footnotes = self.package.load_footnotes(&lim).ok().flatten();
+            ctx.footnotes = self
+                .footnotes
+                .clone()
+                .or_else(|| self.package.load_footnotes(&lim).ok().flatten());
         }
         let any_en = self.document.body.blocks.iter().any(|b| {
             b.summary_mask()
                 .may_match(BlockSummaryMask::HAS_ENDNOTE_REF, 0)
         });
         if any_en {
-            ctx.endnotes = self.package.load_endnotes(&lim).ok().flatten();
+            ctx.endnotes = self
+                .endnotes
+                .clone()
+                .or_else(|| self.package.load_endnotes(&lim).ok().flatten());
         }
         let any_cm = self
             .document
@@ -727,7 +1026,10 @@ impl Docx {
             .iter()
             .any(|b| b.summary_mask().may_match(BlockSummaryMask::HAS_COMMENT, 0));
         if any_cm {
-            ctx.comments = self.package.load_comments(&lim).ok().flatten();
+            ctx.comments = self
+                .comments
+                .clone()
+                .or_else(|| self.package.load_comments(&lim).ok().flatten());
         }
         ctx
     }
@@ -865,10 +1167,230 @@ impl Docx {
         Ok(laid_out.pages.iter().map(render_page_to_svg).collect())
     }
 
-    pub fn save_bytes(&mut self) -> Result<Vec<u8>, DocxDiagnostic> {
+    /// Synchronizes all dirty or newly added WordprocessingML parts (`document`, `styles`,
+    /// `settings`, `numbering`, `headers`, `footers`, `footnotes`, `endnotes`, `comments`)
+    /// into the underlying `OpcPackage` with strict `[Content_Types].xml` and `.rels` integrity.
+    pub fn sync_dirty_parts_to_package(&mut self) -> Result<(), DocxDiagnostic> {
+        let lim = XmlLimits::default();
         let main_part = self.package.main_document_part_name();
+
+        // 1. Main document body
         let xml_bytes = docx4_model::serialize_document_xml(&self.document);
         self.package.update_part(&main_part, xml_bytes)?;
+
+        // 2. Styles part (`word/styles.xml`)
+        let styles_part = find_related_part_path(&self.package, &main_part, "/styles")
+            .unwrap_or_else(|| "word/styles.xml".to_string());
+        let styles_xml = self
+            .styles
+            .serialize_styles_xml_with_base(self.package.part_bytes(&styles_part), &lim);
+        let styles_hash = docx4_crypto::sha256_digest(&styles_xml);
+        if styles_hash != self.part_state.styles_hash {
+            self.package
+                .add_or_update_override_part(&styles_part, CT_STYLES, styles_xml)?;
+            let target = relative_target_from_owner(&main_part, &styles_part);
+            self.package
+                .ensure_part_relationship(&main_part, REL_STYLES, &target)?;
+            self.part_state.styles_hash = styles_hash;
+        }
+
+        // 3. Settings part (`word/settings.xml`)
+        let settings_part = find_related_part_path(&self.package, &main_part, "/settings")
+            .unwrap_or_else(|| "word/settings.xml".to_string());
+        let settings_xml = self.settings.serialize_settings_xml();
+        let settings_hash = docx4_crypto::sha256_digest(&settings_xml);
+        if settings_hash != self.part_state.settings_hash {
+            self.package
+                .add_or_update_override_part(&settings_part, CT_SETTINGS, settings_xml)?;
+            let target = relative_target_from_owner(&main_part, &settings_part);
+            self.package
+                .ensure_part_relationship(&main_part, REL_SETTINGS, &target)?;
+            self.part_state.settings_hash = settings_hash;
+        }
+
+        // 4. Numbering part (`word/numbering.xml`)
+        let numbering_part = find_related_part_path(&self.package, &main_part, "/numbering")
+            .unwrap_or_else(|| "word/numbering.xml".to_string());
+        match &self.numbering {
+            Some(ns) => {
+                let num_xml = ns.serialize_xml();
+                let num_hash = docx4_crypto::sha256_digest(&num_xml);
+                if self.part_state.numbering_hash != Some(num_hash) {
+                    self.package.add_or_update_override_part(
+                        &numbering_part,
+                        CT_NUMBERING,
+                        num_xml,
+                    )?;
+                    let target = relative_target_from_owner(&main_part, &numbering_part);
+                    self.package
+                        .ensure_part_relationship(&main_part, REL_NUMBERING, &target)?;
+                    self.part_state.numbering_hash = Some(num_hash);
+                }
+            }
+            None => {
+                if self.part_state.numbering_hash.is_some() {
+                    self.package
+                        .remove_part_and_relationships(&numbering_part)?;
+                    self.part_state.numbering_hash = None;
+                }
+            }
+        }
+
+        // 5. Headers (`word/header*.xml`)
+        let removed_headers: Vec<String> = self
+            .part_state
+            .headers_hash
+            .keys()
+            .filter(|rid| !self.headers.contains_key(*rid))
+            .cloned()
+            .collect();
+        for rid in removed_headers {
+            if let Some(path) = self.part_state.header_paths.remove(&rid) {
+                self.package.remove_part_and_relationships(&path)?;
+            }
+            self.part_state.headers_hash.remove(&rid);
+        }
+        for (rid, story) in &self.headers {
+            let hdr_xml = story.serialize_xml();
+            let hdr_hash = docx4_crypto::sha256_digest(&hdr_xml);
+            if self.part_state.headers_hash.get(rid) != Some(&hdr_hash) {
+                let part_path = self
+                    .part_state
+                    .header_paths
+                    .get(rid)
+                    .cloned()
+                    .unwrap_or_else(|| allocate_numbered_word_part(&self.package, "header"));
+                self.package
+                    .add_or_update_override_part(&part_path, CT_HEADER, hdr_xml)?;
+                let target = relative_target_from_owner(&main_part, &part_path);
+                self.package
+                    .set_part_relationship(&main_part, rid, REL_HEADER, &target)?;
+                self.part_state.header_paths.insert(rid.clone(), part_path);
+                self.part_state.headers_hash.insert(rid.clone(), hdr_hash);
+            }
+        }
+
+        // 6. Footers (`word/footer*.xml`)
+        let removed_footers: Vec<String> = self
+            .part_state
+            .footers_hash
+            .keys()
+            .filter(|rid| !self.footers.contains_key(*rid))
+            .cloned()
+            .collect();
+        for rid in removed_footers {
+            if let Some(path) = self.part_state.footer_paths.remove(&rid) {
+                self.package.remove_part_and_relationships(&path)?;
+            }
+            self.part_state.footers_hash.remove(&rid);
+        }
+        for (rid, story) in &self.footers {
+            let ftr_xml = story.serialize_xml();
+            let ftr_hash = docx4_crypto::sha256_digest(&ftr_xml);
+            if self.part_state.footers_hash.get(rid) != Some(&ftr_hash) {
+                let part_path = self
+                    .part_state
+                    .footer_paths
+                    .get(rid)
+                    .cloned()
+                    .unwrap_or_else(|| allocate_numbered_word_part(&self.package, "footer"));
+                self.package
+                    .add_or_update_override_part(&part_path, CT_FOOTER, ftr_xml)?;
+                let target = relative_target_from_owner(&main_part, &part_path);
+                self.package
+                    .set_part_relationship(&main_part, rid, REL_FOOTER, &target)?;
+                self.part_state.footer_paths.insert(rid.clone(), part_path);
+                self.part_state.footers_hash.insert(rid.clone(), ftr_hash);
+            }
+        }
+
+        // 7. Footnotes (`word/footnotes.xml`)
+        let footnotes_part = find_related_part_path(&self.package, &main_part, "/footnotes")
+            .unwrap_or_else(|| "word/footnotes.xml".to_string());
+        match &self.footnotes {
+            Some(fn_story) => {
+                let fn_xml = fn_story.serialize_xml();
+                let fn_hash = docx4_crypto::sha256_digest(&fn_xml);
+                if self.part_state.footnotes_hash != Some(fn_hash) {
+                    self.package.add_or_update_override_part(
+                        &footnotes_part,
+                        CT_FOOTNOTES,
+                        fn_xml,
+                    )?;
+                    let target = relative_target_from_owner(&main_part, &footnotes_part);
+                    self.package
+                        .ensure_part_relationship(&main_part, REL_FOOTNOTES, &target)?;
+                    self.part_state.footnotes_hash = Some(fn_hash);
+                }
+            }
+            None => {
+                if self.part_state.footnotes_hash.is_some() {
+                    self.package
+                        .remove_part_and_relationships(&footnotes_part)?;
+                    self.part_state.footnotes_hash = None;
+                }
+            }
+        }
+
+        // 8. Endnotes (`word/endnotes.xml`)
+        let endnotes_part = find_related_part_path(&self.package, &main_part, "/endnotes")
+            .unwrap_or_else(|| "word/endnotes.xml".to_string());
+        match &self.endnotes {
+            Some(en_story) => {
+                let en_xml = en_story.serialize_xml();
+                let en_hash = docx4_crypto::sha256_digest(&en_xml);
+                if self.part_state.endnotes_hash != Some(en_hash) {
+                    self.package.add_or_update_override_part(
+                        &endnotes_part,
+                        CT_ENDNOTES,
+                        en_xml,
+                    )?;
+                    let target = relative_target_from_owner(&main_part, &endnotes_part);
+                    self.package
+                        .ensure_part_relationship(&main_part, REL_ENDNOTES, &target)?;
+                    self.part_state.endnotes_hash = Some(en_hash);
+                }
+            }
+            None => {
+                if self.part_state.endnotes_hash.is_some() {
+                    self.package.remove_part_and_relationships(&endnotes_part)?;
+                    self.part_state.endnotes_hash = None;
+                }
+            }
+        }
+
+        // 9. Comments (`word/comments.xml`)
+        let comments_part = find_related_part_path(&self.package, &main_part, "/comments")
+            .unwrap_or_else(|| "word/comments.xml".to_string());
+        match &self.comments {
+            Some(cm_story) => {
+                let cm_xml = cm_story.serialize_xml();
+                let cm_hash = docx4_crypto::sha256_digest(&cm_xml);
+                if self.part_state.comments_hash != Some(cm_hash) {
+                    self.package.add_or_update_override_part(
+                        &comments_part,
+                        CT_COMMENTS,
+                        cm_xml,
+                    )?;
+                    let target = relative_target_from_owner(&main_part, &comments_part);
+                    self.package
+                        .ensure_part_relationship(&main_part, REL_COMMENTS, &target)?;
+                    self.part_state.comments_hash = Some(cm_hash);
+                }
+            }
+            None => {
+                if self.part_state.comments_hash.is_some() {
+                    self.package.remove_part_and_relationships(&comments_part)?;
+                    self.part_state.comments_hash = None;
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    pub fn save_bytes(&mut self) -> Result<Vec<u8>, DocxDiagnostic> {
+        self.sync_dirty_parts_to_package()?;
         Ok(self.package.save()?)
     }
 }

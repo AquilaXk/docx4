@@ -37,12 +37,13 @@ pub use theme::{
 use std::collections::{HashMap, HashSet};
 
 use docx4_model::{
-    parse_p_pr, parse_r_pr, word_highlight_name_to_hex, CellMarginsSpec, FontSlots, FrameProps,
-    Justification, LineRule, ModelBorderEdge, ParagraphBorders, ParagraphProps, RunProps,
-    TabStopKind, TabStopSpec, TableBordersSpec, VertAlignRun,
+    parse_p_pr, parse_r_pr, serialize_p_pr, serialize_r_pr, word_highlight_name_to_hex,
+    CellMarginsSpec, FontSlots, FrameProps, Justification, LineRule, ModelBorderEdge,
+    ParagraphBorders, ParagraphProps, RunProps, TabStopKind, TabStopSpec, TableBordersSpec,
+    VertAlignRun,
 };
 use docx4_units::{EighthPt, HalfPt, Line240, ToggleBitset16, Twip};
-use docx4_xml::{XmlElement, XmlError, XmlLimits};
+use docx4_xml::{NamespaceRegistry, XmlDocument, XmlElement, XmlError, XmlLimits, XmlNode};
 use std::hash::{Hash, Hasher};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -595,6 +596,117 @@ impl StyleSheet {
             }
         }
         Ok(sheet)
+    }
+
+    /// Serializes this `StyleSheet` into a standalone ECMA-376 `word/styles.xml` document.
+    pub fn serialize_styles_xml(&self) -> Vec<u8> {
+        self.serialize_styles_xml_with_base(None, &XmlLimits::default())
+    }
+
+    /// Serializes this `StyleSheet` into `word/styles.xml`, optionally merging into an
+    /// existing `base_xml` to preserve `<w:latentStyles>`, style ordering, `<w:name>`,
+    /// `<w:qFormat>`, `<w:uiPriority>`, and other residual elements.
+    pub fn serialize_styles_xml_with_base(
+        &self,
+        base_xml: Option<&[u8]>,
+        limits: &XmlLimits,
+    ) -> Vec<u8> {
+        let parsed_base = base_xml.and_then(|b| docx4_xml::parse_xml_bytes(b, limits).ok());
+        let (declaration, mut namespaces, mut root) = match parsed_base {
+            Some(doc) => (doc.declaration, doc.root_namespaces, doc.root),
+            None => {
+                let mut ns = NamespaceRegistry::default();
+                ns.insert_or_keep(
+                    "xmlns:w".to_string(),
+                    "http://schemas.openxmlformats.org/wordprocessingml/2006/main".to_string(),
+                );
+                let mut r = XmlElement::new("w:styles");
+                r.set_attr(
+                    "xmlns:w",
+                    "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+                );
+                (
+                    Some(
+                        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>".to_string(),
+                    ),
+                    ns,
+                    r,
+                )
+            }
+        };
+
+        let has_w_ns = root.attrs.iter().any(|(k, _)| k == "xmlns:w")
+            || namespaces.uri_for_prefix("w").is_some();
+        if !has_w_ns {
+            root.set_attr(
+                "xmlns:w",
+                "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+            );
+            namespaces.insert_or_keep(
+                "xmlns:w".to_string(),
+                "http://schemas.openxmlformats.org/wordprocessingml/2006/main".to_string(),
+            );
+        }
+
+        let doc_defaults_el = build_doc_defaults_element(&self.doc_default_r, &self.doc_default_p);
+        let mut emitted_defaults = false;
+        let mut emitted_ids = HashSet::new();
+        let mut new_children = Vec::with_capacity(root.children.len() + self.styles.len());
+
+        for node in root.children.drain(..) {
+            match node {
+                XmlNode::Element(el) if el.qname == "w:docDefaults" => {
+                    if !emitted_defaults {
+                        if let Some(dd) = &doc_defaults_el {
+                            new_children.push(XmlNode::Element(dd.clone()));
+                        }
+                        emitted_defaults = true;
+                    }
+                }
+                XmlNode::Element(el) if el.qname == "w:style" => {
+                    if let Some(sid) = el.attr("w:styleId").map(str::to_string) {
+                        if let Some(sd) = self.styles.get(&sid) {
+                            let updated = merge_style_def_into_element(
+                                Some(el),
+                                sd,
+                                self.table_style_props.get(&sid),
+                            );
+                            new_children.push(XmlNode::Element(updated));
+                            emitted_ids.insert(sid);
+                        }
+                    }
+                }
+                other => new_children.push(other),
+            }
+        }
+
+        if !emitted_defaults {
+            if let Some(dd) = doc_defaults_el {
+                new_children.insert(0, XmlNode::Element(dd));
+            }
+        }
+
+        let mut remaining_ids: Vec<&String> = self
+            .styles
+            .keys()
+            .filter(|id| !emitted_ids.contains(id.as_str()))
+            .collect();
+        remaining_ids.sort();
+        for sid in remaining_ids {
+            if let Some(sd) = self.styles.get(sid) {
+                let el = merge_style_def_into_element(None, sd, self.table_style_props.get(sid));
+                new_children.push(XmlNode::Element(el));
+            }
+        }
+
+        root.children = new_children;
+        docx4_xml::serialize_xml_document(&XmlDocument {
+            declaration: declaration.or_else(|| {
+                Some("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>".to_string())
+            }),
+            root_namespaces: namespaces,
+            root,
+        })
     }
 
     pub fn apply_theme_xml(&mut self, bytes: &[u8], limits: &XmlLimits) -> Result<(), XmlError> {
@@ -1346,6 +1458,216 @@ fn parse_table_region(s: &str) -> Option<TableConditionRegion> {
         "seCell" => Some(TableConditionRegion::SeCell),
         _ => None,
     }
+}
+
+fn table_region_to_str(reg: TableConditionRegion) -> &'static str {
+    match reg {
+        TableConditionRegion::WholeTable => "wholeTable",
+        TableConditionRegion::Band1Horz => "band1Horz",
+        TableConditionRegion::Band2Horz => "band2Horz",
+        TableConditionRegion::Band1Vert => "band1Vert",
+        TableConditionRegion::Band2Vert => "band2Vert",
+        TableConditionRegion::FirstCol => "firstCol",
+        TableConditionRegion::LastCol => "lastCol",
+        TableConditionRegion::FirstRow => "firstRow",
+        TableConditionRegion::LastRow => "lastRow",
+        TableConditionRegion::NwCell => "nwCell",
+        TableConditionRegion::NeCell => "neCell",
+        TableConditionRegion::SwCell => "swCell",
+        TableConditionRegion::SeCell => "seCell",
+    }
+}
+
+fn style_kind_to_str(kind: StyleKind) -> &'static str {
+    match kind {
+        StyleKind::Paragraph => "paragraph",
+        StyleKind::Character => "character",
+        StyleKind::Table => "table",
+        StyleKind::Numbering => "numbering",
+    }
+}
+
+fn build_doc_defaults_element(
+    doc_default_r: &RunProps,
+    doc_default_p: &ParagraphProps,
+) -> Option<XmlElement> {
+    let rpr = serialize_r_pr(doc_default_r);
+    let ppr = serialize_p_pr(doc_default_p);
+    if rpr.is_none() && ppr.is_none() {
+        return None;
+    }
+    let mut dd = XmlElement::new("w:docDefaults");
+    if let Some(r) = rpr {
+        let mut rdef = XmlElement::new("w:rPrDefault");
+        rdef.children.push(XmlNode::Element(r));
+        dd.children.push(XmlNode::Element(rdef));
+    }
+    if let Some(p) = ppr {
+        let mut pdef = XmlElement::new("w:pPrDefault");
+        pdef.children.push(XmlNode::Element(p));
+        dd.children.push(XmlNode::Element(pdef));
+    }
+    Some(dd)
+}
+
+fn serialize_style_border_edge(tag: &str, edge: &ModelBorderEdge) -> XmlElement {
+    let mut el = XmlElement::new(tag);
+    el.set_attr("w:val", &edge.val);
+    if edge.sz_eighth_pt > 0 {
+        el.set_attr("w:sz", edge.sz_eighth_pt.to_string());
+    }
+    el.set_attr("w:space", edge.space_pt.to_string());
+    if let Some(hex) = &edge.color_hex {
+        el.set_attr("w:color", hex);
+    } else if edge.val != "none" && edge.val != "nil" {
+        el.set_attr("w:color", "auto");
+    }
+    if let Some(tc) = &edge.theme_color {
+        el.set_attr("w:themeColor", tc);
+    }
+    if let Some(tt) = edge.theme_tint {
+        el.set_attr("w:themeTint", format!("{:02X}", tt));
+    }
+    if let Some(ts) = edge.theme_shade {
+        el.set_attr("w:themeShade", format!("{:02X}", ts));
+    }
+    el
+}
+
+fn serialize_style_tbl_pr(tsp: &TableStyleProps) -> Option<XmlElement> {
+    let mut tbl_pr = XmlElement::new("w:tblPr");
+    if let Some(ind) = tsp.indent_left {
+        let mut ind_el = XmlElement::new("w:tblInd");
+        ind_el.set_attr("w:w", ind.0.to_string());
+        ind_el.set_attr("w:type", "dxa");
+        tbl_pr.children.push(XmlNode::Element(ind_el));
+    }
+    let mut borders_el = XmlElement::new("w:tblBorders");
+    for (tag, edge_opt) in [
+        ("w:top", &tsp.borders.top),
+        ("w:left", &tsp.borders.left),
+        ("w:bottom", &tsp.borders.bottom),
+        ("w:right", &tsp.borders.right),
+        ("w:insideH", &tsp.borders.inside_h),
+        ("w:insideV", &tsp.borders.inside_v),
+    ] {
+        if let Some(edge) = edge_opt {
+            borders_el
+                .children
+                .push(XmlNode::Element(serialize_style_border_edge(tag, edge)));
+        }
+    }
+    if !borders_el.children.is_empty() {
+        tbl_pr.children.push(XmlNode::Element(borders_el));
+    }
+    let mut mar_el = XmlElement::new("w:tblCellMar");
+    for (tag, val_opt) in [
+        ("w:top", tsp.cell_margins.top),
+        ("w:left", tsp.cell_margins.left),
+        ("w:bottom", tsp.cell_margins.bottom),
+        ("w:right", tsp.cell_margins.right),
+    ] {
+        if let Some(tw) = val_opt {
+            let mut m = XmlElement::new(tag);
+            m.set_attr("w:w", tw.0.to_string());
+            m.set_attr("w:type", "dxa");
+            mar_el.children.push(XmlNode::Element(m));
+        }
+    }
+    if !mar_el.children.is_empty() {
+        tbl_pr.children.push(XmlNode::Element(mar_el));
+    }
+    (!tbl_pr.children.is_empty()).then_some(tbl_pr)
+}
+
+fn merge_style_def_into_element(
+    base: Option<XmlElement>,
+    sd: &StyleDef,
+    tsp: Option<&TableStyleProps>,
+) -> XmlElement {
+    let mut el = base.unwrap_or_else(|| {
+        let mut fresh = XmlElement::new("w:style");
+        let mut name_el = XmlElement::new("w:name");
+        name_el.set_attr("w:val", &sd.style_id);
+        fresh.children.push(XmlNode::Element(name_el));
+        fresh
+    });
+
+    if let Some(kind) = sd.kind {
+        el.set_attr("w:type", style_kind_to_str(kind));
+    }
+    el.set_attr("w:styleId", &sd.style_id);
+    if sd.is_default {
+        el.set_attr("w:default", "1");
+    } else {
+        el.attrs.retain(|(k, _)| k != "w:default");
+    }
+
+    // Keep preserved metadata children (e.g. w:name, w:next, w:link, w:uiPriority, w:qFormat, w:rsid)
+    // and replace structured children (w:basedOn, w:pPr, w:rPr, w:tblPr, w:tblStylePr).
+    let mut preserved = Vec::new();
+    let mut existing_tbl_pr = None;
+    for node in el.children.drain(..) {
+        match node {
+            XmlNode::Element(child)
+                if matches!(
+                    child.qname.as_str(),
+                    "w:basedOn" | "w:pPr" | "w:rPr" | "w:tblStylePr"
+                ) => {}
+            XmlNode::Element(child) if child.qname == "w:tblPr" => {
+                existing_tbl_pr = Some(child);
+            }
+            other => preserved.push(other),
+        }
+    }
+    el.children = preserved;
+
+    if let Some(bo) = &sd.based_on {
+        let mut bo_el = XmlElement::new("w:basedOn");
+        bo_el.set_attr("w:val", bo);
+        el.children.push(XmlNode::Element(bo_el));
+    }
+    if let Some(ppr) = serialize_p_pr(&sd.p_pr) {
+        el.children.push(XmlNode::Element(ppr));
+    }
+    if let Some(rpr) = serialize_r_pr(&sd.r_pr) {
+        el.children.push(XmlNode::Element(rpr));
+    }
+    if let Some(t) = tsp.and_then(serialize_style_tbl_pr).or(existing_tbl_pr) {
+        el.children.push(XmlNode::Element(t));
+    }
+
+    if !sd.table_conditionals.is_empty() {
+        let ordered_regions = [
+            TableConditionRegion::WholeTable,
+            TableConditionRegion::FirstRow,
+            TableConditionRegion::LastRow,
+            TableConditionRegion::FirstCol,
+            TableConditionRegion::LastCol,
+            TableConditionRegion::Band1Vert,
+            TableConditionRegion::Band2Vert,
+            TableConditionRegion::Band1Horz,
+            TableConditionRegion::Band2Horz,
+            TableConditionRegion::NeCell,
+            TableConditionRegion::NwCell,
+            TableConditionRegion::SeCell,
+            TableConditionRegion::SwCell,
+        ];
+        for reg in ordered_regions {
+            if let Some((cp, cr)) = sd.table_conditionals.get(&reg) {
+                let mut cond_el = XmlElement::new("w:tblStylePr");
+                cond_el.set_attr("w:type", table_region_to_str(reg));
+                if let Some(ppr) = serialize_p_pr(cp) {
+                    cond_el.children.push(XmlNode::Element(ppr));
+                }
+                if let Some(rpr) = serialize_r_pr(cr) {
+                    cond_el.children.push(XmlNode::Element(rpr));
+                }
+                el.children.push(XmlNode::Element(cond_el));
+            }
+        }
+    }
+    el
 }
 
 fn finalize_resolved_paragraph(acc: ParagraphProps) -> ResolvedParagraphStyle {

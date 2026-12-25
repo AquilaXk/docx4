@@ -232,6 +232,7 @@ pub struct Relationship {
 pub struct RelStore {
     pub by_id: BTreeMap<RelId, Relationship>,
     pub quarantined_external: Vec<(String, String)>,
+    pub quarantined_ids: BTreeSet<String>,
 }
 
 impl RelStore {
@@ -291,6 +292,7 @@ impl RelStore {
             ) {
                 if quarantine_external_beacons {
                     store.quarantined_external.push((rel_type, target));
+                    store.quarantined_ids.insert(id.0);
                     continue;
                 } else {
                     return Err(e);
@@ -633,6 +635,23 @@ impl OpcPackage {
                     rname.clone(),
                     EntryPayload::DirtyUncompressed(store.serialize_xml()),
                 );
+                if let Some(owner_part) = owner_part_for_rels(rname) {
+                    if let Some(owner_bytes) = entries.get(&owner_part).map(|e| e.bytes().to_vec())
+                    {
+                        if let Ok(mut doc) =
+                            docx4_xml::parse_xml_bytes(&owner_bytes, &limits.xml_limits)
+                        {
+                            if strip_quarantined_r_ids(&mut doc.root, &store.quarantined_ids) {
+                                entries.insert(
+                                    owner_part,
+                                    EntryPayload::DirtyUncompressed(
+                                        docx4_xml::serialize_xml_document(&doc),
+                                    ),
+                                );
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -692,6 +711,110 @@ impl OpcPackage {
             );
         }
         Ok(())
+    }
+
+    /// Ensures `owner_part`'s `.rels` store contains an internal relationship of `rel_type`
+    /// targeting `target` (relative to `owner_part`'s directory). Reuses an existing matching
+    /// relationship or allocates a fresh `rId`, marking the `.rels` part dirty.
+    pub fn ensure_part_relationship(
+        &mut self,
+        owner_part: &str,
+        rel_type: &str,
+        target: &str,
+    ) -> Result<RelId, OpcError> {
+        let norm_owner = normalize_opc_part_name(owner_part)?;
+        let rels_path = rels_path_for_part(&norm_owner);
+        let base_dir = source_dir_for_rels(&rels_path);
+        let desired_resolved = resolve_internal_target(&base_dir, target)?;
+
+        let store = self.rels.entry(rels_path.clone()).or_default();
+        for rel in store.by_id.values() {
+            if !rel.is_external && rel.rel_type == rel_type {
+                if let Ok(resolved) = resolve_internal_target(&base_dir, &rel.target) {
+                    if resolved == desired_resolved {
+                        return Ok(rel.id.clone());
+                    }
+                }
+            }
+        }
+        let rid = store.allocate_fresh_rid();
+        store.by_id.insert(
+            rid.clone(),
+            Relationship {
+                id: rid.clone(),
+                rel_type: rel_type.to_string(),
+                target: target.to_string(),
+                is_external: false,
+            },
+        );
+        let rels_bytes = store.serialize_xml();
+        self.entries
+            .insert(rels_path, EntryPayload::DirtyUncompressed(rels_bytes));
+        Ok(rid)
+    }
+
+    /// Inserts or updates a specific relationship `rel_id` in `owner_part`'s `.rels` store.
+    pub fn set_part_relationship(
+        &mut self,
+        owner_part: &str,
+        rel_id: &str,
+        rel_type: &str,
+        target: &str,
+    ) -> Result<(), OpcError> {
+        let norm_owner = normalize_opc_part_name(owner_part)?;
+        let rels_path = rels_path_for_part(&norm_owner);
+        let store = self.rels.entry(rels_path.clone()).or_default();
+        let key = RelId(rel_id.to_string());
+        store.by_id.insert(
+            key.clone(),
+            Relationship {
+                id: key,
+                rel_type: rel_type.to_string(),
+                target: target.to_string(),
+                is_external: false,
+            },
+        );
+        let rels_bytes = store.serialize_xml();
+        self.entries
+            .insert(rels_path, EntryPayload::DirtyUncompressed(rels_bytes));
+        Ok(())
+    }
+
+    /// Removes `part_name`, its `[Content_Types].xml` override, and any internal relationships
+    /// pointing to it across all `.rels` parts in the package.
+    pub fn remove_part_and_relationships(&mut self, part_name: &str) -> Result<bool, OpcError> {
+        let norm = normalize_opc_part_name(part_name)?;
+        let removed = self.entries.remove(&norm).is_some();
+        if let Some(mut ct) = self.content_types.take() {
+            ct.remove_override(&norm);
+            let ct_bytes = ct.serialize_xml();
+            self.content_types = Some(ct);
+            self.entries.insert(
+                "[Content_Types].xml".to_string(),
+                EntryPayload::DirtyUncompressed(ct_bytes),
+            );
+        }
+        let mut dirty_rels = Vec::new();
+        for (rpath, store) in &mut self.rels {
+            let base_dir = source_dir_for_rels(rpath);
+            let before = store.by_id.len();
+            store.by_id.retain(|_, rel| {
+                if rel.is_external {
+                    return true;
+                }
+                resolve_internal_target(&base_dir, &rel.target)
+                    .map(|res| res != norm)
+                    .unwrap_or(true)
+            });
+            if store.by_id.len() != before {
+                dirty_rels.push((rpath.clone(), store.serialize_xml()));
+            }
+        }
+        for (rpath, bytes) in dirty_rels {
+            self.entries
+                .insert(rpath, EntryPayload::DirtyUncompressed(bytes));
+        }
+        Ok(removed)
     }
 
     /// Resolves the main document part path dynamically via `_rels/.rels` (`officeDocument`),
@@ -887,6 +1010,50 @@ fn collect_r_ids(el: &XmlElement, out: &mut Vec<String>) {
             stack.push(c);
         }
     }
+}
+
+fn owner_part_for_rels(rels_path: &str) -> Option<String> {
+    let stripped = rels_path.strip_suffix(".rels")?;
+    if let Some((dir, file)) = stripped.rsplit_once("/_rels/") {
+        if dir.is_empty() {
+            Some(file.to_string())
+        } else {
+            Some(format!("{}/{}", dir, file))
+        }
+    } else if let Some(file) = stripped.strip_prefix("_rels/") {
+        if file.is_empty() {
+            None
+        } else {
+            Some(file.to_string())
+        }
+    } else {
+        None
+    }
+}
+
+fn strip_quarantined_r_ids(el: &mut XmlElement, quarantined: &BTreeSet<String>) -> bool {
+    if quarantined.is_empty() {
+        return false;
+    }
+    let mut changed = false;
+    let before = el.attrs.len();
+    el.attrs.retain(|(k, v)| {
+        !(matches!(
+            k.as_str(),
+            "r:id" | "r:embed" | "r:link" | "r:dm" | "r:lo" | "r:qs" | "r:cs"
+        ) && quarantined.contains(v))
+    });
+    if el.attrs.len() != before {
+        changed = true;
+    }
+    for child in &mut el.children {
+        if let XmlNode::Element(sub) = child {
+            if strip_quarantined_r_ids(sub, quarantined) {
+                changed = true;
+            }
+        }
+    }
+    changed
 }
 
 fn normalize_opc_part_name(raw: &str) -> Result<String, OpcError> {

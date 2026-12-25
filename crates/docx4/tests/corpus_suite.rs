@@ -287,40 +287,28 @@ fn all_46_real_word_samples_open_layout_render_png_pdf_smartart_chart_and_roundt
         let png = pix.encode_png().unwrap();
         assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
 
-        let pdf = docx4::export_pages_to_pdf(
-            &layout_before.pages[..1],
-            &fonts,
-            &PdfExportOptions::default(),
-        )
-        .unwrap_or_else(|e| panic!("PDF export failed on {}: {}", fname, e));
+        let pdf =
+            docx4::export_pages_to_pdf(&layout_before.pages, &fonts, &PdfExportOptions::default())
+                .unwrap_or_else(|e| panic!("PDF export failed on {}: {}", fname, e));
         assert!(pdf.starts_with(b"%PDF-1.7\n"));
 
-        let xml1 = docx4_model::serialize_document_xml(&docx.document);
-        let mp1 = docx.package.main_document_part_name();
-        docx.package.update_part(&mp1, xml1).unwrap();
-        let saved1 = save_lenient(&docx.package);
+        let saved1 = docx
+            .save_bytes()
+            .unwrap_or_else(|e| panic!("strict save1 failed on {}: {}", fname, e));
 
         let mut reopened = Docx::open_reader_lenient(&saved1)
             .unwrap_or_else(|e| panic!("failed to reopen saved {}: {}", fname, e));
-        let text_after = reopened.plain_text_body();
-        assert_eq!(
-            text_before, text_after,
-            "plain text drift after round-trip on {}",
-            fname
-        );
+        reopened.package.audit_relationships().unwrap_or_else(|e| {
+            panic!("relationship audit failed after reopen on {}: {}", fname, e)
+        });
 
         let layout_after = reopened.layout(&fonts, MarkupViewMode::AllMarkup).unwrap();
-        assert_eq!(
-            layout_before.pages.len(),
-            layout_after.pages.len(),
-            "page count drift after round-trip on {}",
-            fname
-        );
+        assert_corpus_roundtrip_invariants(&fname, &docx, &reopened, &layout_before, &layout_after);
+        assert_eq!(text_before, reopened.plain_text_body());
 
-        let xml2 = docx4_model::serialize_document_xml(&reopened.document);
-        let mp2 = reopened.package.main_document_part_name();
-        reopened.package.update_part(&mp2, xml2).unwrap();
-        let saved2 = save_lenient(&reopened.package);
+        let saved2 = reopened
+            .save_bytes()
+            .unwrap_or_else(|e| panic!("strict save2 failed on {}: {}", fname, e));
         assert_eq!(
             saved1, saved2,
             "non-idempotent second save on corpus sample {}",
@@ -383,22 +371,25 @@ fn all_73_docx_rs_samples_open_query_render_png_pdf_and_roundtrip() {
         let png = pix.encode_png().unwrap();
         assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
 
-        let pdf =
-            docx4::export_pages_to_pdf(&pages1.pages[..1], &fonts, &PdfExportOptions::default())
-                .unwrap_or_else(|e| panic!("PDF export failed on corpus suite-b {}: {}", fname, e));
+        let pdf = docx4::export_pages_to_pdf(&pages1.pages, &fonts, &PdfExportOptions::default())
+            .unwrap_or_else(|e| panic!("PDF export failed on corpus suite-b {}: {}", fname, e));
         assert!(pdf.starts_with(b"%PDF-1.7\n"));
 
-        let xml1 = docx4_model::serialize_document_xml(&docx.document);
-        let mp1 = docx.package.main_document_part_name();
-        docx.package.update_part(&mp1, xml1).unwrap();
-        let saved1 = save_lenient(&docx.package);
+        let saved1 = docx
+            .save_bytes()
+            .unwrap_or_else(|e| panic!("strict save1 failed on suite-b {}: {}", fname, e));
 
         let mut reopened = Docx::open_reader_lenient(&saved1).unwrap();
+        reopened
+            .package
+            .audit_relationships()
+            .unwrap_or_else(|e| panic!("relationship audit failed on suite-b {}: {}", fname, e));
         assert_eq!(text1, reopened.plain_text_body());
-        let xml2 = docx4_model::serialize_document_xml(&reopened.document);
-        let mp2 = reopened.package.main_document_part_name();
-        reopened.package.update_part(&mp2, xml2).unwrap();
-        let saved2 = save_lenient(&reopened.package);
+        let pages2 = reopened.layout(&fonts, MarkupViewMode::AllMarkup).unwrap();
+        assert_corpus_roundtrip_invariants(&fname, &docx, &reopened, &pages1, &pages2);
+        let saved2 = reopened
+            .save_bytes()
+            .unwrap_or_else(|e| panic!("strict save2 failed on suite-b {}: {}", fname, e));
         assert_eq!(saved1, saved2, "idempotence failed on {}", fname);
     }
 }
@@ -548,21 +539,24 @@ fn all_131_apache_poi_word_samples_open_query_chart_layout_render_pdf_and_roundt
         assert!(pix.width > 80 && pix.height > 80);
 
         let pdf =
-            docx4::export_pages_to_pdf(&laid.pages[..1], &fonts, &PdfExportOptions::default())
-                .unwrap();
+            docx4::export_pages_to_pdf(&laid.pages, &fonts, &PdfExportOptions::default()).unwrap();
         assert!(pdf.starts_with(b"%PDF-1.7\n"));
 
-        let xml1 = docx4_model::serialize_document_xml(&docx.document);
-        let mp1 = docx.package.main_document_part_name();
-        docx.package.update_part(&mp1, xml1).unwrap();
-        let saved1 = save_lenient(&docx.package);
+        let saved1 = docx
+            .save_bytes()
+            .unwrap_or_else(|e| panic!("strict save1 failed on POI {}: {}", fname, e));
 
         let mut reopened = Docx::open_reader_lenient(&saved1).unwrap();
+        reopened
+            .package
+            .audit_relationships()
+            .unwrap_or_else(|e| panic!("relationship audit failed on POI {}: {}", fname, e));
         assert_eq!(text_before, reopened.plain_text_body());
-        let xml2 = docx4_model::serialize_document_xml(&reopened.document);
-        let mp2 = reopened.package.main_document_part_name();
-        reopened.package.update_part(&mp2, xml2).unwrap();
-        let saved2 = save_lenient(&reopened.package);
+        let laid2 = reopened.layout(&fonts, MarkupViewMode::AllMarkup).unwrap();
+        assert_corpus_roundtrip_invariants(&fname, &docx, &reopened, &laid, &laid2);
+        let saved2 = reopened
+            .save_bytes()
+            .unwrap_or_else(|e| panic!("strict save2 failed on POI {}: {}", fname, e));
         assert_eq!(saved1, saved2, "idempotence failed on POI {}", fname);
     }
 
@@ -780,6 +774,215 @@ fn all_embedded_corpus_png_and_jpeg_media_decode_in_pure_rust() {
     );
 }
 
-fn save_lenient(pkg: &OpcPackage) -> Vec<u8> {
-    pkg.save().unwrap_or_else(|_| pkg.save_unchecked())
+#[test]
+fn strict_save_fails_closed_on_dangling_relationship() {
+    let mut doc = Docx::builder()
+        .paragraph("Fail-closed relationship test")
+        .build()
+        .unwrap();
+    let main_part = doc.package.main_document_part_name();
+    doc.package
+        .set_part_relationship(
+            &main_part,
+            "rIdDangling999",
+            "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
+            "media/does_not_exist.png",
+        )
+        .unwrap();
+    let err = doc
+        .save_bytes()
+        .expect_err("save_bytes must fail closed on dangling OPC relationship");
+    assert_eq!(err.code, "E_OPC_PACKAGE");
+    assert!(
+        err.message.contains("dangling"),
+        "expected dangling relationship diagnostic, got: {}",
+        err.message
+    );
+}
+
+fn story_plain_text(story: &docx4::HeaderFooterStory) -> String {
+    story
+        .blocks
+        .iter()
+        .filter_map(|b| match b {
+            docx4::Block::Paragraph(p) => Some(p.plain_text()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn assert_corpus_roundtrip_invariants(
+    fname: &str,
+    before: &Docx,
+    after: &Docx,
+    layout_before: &docx4::DocumentLayoutResult,
+    layout_after: &docx4::DocumentLayoutResult,
+) {
+    assert_eq!(
+        before.plain_text_body(),
+        after.plain_text_body(),
+        "plain text drift on {}",
+        fname
+    );
+    assert_eq!(
+        before.document.body.blocks.len(),
+        after.document.body.blocks.len(),
+        "body block count drift on {}",
+        fname
+    );
+    assert_eq!(
+        before.styles.styles.len(),
+        after.styles.styles.len(),
+        "style count drift on {}",
+        fname
+    );
+    assert_eq!(
+        before.styles.fingerprint(),
+        after.styles.fingerprint(),
+        "style fingerprint drift on {}",
+        fname
+    );
+    assert_eq!(
+        before.settings.compatibility_mode, after.settings.compatibility_mode,
+        "settings compatibility_mode drift on {}",
+        fname
+    );
+    assert_eq!(
+        before.settings.even_and_odd_headers, after.settings.even_and_odd_headers,
+        "settings even_and_odd_headers drift on {}",
+        fname
+    );
+    assert_eq!(
+        before.settings.default_tab_stop, after.settings.default_tab_stop,
+        "settings default_tab_stop drift on {}",
+        fname
+    );
+    assert_eq!(
+        before
+            .numbering
+            .as_ref()
+            .map(|n| (n.abstract_nums.len(), n.nums.len())),
+        after
+            .numbering
+            .as_ref()
+            .map(|n| (n.abstract_nums.len(), n.nums.len())),
+        "numbering counts drift on {}",
+        fname
+    );
+    assert_eq!(
+        before.headers.len(),
+        after.headers.len(),
+        "header story count drift on {}",
+        fname
+    );
+    for (rid, hdr) in &before.headers {
+        let after_hdr = after
+            .headers
+            .get(rid)
+            .unwrap_or_else(|| panic!("header {} missing after roundtrip on {}", rid, fname));
+        assert_eq!(
+            story_plain_text(hdr),
+            story_plain_text(after_hdr),
+            "header {} text drift on {}",
+            rid,
+            fname
+        );
+    }
+    assert_eq!(
+        before.footers.len(),
+        after.footers.len(),
+        "footer story count drift on {}",
+        fname
+    );
+    for (rid, ftr) in &before.footers {
+        let after_ftr = after
+            .footers
+            .get(rid)
+            .unwrap_or_else(|| panic!("footer {} missing after roundtrip on {}", rid, fname));
+        assert_eq!(
+            story_plain_text(ftr),
+            story_plain_text(after_ftr),
+            "footer {} text drift on {}",
+            rid,
+            fname
+        );
+    }
+    assert_eq!(
+        before
+            .footnotes
+            .as_ref()
+            .map(|n| n.notes.keys().copied().collect::<Vec<_>>()),
+        after
+            .footnotes
+            .as_ref()
+            .map(|n| n.notes.keys().copied().collect::<Vec<_>>()),
+        "footnotes IDs drift on {}",
+        fname
+    );
+    assert_eq!(
+        before
+            .endnotes
+            .as_ref()
+            .map(|n| n.notes.keys().copied().collect::<Vec<_>>()),
+        after
+            .endnotes
+            .as_ref()
+            .map(|n| n.notes.keys().copied().collect::<Vec<_>>()),
+        "endnotes IDs drift on {}",
+        fname
+    );
+    assert_eq!(
+        before
+            .comments
+            .as_ref()
+            .map(|c| c.comments.keys().cloned().collect::<Vec<_>>()),
+        after
+            .comments
+            .as_ref()
+            .map(|c| c.comments.keys().cloned().collect::<Vec<_>>()),
+        "comments IDs drift on {}",
+        fname
+    );
+    let before_rels: usize = before.package.rels.values().map(|s| s.by_id.len()).sum();
+    let after_rels: usize = after.package.rels.values().map(|s| s.by_id.len()).sum();
+    assert_eq!(
+        before_rels, after_rels,
+        "total relationship count drift on {}",
+        fname
+    );
+    assert_eq!(
+        layout_before.pages.len(),
+        layout_after.pages.len(),
+        "page count drift on {}",
+        fname
+    );
+    for (idx, (pb, pa)) in layout_before
+        .pages
+        .iter()
+        .zip(layout_after.pages.iter())
+        .enumerate()
+    {
+        assert_eq!(
+            pb.placed_lines.len(),
+            pa.placed_lines.len(),
+            "page {} placed_lines count drift on {}",
+            idx + 1,
+            fname
+        );
+        assert_eq!(
+            pb.placed_charts.len(),
+            pa.placed_charts.len(),
+            "page {} placed_charts count drift on {}",
+            idx + 1,
+            fname
+        );
+        assert_eq!(
+            pb.placed_shapes.len(),
+            pa.placed_shapes.len(),
+            "page {} placed_shapes count drift on {}",
+            idx + 1,
+            fname
+        );
+    }
 }

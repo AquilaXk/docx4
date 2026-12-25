@@ -122,12 +122,184 @@ impl DocumentSettings {
     }
 
     pub fn serialize_settings_xml(&self) -> Vec<u8> {
+        let mut root = self.raw_root.clone();
+        if root.qname.is_empty() {
+            root.qname = if self.root_qname.is_empty() {
+                "w:settings".to_string()
+            } else {
+                self.root_qname.clone()
+            };
+        }
+        let mut namespaces = self.namespaces.clone();
+        let has_w_ns = root.attrs.iter().any(|(k, _)| k == "xmlns:w")
+            || namespaces.uri_for_prefix("w").is_some();
+        if !has_w_ns {
+            root.set_attr(
+                "xmlns:w",
+                "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+            );
+            namespaces.insert_or_keep(
+                "xmlns:w".to_string(),
+                "http://schemas.openxmlformats.org/wordprocessingml/2006/main".to_string(),
+            );
+        }
+
+        // Sync w:defaultTabStop
+        let has_tab = root.find_child("w:defaultTabStop").is_some();
+        if has_tab || self.default_tab_stop != Twip(720) {
+            upsert_child_attr(
+                &mut root,
+                "w:defaultTabStop",
+                &[("w:val", self.default_tab_stop.0.to_string())],
+            );
+        }
+
+        // Sync on/off boolean switches
+        sync_settings_on_off(
+            &mut root,
+            "w:evenAndOddHeaders",
+            self.even_and_odd_headers,
+            false,
+        );
+        sync_settings_on_off(
+            &mut root,
+            "w:adjustLineHeightInTable",
+            self.adjust_line_height_in_table,
+            false,
+        );
+        sync_settings_on_off(&mut root, "w:autoSpaceDE", self.auto_space_de, true);
+        sync_settings_on_off(&mut root, "w:autoSpaceDN", self.auto_space_dn, true);
+
+        // Sync w:themeFontLang
+        let has_lang = root.find_child("w:themeFontLang").is_some();
+        let is_default_lang = self.theme_lang_latin.as_deref() == Some("en-US")
+            && self.theme_lang_east_asia.as_deref() == Some("ko-KR")
+            && self.theme_lang_bidi.is_none();
+        if has_lang
+            || (!is_default_lang
+                && (self.theme_lang_latin.is_some()
+                    || self.theme_lang_east_asia.is_some()
+                    || self.theme_lang_bidi.is_some()))
+        {
+            let mut attrs = Vec::new();
+            if let Some(v) = &self.theme_lang_latin {
+                attrs.push(("w:val", v.clone()));
+            }
+            if let Some(v) = &self.theme_lang_east_asia {
+                attrs.push(("w:eastAsia", v.clone()));
+            }
+            if let Some(v) = &self.theme_lang_bidi {
+                attrs.push(("w:bidi", v.clone()));
+            }
+            if attrs.is_empty() {
+                remove_child_by_qname(&mut root, "w:themeFontLang");
+            } else {
+                upsert_child_attr(&mut root, "w:themeFontLang", &attrs);
+            }
+        }
+
+        // Sync w:compat / w:compatSetting[w:name="compatibilityMode"]
+        let compat_has_mode = root
+            .find_child("w:compat")
+            .map(|c| {
+                c.child_elements().any(|cs| {
+                    cs.qname == "w:compatSetting" && cs.attr("w:name") == Some("compatibilityMode")
+                })
+            })
+            .unwrap_or(false);
+        if compat_has_mode || self.compatibility_mode != 12 {
+            let mode_val = if self.compatibility_mode == 13 {
+                15
+            } else {
+                self.compatibility_mode
+            };
+            sync_compat_mode(&mut root, mode_val);
+        }
+
         docx4_xml::serialize_xml_document(&XmlDocument {
-            declaration: self.declaration.clone(),
-            root_namespaces: self.namespaces.clone(),
-            root: self.raw_root.clone(),
+            declaration: self.declaration.clone().or_else(|| {
+                Some("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>".to_string())
+            }),
+            root_namespaces: namespaces,
+            root,
         })
     }
+}
+
+fn remove_child_by_qname(parent: &mut XmlElement, qname: &str) {
+    parent
+        .children
+        .retain(|n| !matches!(n, XmlNode::Element(e) if e.qname == qname));
+}
+
+fn upsert_child_attr(parent: &mut XmlElement, qname: &str, attrs: &[(&str, String)]) {
+    for node in &mut parent.children {
+        if let XmlNode::Element(el) = node {
+            if el.qname == qname {
+                el.attrs.clear();
+                for (k, v) in attrs {
+                    el.set_attr(*k, v.clone());
+                }
+                return;
+            }
+        }
+    }
+    let mut el = XmlElement::new(qname);
+    for (k, v) in attrs {
+        el.set_attr(*k, v.clone());
+    }
+    parent.children.push(XmlNode::Element(el));
+}
+
+fn sync_settings_on_off(parent: &mut XmlElement, qname: &str, value: bool, default_val: bool) {
+    let exists = parent.find_child(qname).is_some();
+    if value == default_val && !exists {
+        return;
+    }
+    if value {
+        if default_val {
+            upsert_child_attr(parent, qname, &[]);
+        } else {
+            upsert_child_attr(parent, qname, &[]);
+        }
+    } else if !default_val {
+        remove_child_by_qname(parent, qname);
+    } else {
+        upsert_child_attr(parent, qname, &[("w:val", "0".to_string())]);
+    }
+}
+
+fn sync_compat_mode(root: &mut XmlElement, mode: u16) {
+    let mode_s = mode.to_string();
+    for node in &mut root.children {
+        if let XmlNode::Element(compat) = node {
+            if compat.qname == "w:compat" {
+                for cn in &mut compat.children {
+                    if let XmlNode::Element(cs) = cn {
+                        if cs.qname == "w:compatSetting"
+                            && cs.attr("w:name") == Some("compatibilityMode")
+                        {
+                            cs.set_attr("w:val", mode_s);
+                            return;
+                        }
+                    }
+                }
+                let mut cs = XmlElement::new("w:compatSetting");
+                cs.set_attr("w:name", "compatibilityMode");
+                cs.set_attr("w:uri", "http://schemas.microsoft.com/office/word");
+                cs.set_attr("w:val", mode_s);
+                compat.children.push(XmlNode::Element(cs));
+                return;
+            }
+        }
+    }
+    let mut compat = XmlElement::new("w:compat");
+    let mut cs = XmlElement::new("w:compatSetting");
+    cs.set_attr("w:name", "compatibilityMode");
+    cs.set_attr("w:uri", "http://schemas.microsoft.com/office/word");
+    cs.set_attr("w:val", mode_s);
+    compat.children.push(XmlNode::Element(cs));
+    root.children.push(XmlNode::Element(compat));
 }
 
 /// Header or footer story (`word/header*.xml`, `word/footer*.xml`).
@@ -142,6 +314,50 @@ pub struct HeaderFooterStory {
 }
 
 impl HeaderFooterStory {
+    pub fn new_header(blocks: Vec<Block>) -> Self {
+        Self::new_story("w:hdr", blocks)
+    }
+
+    pub fn new_footer(blocks: Vec<Block>) -> Self {
+        Self::new_story("w:ftr", blocks)
+    }
+
+    fn new_story(root_qname: &str, blocks: Vec<Block>) -> Self {
+        let mut mask = BlockSummaryMask::new();
+        for b in &blocks {
+            mask = mask.union(b.summary_mask());
+        }
+        let mut namespaces = NamespaceRegistry::default();
+        namespaces.insert_or_keep(
+            "xmlns:w".to_string(),
+            "http://schemas.openxmlformats.org/wordprocessingml/2006/main".to_string(),
+        );
+        namespaces.insert_or_keep(
+            "xmlns:r".to_string(),
+            "http://schemas.openxmlformats.org/officeDocument/2006/relationships".to_string(),
+        );
+        Self {
+            declaration: Some(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>".to_string(),
+            ),
+            root_qname: root_qname.to_string(),
+            root_attrs: vec![
+                (
+                    "xmlns:w".to_string(),
+                    "http://schemas.openxmlformats.org/wordprocessingml/2006/main".to_string(),
+                ),
+                (
+                    "xmlns:r".to_string(),
+                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+                        .to_string(),
+                ),
+            ],
+            namespaces,
+            blocks,
+            summary_mask: mask,
+        }
+    }
+
     pub fn parse_xml(bytes: &[u8], limits: &XmlLimits) -> Result<Self, XmlError> {
         let xml = docx4_xml::parse_xml_bytes(bytes, limits)?;
         let mut blocks = Vec::new();
@@ -200,6 +416,55 @@ pub struct NotesStory {
 }
 
 impl NotesStory {
+    pub fn new_footnotes() -> Self {
+        Self::new_empty("w:footnotes", "w:footnote")
+    }
+
+    pub fn new_endnotes() -> Self {
+        Self::new_empty("w:endnotes", "w:endnote")
+    }
+
+    fn new_empty(root_qname: &str, item_qname: &str) -> Self {
+        let mut namespaces = NamespaceRegistry::default();
+        namespaces.insert_or_keep(
+            "xmlns:w".to_string(),
+            "http://schemas.openxmlformats.org/wordprocessingml/2006/main".to_string(),
+        );
+        namespaces.insert_or_keep(
+            "xmlns:r".to_string(),
+            "http://schemas.openxmlformats.org/officeDocument/2006/relationships".to_string(),
+        );
+        Self {
+            declaration: Some(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>".to_string(),
+            ),
+            root_qname: root_qname.to_string(),
+            item_qname: item_qname.to_string(),
+            root_attrs: vec![
+                (
+                    "xmlns:w".to_string(),
+                    "http://schemas.openxmlformats.org/wordprocessingml/2006/main".to_string(),
+                ),
+                (
+                    "xmlns:r".to_string(),
+                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+                        .to_string(),
+                ),
+            ],
+            namespaces,
+            notes: BTreeMap::new(),
+            order: Vec::new(),
+        }
+    }
+
+    pub fn upsert_note(&mut self, entry: NoteEntry) {
+        let id = entry.id;
+        if !self.order.contains(&id) {
+            self.order.push(id);
+        }
+        self.notes.insert(id, entry);
+    }
+
     pub fn parse_xml(bytes: &[u8], limits: &XmlLimits) -> Result<Self, XmlError> {
         let xml = docx4_xml::parse_xml_bytes(bytes, limits)?;
         let item_qname = if xml.root.local_name() == "endnotes" {
@@ -262,20 +527,19 @@ impl NotesStory {
             attrs: self.root_attrs.clone(),
             children: Vec::new(),
         };
+        let mut emitted = std::collections::BTreeSet::new();
         for id in &self.order {
-            if let Some(entry) = self.notes.get(id) {
-                let mut el = XmlElement::new(self.item_qname.clone());
-                if let Some(nt) = &entry.note_type {
-                    el.set_attr("w:type", nt);
+            if emitted.insert(*id) {
+                if let Some(entry) = self.notes.get(id) {
+                    root.children
+                        .push(XmlNode::Element(self.serialize_note_entry(entry)));
                 }
-                el.set_attr("w:id", entry.id.to_string());
-                for (k, v) in &entry.extra_attrs {
-                    el.set_attr(k, v);
-                }
-                for b in &entry.blocks {
-                    el.children.push(XmlNode::Element(serialize_block(b)));
-                }
-                root.children.push(XmlNode::Element(el));
+            }
+        }
+        for (id, entry) in &self.notes {
+            if emitted.insert(*id) {
+                root.children
+                    .push(XmlNode::Element(self.serialize_note_entry(entry)));
             }
         }
         docx4_xml::serialize_xml_document(&XmlDocument {
@@ -283,6 +547,21 @@ impl NotesStory {
             root_namespaces: self.namespaces.clone(),
             root,
         })
+    }
+
+    fn serialize_note_entry(&self, entry: &NoteEntry) -> XmlElement {
+        let mut el = XmlElement::new(self.item_qname.clone());
+        if let Some(nt) = &entry.note_type {
+            el.set_attr("w:type", nt);
+        }
+        el.set_attr("w:id", entry.id.to_string());
+        for (k, v) in &entry.extra_attrs {
+            el.set_attr(k, v);
+        }
+        for b in &entry.blocks {
+            el.children.push(XmlNode::Element(serialize_block(b)));
+        }
+        el
     }
 }
 
@@ -309,6 +588,46 @@ pub struct CommentsStory {
 }
 
 impl CommentsStory {
+    pub fn new() -> Self {
+        let mut namespaces = NamespaceRegistry::default();
+        namespaces.insert_or_keep(
+            "xmlns:w".to_string(),
+            "http://schemas.openxmlformats.org/wordprocessingml/2006/main".to_string(),
+        );
+        namespaces.insert_or_keep(
+            "xmlns:r".to_string(),
+            "http://schemas.openxmlformats.org/officeDocument/2006/relationships".to_string(),
+        );
+        Self {
+            declaration: Some(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>".to_string(),
+            ),
+            root_qname: "w:comments".to_string(),
+            root_attrs: vec![
+                (
+                    "xmlns:w".to_string(),
+                    "http://schemas.openxmlformats.org/wordprocessingml/2006/main".to_string(),
+                ),
+                (
+                    "xmlns:r".to_string(),
+                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+                        .to_string(),
+                ),
+            ],
+            namespaces,
+            comments: BTreeMap::new(),
+            order: Vec::new(),
+        }
+    }
+
+    pub fn upsert_comment(&mut self, entry: CommentEntry) {
+        let id = entry.id.clone();
+        if !self.order.contains(&id) {
+            self.order.push(id.clone());
+        }
+        self.comments.insert(id, entry);
+    }
+
     pub fn parse_xml(bytes: &[u8], limits: &XmlLimits) -> Result<Self, XmlError> {
         let xml = docx4_xml::parse_xml_bytes(bytes, limits)?;
         let mut comments = BTreeMap::new();
@@ -370,24 +689,19 @@ impl CommentsStory {
             attrs: self.root_attrs.clone(),
             children: Vec::new(),
         };
+        let mut emitted = std::collections::BTreeSet::new();
         for id in &self.order {
-            if let Some(cm) = self.comments.get(id) {
-                let mut el = XmlElement::new("w:comment");
-                el.set_attr("w:id", &cm.id);
-                el.set_attr("w:author", &cm.author);
-                if let Some(d) = &cm.date {
-                    el.set_attr("w:date", d);
+            if emitted.insert(id.clone()) {
+                if let Some(cm) = self.comments.get(id) {
+                    root.children
+                        .push(XmlNode::Element(serialize_comment_entry(cm)));
                 }
-                if let Some(ini) = &cm.initials {
-                    el.set_attr("w:initials", ini);
-                }
-                for (k, v) in &cm.extra_attrs {
-                    el.set_attr(k, v);
-                }
-                for b in &cm.blocks {
-                    el.children.push(XmlNode::Element(serialize_block(b)));
-                }
-                root.children.push(XmlNode::Element(el));
+            }
+        }
+        for (id, cm) in &self.comments {
+            if emitted.insert(id.clone()) {
+                root.children
+                    .push(XmlNode::Element(serialize_comment_entry(cm)));
             }
         }
         docx4_xml::serialize_xml_document(&XmlDocument {
@@ -396,4 +710,29 @@ impl CommentsStory {
             root,
         })
     }
+}
+
+impl Default for CommentsStory {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+fn serialize_comment_entry(cm: &CommentEntry) -> XmlElement {
+    let mut el = XmlElement::new("w:comment");
+    el.set_attr("w:id", &cm.id);
+    el.set_attr("w:author", &cm.author);
+    if let Some(d) = &cm.date {
+        el.set_attr("w:date", d);
+    }
+    if let Some(ini) = &cm.initials {
+        el.set_attr("w:initials", ini);
+    }
+    for (k, v) in &cm.extra_attrs {
+        el.set_attr(k, v);
+    }
+    for b in &cm.blocks {
+        el.children.push(XmlNode::Element(serialize_block(b)));
+    }
+    el
 }
