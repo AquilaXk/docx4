@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Footnote and endnote page-splitting engine: iterative body-vs-footnote reservation,
-//! multi-page footnote continuation with Word 2-inch vs full-width continuation separators,
+//! multi-page footnote continuation with standard 2-inch vs full-width continuation separators,
 //! numbering restart policies, and `ListCounterFormat` marker formatting.
 
 use docx4_units::Twip;
@@ -69,7 +69,7 @@ impl FootnoteOverflowTracker {
         format_list_counter(fmt, val)
     }
 
-    /// Formats an endnote marker string (defaults to lower Roman matching MS Word).
+    /// Formats an endnote marker string (defaults to lower Roman per ECMA-376 defaults).
     pub fn format_endnote_marker(ordinal_1based: i32, fmt: Option<ListCounterFormat>) -> String {
         let resolved = fmt.unwrap_or(ListCounterFormat::LowerRoman);
         format_list_counter(resolved, ordinal_1based.max(1))

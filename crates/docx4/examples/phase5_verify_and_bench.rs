@@ -168,7 +168,7 @@ fn build_phase5_reference_docx() -> Docx {
             badge_png,
             1440,
             960,
-            "우측 플로팅 이미지(wp:anchor wrapSquare)는 ScanlineIntervalSet 인터벌 차집합으로 본문 유효 줄바꿈 폭을 축소하며 LibreOffice Writer와 동일한 문단 시작 간격(w:before) 및 줄 간격을 유지합니다.",
+            "우측 플로팅 이미지(wp:anchor wrapSquare)는 ScanlineIntervalSet 인터벌 차집합으로 본문 유효 줄바꿈 폭을 축소하며 헤드리스 참조 렌더러와 동일한 문단 시작 간격(w:before) 및 줄 간격을 유지합니다.",
         )
         .smartart_process(
             &["1. OPC·XML 파싱", "2. 체크포인트 조판", "3. PDF 1.7·PNG 출력"],
@@ -318,7 +318,7 @@ fn main() {
     let (c188_med, c188_lo, c188_hi) = median_u128(cold188_us);
     let (i188_med, i188_lo, i188_hi) = median_u128(inc188_us);
     println!(
-        "BENCH_188P_INCREMENTAL_RELAYOUT: blocks=2152, pages={}, cold_median={}us ({}..{}us), incremental_median={}us ({}..{}us, {:.3}ms), speedup_vs_cold={:.2}x, speedup_vs_wordcraft_1400us={:.2}x, pages_recomputed={}, reused(prefix={},suffix={}), errors={}",
+        "BENCH_188P_INCREMENTAL_RELAYOUT: blocks=2152, pages={}, cold_median={}us ({}..{}us), incremental_median={}us ({}..{}us, {:.3}ms), speedup_vs_cold={:.2}x, speedup_vs_ref_1400us={:.2}x, pages_recomputed={}, reused(prefix={},suffix={}), errors={}",
         pages_188_count,
         c188_med,
         c188_lo,

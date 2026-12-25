@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT OR Apache-2.0
 /**
- * Zero-dependency TypeScript -> ESM (.js) + Declaration (.d.ts) builder for `@consorsoffice/docx4-wasm`.
+ * Zero-dependency TypeScript -> ESM (.js) + Declaration (.d.ts) builder for `@aquilaxk/docx4-wasm`.
  * Uses Node.js built-in `module.stripTypeScriptTypes` (Node 22.6+ / Node 26).
  * Does NOT modify `web/docx4_wasm.wasm` (compiled by Rust `docx4-wasm`).
  */

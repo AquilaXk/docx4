@@ -27,7 +27,7 @@ pub struct ResolvedTabTable {
 
 impl ResolvedTabTable {
     /// Builds a `ResolvedTabTable` by merging explicit paragraph/style stops, removing cleared
-    /// positions, separating `Bar` vertical rules, and registering Word's implicit hanging-indent
+    /// positions, separating `Bar` vertical rules, and registering the ECMA-376 implicit hanging-indent
     /// tab stop at `indent_left` when `indent_hanging > 0`.
     pub fn build(
         raw_stops: &[TabStopSpec],

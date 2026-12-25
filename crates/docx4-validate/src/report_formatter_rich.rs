@@ -44,7 +44,7 @@ fn sanitize_gha_msg(s: &str) -> String {
 pub fn format_markdown_evidence_report(title: &str, rep: &ValidationReport) -> String {
     let evidence = annotate_report_with_evidence(rep);
     let mut md = format!(
-        "# {}\n\n- Worst Conformance Tier: **{}**\n- Word Editable Without Corruption Banner: **{}**\n- Total Findings: **{}**\n\n",
+        "# {}\n\n- Worst Conformance Tier: **{}**\n- Editable Without Corruption Banner: **{}**\n- Total Findings: **{}**\n\n",
         title,
         tier_label(rep.worst_tier),
         rep.is_word_editable_clean(),

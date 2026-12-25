@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Structural Word document diff (Myers LCS) and 3-way merge engine with FNV-1a block fingerprinting.
+//! Structural ECMA-376 document diff (Myers LCS) and 3-way merge engine with FNV-1a block fingerprinting.
 
 use docx4_model::{
     Block, InlineNode, Paragraph, ParagraphProps, Run, RunItem, RunProps, Table, WordDocument,
@@ -30,7 +30,7 @@ pub enum BlockDiffOp {
     },
 }
 
-/// Word/token-level diff operation inside a modified paragraph.
+/// Token-level diff operation inside a modified paragraph.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WordDiffOp {
     Equal(String),

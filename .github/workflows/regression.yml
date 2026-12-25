@@ -20,14 +20,14 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  corpus-and-libreoffice-parity:
-    name: Corpus (453 docs) & LibreOffice Writer Visual Regression
+  corpus-and-visual-parity:
+    name: Corpus (453 docs) & Headless Reference Visual Regression
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - name: Install LibreOffice Writer, Poppler & Reference Fonts
+      - name: Install Headless Reference Renderer (soffice), Poppler & Reference Fonts
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \

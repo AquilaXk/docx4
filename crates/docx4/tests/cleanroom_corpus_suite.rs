@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-Room Target Equivalent Corpus Verification Suite (`453` real Word documents:
-//! `280` `.docx` + `173` `.doc`/`.DOC` binary Apache POI fixtures).
+//! Clean-Room Target Equivalent Corpus Verification Suite (`453` permissive upstream corpus documents:
+//! `280` `.docx` + `173` `.doc`/`.DOC` binary CFBF corpus fixtures).
 //! Verifies exact SHA-256 manifest digests, the 5-stage `.docx` pipeline across ALL 280 `.docx`
 //! documents (including PNG render & PDF 1.7 export on `docx_rs_samples`, `word_real_samples`,
-//! and valid `poi_word_samples`), empirical Word conformance tiers (`00`..`29`), and `[MS-DOC]`
+//! and valid `poi_word_samples`), empirical ECMA-376 conformance tiers (`00`..`29`), and `[MS-DOC]`
 //! binary parsing/lowering/Fail-Closed safety across ALL 173 `.doc`/`.DOC` fixtures with
 //! explicit per-fixture classification (zero silent error slack).
 
@@ -83,7 +83,7 @@ fn corpus_manifest_verifies_sha256_for_all_453_permissive_word_fixtures() {
 }
 
 #[test]
-fn all_30_wordcraft_calibration_fixtures_match_empirical_word_tiers() {
+fn all_30_calibration_fixtures_match_empirical_conformance_tiers() {
     let cal_dir = corpus_root().join("wordcraft_calibration");
     let expected: &[(&str, WordConformanceTier, bool)] = &[
         ("00-control.docx", WordConformanceTier::Clean, true),
@@ -244,7 +244,7 @@ fn all_46_real_word_samples_open_layout_render_png_pdf_smartart_chart_and_roundt
         let fname = path.file_name().unwrap().to_string_lossy();
         let bytes = fs::read(path).unwrap();
         let mut docx = Docx::open_reader_lenient(&bytes)
-            .unwrap_or_else(|e| panic!("failed to open real Word sample {}: {}", fname, e));
+            .unwrap_or_else(|e| panic!("failed to open corpus sample {}: {}", fname, e));
 
         let text_before = docx.plain_text_body();
         let layout_before = docx
@@ -323,7 +323,7 @@ fn all_46_real_word_samples_open_layout_render_png_pdf_smartart_chart_and_roundt
         let saved2 = save_lenient(&reopened.package);
         assert_eq!(
             saved1, saved2,
-            "non-idempotent second save on real Word sample {}",
+            "non-idempotent second save on corpus sample {}",
             fname
         );
     }
@@ -348,7 +348,7 @@ fn all_73_docx_rs_samples_open_query_render_png_pdf_and_roundtrip() {
         let fname = path.file_name().unwrap().to_string_lossy();
         let bytes = fs::read(path).unwrap();
         let mut docx = Docx::open_reader_lenient(&bytes)
-            .unwrap_or_else(|e| panic!("failed opening docx-rs sample {}: {}", fname, e));
+            .unwrap_or_else(|e| panic!("failed opening corpus suite-b sample {}: {}", fname, e));
 
         docx.build_secondary_index();
 
@@ -385,7 +385,7 @@ fn all_73_docx_rs_samples_open_query_render_png_pdf_and_roundtrip() {
 
         let pdf =
             docx4::export_pages_to_pdf(&pages1.pages[..1], &fonts, &PdfExportOptions::default())
-                .unwrap_or_else(|e| panic!("PDF export failed on docx-rs {}: {}", fname, e));
+                .unwrap_or_else(|e| panic!("PDF export failed on corpus suite-b {}: {}", fname, e));
         assert!(pdf.starts_with(b"%PDF-1.7\n"));
 
         let xml1 = docx4_model::serialize_document_xml(&docx.document);
@@ -503,7 +503,7 @@ fn all_131_apache_poi_word_samples_open_query_chart_layout_render_pdf_and_roundt
                 verified_clusterfuzz_fail_closed += 1;
                 continue;
             }
-            Err(e) => panic!("failed opening Apache POI sample {}: {}", fname, e),
+            Err(e) => panic!("failed opening corpus suite-c sample {}: {}", fname, e),
         };
         valid_poi_processed += 1;
 
@@ -585,7 +585,7 @@ fn all_131_apache_poi_word_samples_open_query_chart_layout_render_pdf_and_roundt
     );
     assert!(
         valid_poi_processed >= 110,
-        "expected >= 110 valid Apache POI .docx fixtures processed through full 5-stage pipeline, got {}",
+        "expected >= 110 valid corpus suite-c .docx fixtures processed through full 5-stage pipeline, got {}",
         valid_poi_processed
     );
     assert!(
@@ -613,12 +613,12 @@ fn all_173_apache_poi_doc_binary_fixtures_parse_lower_validate_and_fail_closed()
     assert_eq!(
         entries.len(),
         173,
-        "expected 173 Apache POI .doc/.DOC fixtures"
+        "expected 173 corpus binary .doc/.DOC fixtures"
     );
 
     let mut parsed_ok = 0usize;
     let mut converted_ok = 0usize;
-    // Explicit 100% classification of every non-valid fixture in the 173-doc Apache POI .doc corpus.
+    // Explicit 100% classification of every non-valid fixture in the 173-doc binary CFBF .doc corpus.
     // ZERO silent error slack: any unexpected error fails this test immediately.
     const EXPECTED_ENCRYPTED_DOC: &[&str] = &[
         "PasswordProtected.doc",

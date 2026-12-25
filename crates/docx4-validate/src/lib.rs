@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Empirical Microsoft Word Conformance & Package Validator (`docx4-validate`).
-//! Grades every finding against observed Microsoft Word behavior tiers:
-//! - `OpenRefusedFatal` (Word refuses to open at all: bad ZIP, dup entries, case collisions,
+//! Empirical ECMA-376 WordprocessingML Conformance & Package Validator (`docx4-validate`).
+//! Grades every finding against observed ECMA-376 WordprocessingML behavior tiers:
+//! - `OpenRefusedFatal` (Strict processor refuses to open at all: bad ZIP, dup entries, case collisions,
 //!   missing `[Content_Types].xml`, missing main document, malformed referenced XML, undeclared
 //!   XML prefixes, DTDs, dangling header/footer references)
-//! - `EditRefusedCorrupt` (Word refuses editing or shows corruption banner: undeclared part
+//! - `EditRefusedCorrupt` (Strict processor refuses editing or shows corruption banner: undeclared part
 //!   content type, duplicate `.rels` ID, wrong relationship type, duplicate comment ID,
 //!   dangling comment reference, unbalanced `w:fldChar`, fractional DrawingML coordinates in active `mc:Choice`)
-//! - `ContentLoss` (Word opens in edit mode with silent content loss: dangling media `.rels`,
+//! - `ContentLoss` (Strict processor opens in edit mode with silent content loss: dangling media `.rels`,
 //!   dangling footnote/endnote reference, unpaired `moveFrom`/`moveTo`, mismatched media magic bytes)
-//! - `Warning` (Word opens cleanly via lenient recovery: unreferenced malformed XML, duplicate
+//! - `Warning` (Strict processor opens cleanly via lenient recovery: unreferenced malformed XML, duplicate
 //!   `docPr`/`bookmarkStart`/revision IDs, missing style definition, `<w:tc>` without `<w:p>`,
 //!   `<w:delText>` outside `<w:del>`, fractional coordinates inside inactive `<mc:Fallback>`).
 
@@ -552,7 +552,7 @@ pub fn validate_docx_bytes(bytes: &[u8]) -> ValidationReport {
                             WordConformanceTier::Warning,
                             Some(part_name.clone()),
                             format!(
-                                "unreferenced XML part malformed (ignored by Word): {:?}",
+                                "unreferenced XML part malformed (ignored by strict processors): {:?}",
                                 xe
                             ),
                         );

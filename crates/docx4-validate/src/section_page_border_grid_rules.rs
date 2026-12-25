@@ -144,7 +144,10 @@ fn inspect_pg_borders(pgb: &XmlElement, part_name: &str, rep: &mut ValidationRep
                         "SECT_PGBORDER_SPACE_OUT_OF_RANGE",
                         WordConformanceTier::Warning,
                         Some(part_name.to_string()),
-                        format!("page border w:space={} outside Word [0..31] pt range", sp),
+                        format!(
+                            "page border w:space={} outside ECMA-376 [0..31] pt range",
+                            sp
+                        ),
                     );
                 }
             }

@@ -160,7 +160,7 @@ pub fn audit_formula_ast_tokens(
             "FORMULA_EMPTY_EXPRESSION",
             WordConformanceTier::Warning,
             Some(part_name.to_string()),
-            "Word '=' formula field contains no expression before switches",
+            "ECMA-376 '=' formula field contains no expression before switches",
         );
         return;
     }
@@ -224,7 +224,7 @@ pub fn audit_formula_ast_tokens(
                         "FORMULA_UNKNOWN_FUNCTION",
                         WordConformanceTier::Warning,
                         Some(part_name.to_string()),
-                        format!("unknown Word formula function '{}'", ident),
+                        format!("unknown ECMA-376 formula function '{}'", ident),
                     );
                 }
             } else if DIRECTIONAL_TABLE_ARGS

@@ -1,0 +1,27 @@
+* text=auto eol=lf
+
+*.rs text eol=lf
+*.toml text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.ts text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.tsv text eol=lf
+*.sh text eol=lf
+
+*.wasm binary
+*.docx binary
+*.doc binary
+*.DOC binary
+*.pdf binary
+*.png binary
+*.ttf binary
+*.otf binary
+*.ttc binary
+*.tgz binary
+*.zip binary
+*.tar.gz binary

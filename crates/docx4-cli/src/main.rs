@@ -75,7 +75,7 @@ const VALUED_FLAGS: [&str; 19] = [
 ];
 
 fn print_usage(to_stdout: bool) {
-    let usage = "docx4 v0.7.0 clean-room Word (.docx / .doc) Core Engine CLI\n\
+    let usage = "docx4 v0.7.0 clean-room ECMA-376 (.docx / .doc) Core Engine CLI\n\
          Usage:\n\
            docx4 validate      <input> [--strict] [--json] [--sarif] [--repair <out.docx>]\n\
            docx4 inspect       <input> [--password <pw>] [--json]\n\

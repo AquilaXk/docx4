@@ -47,7 +47,7 @@ impl DecodedCharStream {
     }
 }
 
-/// Maps a 7-bit Word 97 `Prm0` inline `isprm` code into its 16-bit Word 97 SPRM opcode.
+/// Maps a 7-bit [MS-DOC] 97 `Prm0` inline `isprm` code into its 16-bit [MS-DOC] 97 SPRM opcode.
 pub fn prm0_isprm_to_sprm(isprm: u8) -> Option<u16> {
     match isprm {
         0x00 => Some(0x4600),
@@ -190,7 +190,7 @@ fn decode_utf16_piece_bytes(
     Ok(())
 }
 
-/// Decodes the `[MS-DOC]` `Clx` piece table (or Word 6/95 contiguous text fallback) with strict bounds.
+/// Decodes the `[MS-DOC]` `Clx` piece table (or [MS-DOC] legacy 6/95 contiguous text fallback) with strict bounds.
 pub fn decode_clx_piece_table(
     word_doc: &[u8],
     table_stream: &[u8],

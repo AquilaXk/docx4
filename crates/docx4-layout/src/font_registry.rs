@@ -27,11 +27,9 @@ pub struct TrueTypeFontRegistry {
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn external_font_search_dirs() -> Vec<PathBuf> {
     let mut dirs = Vec::new();
-    for env_key in ["DOCX4_FONT_DIR", "EASYOFFICE_FONT_DIR"] {
-        if let Ok(val) = std::env::var(env_key) {
-            if !val.trim().is_empty() {
-                dirs.push(PathBuf::from(val));
-            }
+    if let Ok(val) = std::env::var("DOCX4_FONT_DIR") {
+        if !val.trim().is_empty() {
+            dirs.push(PathBuf::from(val));
         }
     }
     dirs.push(PathBuf::from("assets/fonts"));
@@ -41,9 +39,6 @@ pub(crate) fn external_font_search_dirs() -> Vec<PathBuf> {
     dirs.push(PathBuf::from("/usr/share/fonts/truetype/liberation"));
     dirs.push(PathBuf::from("/usr/share/fonts/opentype/noto"));
     dirs.push(PathBuf::from("/usr/share/fonts/truetype/noto"));
-    dirs.push(PathBuf::from(
-        "/Applications/LibreOffice.app/Contents/Resources/fonts/truetype",
-    ));
     dirs
 }
 

@@ -239,7 +239,7 @@ fn main() {
     );
 
     let mut showcase = Docx::builder()
-        .header("docx4 Phase 2 Clean-Room Rust Word Engine | Multi-Column, Fields, Images & Corpus")
+        .header("docx4 Phase 2 Clean-Room Rust Document Engine | Multi-Column, Fields, Images & Corpus")
         .page_x_of_y_footer("ECMA-376 A4 (1240 x 1754 px @ 150 DPI)")
         .heading1("1. docx4 Phase 2 클린룸 워드 엔진 통합 검증")
         .toc_field("자동 생성 목차 (2-Pass TOC Field)")
@@ -255,7 +255,7 @@ fn main() {
         .paragraph_with_redline(
             "보안 및 적합성 게이트: 외부 코퍼스 검증 시 ",
             "단순 텍스트 추출만 확인",
-            "Word 실측 적합성 5단계 등급(00~29) + PNG 픽셀 렌더링 + 2회 저장 멱등성",
+            "ECMA-376 실측 적합성 5단계 등급(00~29) + PNG 픽셀 렌더링 + 2회 저장 멱등성",
             "을 전수 강제한다.",
             "ArchitectKim",
         )

@@ -493,7 +493,7 @@ impl TrendlineFit {
         out
     }
 
-    /// Formats a clean human-readable equation string matching Word/LibreOffice style.
+    /// Formats a clean human-readable equation string matching ECMA-376 chart equation style.
     pub fn format_equation(&self) -> String {
         match self.kind {
             TrendlineKind::Linear => format_linear_eq(&self.coefficients),

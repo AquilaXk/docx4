@@ -23,7 +23,7 @@ This document specifies the bit-level data structures, query optimizer execution
 ## 3. Pure-Rust image decoding and 150-DPI visual parity
 
 - `docx4-image` decodes PNG (`IHDR`, `PLTE`, `tRNS`, `IDAT`, all 5 scanline filters including `Paeth`, bit depths 1/2/4/8/16, color types 0/2/3/4/6) and Baseline JPEG (`SOF0`/`SOF1`, `DQT`, `DHT` with 256-entry 8-bit prefix LUT, `DRI`/`RSTn`, `0xFF 0x00` byte-unstuffing, `Q13` fixed-point 2D Integer IDCT, BT.601 YCbCr to RGBA8 across `4:4:4`, `4:2:2`, and `4:2:0`) under `#![forbid(unsafe_code)]`, plus area-box downsampling and premultiplied bilinear upsampling.
-- `docx4-layout` and `docx4-render` render multi-section, multi-column (`w:cols` + `w:sep`), 2-pass `TOC`/`PAGE`/`NUMPAGES`/`PAGEREF`, multi-level Korean `ganada` numbering, inline (`wp:inline`) and floating (`wp:anchor`) images, `vMerge` vertically merged tables, redlines, and footnotes to `1240 × 1754 px` A4 PNGs at 150 DPI, achieving `88.55%` (Page 1, ink `9.95%` vs `10.11%`) and `94.02%` (Page 2, ink `4.91%` vs `5.04%`) pixel canvas agreement against headless LibreOffice Writer.
+- `docx4-layout` and `docx4-render` render multi-section, multi-column (`w:cols` + `w:sep`), 2-pass `TOC`/`PAGE`/`NUMPAGES`/`PAGEREF`, multi-level Korean `ganada` numbering, inline (`wp:inline`) and floating (`wp:anchor`) images, `vMerge` vertically merged tables, redlines, and footnotes to `1240 × 1754 px` A4 PNGs at 150 DPI, achieving `88.55%` (Page 1, ink `9.95%` vs `10.11%`) and `94.02%` (Page 2, ink `4.91%` vs `5.04%`) pixel canvas agreement against the headless reference renderer.
 
 ## 4. Five-iteration interleaved release benchmarks
 

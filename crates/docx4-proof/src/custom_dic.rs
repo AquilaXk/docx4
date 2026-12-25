@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Microsoft Office `CUSTOM.DIC` user dictionary reader & writer (UTF-16LE BOM, UTF-16BE, UTF-8 BOM,
+//! Standard `CUSTOM.DIC` user dictionary reader & writer (UTF-16LE BOM, UTF-16BE, UTF-8 BOM,
 //! plain UTF-8, `#LID <lcid>` language sections, exact-case & case-insensitive lookup).
 
 use std::collections::{BTreeMap, BTreeSet};

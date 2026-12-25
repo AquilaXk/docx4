@@ -57,7 +57,7 @@ fn load_docx_parts(rel_path: &str) -> (docx4_model::WordDocument, StyleSheet, Mu
 }
 
 #[test]
-fn corpus_61745_paginates_to_single_page_matching_libreoffice() {
+fn corpus_61745_paginates_to_single_page_matching_reference() {
     let (doc, styles, stories) = load_docx_parts("tests/corpus/poi_word_samples/61745.docx");
     let fonts = TrueTypeFontRegistry::load_system_word_compatible_defaults();
     let mut engine = LayoutEngine::default();
@@ -65,12 +65,12 @@ fn corpus_61745_paginates_to_single_page_matching_libreoffice() {
     assert_eq!(
         res.pages.len(),
         1,
-        "61745.docx must paginate to 1 page matching LibreOffice Writer"
+        "61745.docx must paginate to 1 page matching headless reference renderer"
     );
 }
 
 #[test]
-fn corpus_spec_tbl_props_paginates_to_two_pages_matching_libreoffice() {
+fn corpus_spec_tbl_props_paginates_to_two_pages_matching_reference() {
     let (doc, styles, stories) =
         load_docx_parts("tests/corpus/word_real_samples/spec_tbl-props.docx");
     let fonts = TrueTypeFontRegistry::load_system_word_compatible_defaults();
@@ -79,7 +79,7 @@ fn corpus_spec_tbl_props_paginates_to_two_pages_matching_libreoffice() {
     assert_eq!(
         res.pages.len(),
         2,
-        "spec_tbl-props.docx must paginate to 2 pages matching LibreOffice Writer"
+        "spec_tbl-props.docx must paginate to 2 pages matching headless reference renderer"
     );
 }
 

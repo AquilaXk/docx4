@@ -100,7 +100,7 @@ pub fn compute_row_cross_page_split(
 }
 
 /// Computes collapsed inter-paragraph vertical gap between two consecutive paragraphs inside
-/// a table cell, honoring Word's max(prev_after, next_before) rule and contextual spacing.
+/// a table cell, honoring the ECMA-376 max(prev_after, next_before) rule and contextual spacing.
 #[inline]
 pub fn compute_cell_paragraph_gap(
     prev_space_after: Twip,

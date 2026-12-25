@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Phase 2 Multi-Story, Multi-Section, Multi-Column, 2-Pass Field, List Numbering, and Floating
-//! Anchor MS Word 1:1 Layout & Pagination Engine.
+//! ECMA-376 Fixed-Point Layout & Pagination Engine.
 
 #![forbid(unsafe_code)]
 

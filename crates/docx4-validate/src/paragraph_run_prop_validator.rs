@@ -219,7 +219,10 @@ fn inspect_tabs_list(
                                 "PPR_TAB_POS_OUT_OF_RANGE",
                                 WordConformanceTier::Warning,
                                 Some(part_name.to_string()),
-                                format!("w:tab pos={} outside Word [-31680..31680] twips", twips),
+                                format!(
+                                    "w:tab pos={} outside ECMA-376 [-31680..31680] twips",
+                                    twips
+                                ),
                             );
                         }
                         if strict_mode && val != "clear" && seen_positions.contains(&twips) {
@@ -364,7 +367,7 @@ fn inspect_frame_pr(fp: &XmlElement, part_name: &str, rep: &mut ValidationReport
                     WordConformanceTier::Warning,
                     Some(part_name.to_string()),
                     format!(
-                        "w:framePr w:lines='{}' outside Word [1..10] drop-cap lines",
+                        "w:framePr w:lines='{}' outside ECMA-376 [1..10] drop-cap lines",
                         lines_raw
                     ),
                 );
@@ -394,7 +397,7 @@ fn inspect_rpr_semantics(
                                     WordConformanceTier::Warning,
                                     Some(part_name.to_string()),
                                     format!(
-                                        "w:{} val='{}' outside Word [1..3276] half-point range",
+                                        "w:{} val='{}' outside ECMA-376 [1..3276] half-point range",
                                         c.local_name(),
                                         raw
                                     ),

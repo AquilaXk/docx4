@@ -426,7 +426,7 @@ fn p1_p2_warnings_cow_fields_and_default_subset_pdf() {
 
 /// Uncached single-threaded replay helper used strictly to verify internal glyph-cache
 /// determinism against `PagePixelRenderer` (NOT an external reference visual oracle;
-/// external LibreOffice Writer visual parity is verified via `scripts/visual_parity_writer.py`).
+/// external headless reference renderer visual parity is verified via `scripts/visual_parity_writer.py`).
 fn uncached_direct_raster_determinism_check(
     page: &docx4_layout::PageDisplayList,
     dpi: u32,

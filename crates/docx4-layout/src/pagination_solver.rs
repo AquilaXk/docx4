@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MS Word pagination constraint solver: `keepNext` lookahead chains, `keepLines` / `widowControl`
+//! ECMA-376 pagination constraint solver: `keepNext` lookahead chains, `keepLines` / `widowControl`
 //! split planning, `w:trHeight` / `w:gridBefore` / `w:gridAfter` / `w:tblCellSpacing` extraction,
 //! `tblHeader` / `cantSplit` table row pagination, and even/odd section break parity.
 

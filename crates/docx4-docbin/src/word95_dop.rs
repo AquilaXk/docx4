@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Word 6.0 / Word 95 (`nFib < 0x00C1`) 8-bit SPRM-to-Word97 16-bit SPRM translator and `DOP` parser.
+//! [MS-DOC] legacy 6.0/95 (`nFib < 0x00C1`) 8-bit SPRM-to-Word97 16-bit SPRM translator and `DOP` parser.
 
 pub fn map_word95_sprm_to_word97(op8: u8) -> Option<u16> {
     match op8 {

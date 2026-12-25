@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! OpenType Registered Feature Catalog (`142` tags), BCP-47 `<w:lang>` -> OpenType `LangSys` router,
-//! Word `<w14:ligatures>` / `<w14:numForm>` / `<w14:numSpacing>` / `<w14:stylisticSets>` compiler,
+//! WordprocessingML `<w14:ligatures>` / `<w14:numForm>` / `<w14:numSpacing>` / `<w14:stylisticSets>` compiler,
 //! and Apple `sbix` embedded PNG color-bitmap glyph strike extractor.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

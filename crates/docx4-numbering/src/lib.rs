@@ -236,7 +236,7 @@ impl NumberingEvaluator {
         self.states.get(&num_id).map(|r| r.counters)
     }
 
-    /// Advances the counter registers for `(num_id, ilvl)` and formats the exact Word marker text.
+    /// Advances the counter registers for `(num_id, ilvl)` and formats the exact ECMA-376 list marker text.
     pub fn next_marker(
         &mut self,
         sheet: &NumberingSheet,

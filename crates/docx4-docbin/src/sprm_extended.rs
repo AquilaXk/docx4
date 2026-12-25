@@ -5,7 +5,7 @@
 
 use crate::sprm::parse_grpprl;
 
-/// Decoded `[MS-DOC]` border descriptor (`BRC80` or Word 2000+ `BRC`).
+/// Decoded `[MS-DOC]` border descriptor (`BRC80` or [MS-DOC] 2000+ `BRC`).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DocBorder {
     pub style: &'static str,
@@ -324,7 +324,7 @@ pub fn parse_brc80(buf: &[u8]) -> Option<DocBorder> {
     })
 }
 
-/// Parses an 8-byte Word 2000+ `[MS-DOC]` `Brc` structure.
+/// Parses an 8-byte [MS-DOC] 2000+ `[MS-DOC]` `Brc` structure.
 pub fn parse_brc(buf: &[u8]) -> Option<DocBorder> {
     if buf.len() < 8 {
         return parse_brc80(buf);
@@ -367,7 +367,7 @@ pub fn parse_shd80(buf: &[u8]) -> Option<DocShading> {
     })
 }
 
-/// Parses a 10-byte Word 2000+ `[MS-DOC]` `Shd` structure.
+/// Parses a 10-byte [MS-DOC] 2000+ `[MS-DOC]` `Shd` structure.
 pub fn parse_shd(buf: &[u8]) -> Option<DocShading> {
     if buf.len() < 10 {
         return parse_shd80(buf);

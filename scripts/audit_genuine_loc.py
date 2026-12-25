@@ -10,6 +10,7 @@ Closes all 6 structural audit loopholes:
 4. Detects `let _ =` fake-wiring probe functions and verifies cross-module call reachability.
 5. Separates static data/lookup/catalog lines from genuine algorithmic prod code LOC.
 6. Verifies SHA-256 digests of every document in tests/corpus/MANIFEST.sha256.tsv.
+7. Verifies zero forbidden commercial product or external repository names in README.md.
 """
 
 import hashlib
@@ -240,6 +241,34 @@ def detect_fake_wiring_probes(rel: str, src: str) -> List[Tuple[str, str, int]]:
     return hits
 
 
+FORBIDDEN_README_BRAND_RE = re.compile(
+    r"(?:"
+    r"Microsoft\s+Word|Microsoft\s+Office|\bMicrosoft\b|"
+    r"\bLibreOffice\b|\bONLYOFFICE\b|\bSuperDoc\b|\bCollabora\b|"
+    r"Google\s+Docs|\bwordcraft\b|\bcraft-libs\b|\bpython-docx\b|\bdocx-rs\b|"
+    r"Apache\s+POI|\bConsorsOffice\b|\bEasyOffice\b|\bMS\s+Word\b|"
+    r"Office\s+365|\bOpenOffice\b|\bCalligra\b|Apple\s+Pages|\bWPS\b|"
+    r"(?<!docx4-)\bZotero\b"
+    r")",
+    re.IGNORECASE,
+)
+FORBIDDEN_README_WORD_CASE_RE = re.compile(r"\bWord\b")
+
+
+def verify_readme_brand_sanitization(root: pathlib.Path) -> List[str]:
+    readme = root / "README.md"
+    if not readme.is_file():
+        return ["missing README.md"]
+    hits: List[str] = []
+    for idx, line in enumerate(readme.read_text(encoding="utf-8").splitlines(), 1):
+        m1 = FORBIDDEN_README_BRAND_RE.findall(line)
+        m2 = FORBIDDEN_README_WORD_CASE_RE.findall(line)
+        found = m1 + m2
+        if found:
+            hits.append(f"README.md:{idx}: forbidden external brand/repo mention {sorted(set(found))}")
+    return hits
+
+
 def verify_corpus_manifest(root: pathlib.Path) -> Tuple[int, List[str]]:
     manifest = root / "tests/corpus/MANIFEST.sha256.tsv"
     if not manifest.is_file():
@@ -463,6 +492,7 @@ def main() -> int:
     corpus_errors: List[str] = []
     if verify_corpus:
         corpus_checked, corpus_errors = verify_corpus_manifest(root)
+    readme_brand_hits = verify_readme_brand_sanitization(root)
 
     algo_prod_code = max(0, prod_code_tot - static_table_tot)
     total_test_code = inline_test_code_tot + integ_test_code_tot
@@ -479,7 +509,7 @@ def main() -> int:
         f"| unsafe_kw={len(unsafe_kw_hits)} | prod_unwraps={len(prod_unwrap_hits)} | todos={len(todo_hits)} "
         f"| fake_wiring={len(fake_wiring_hits)} | unwired_mods={len(unwired_mods)} | unrolled={len(unrolled_files)} "
         f"| synth_lits={len(synthetic_lit_files)} | low_density={len(low_density_src_files)} "
-        f"| corpus_verified={corpus_checked} (errs={len(corpus_errors)})"
+        f"| corpus_verified={corpus_checked} (errs={len(corpus_errors)}) | readme_brand_hits={len(readme_brand_hits)}"
     )
 
     failures = 0
@@ -496,6 +526,7 @@ def main() -> int:
         ("SYNTHETIC_NUMBERED_LITERALS", synthetic_lit_files),
         ("LOW_DENSITY_SRC", low_density_src_files),
         ("CORPUS_MANIFEST_ERRORS", corpus_errors),
+        ("README_FORBIDDEN_BRANDS", readme_brand_hits),
     ]:
         if items:
             failures += len(items)

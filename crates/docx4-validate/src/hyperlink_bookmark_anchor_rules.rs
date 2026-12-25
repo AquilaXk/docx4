@@ -106,7 +106,7 @@ fn collect_part_bookmarks(
                             WordConformanceTier::Warning,
                             Some(part_name.to_string()),
                             format!(
-                                "bookmark name '{}' violates Word 40-char identifier rules",
+                                "bookmark name '{}' violates ECMA-376 40-char identifier rules",
                                 nm
                             ),
                         );

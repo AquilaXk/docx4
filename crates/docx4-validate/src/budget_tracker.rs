@@ -464,7 +464,7 @@ pub fn audit_package_candidate_budgets(
                             WordConformanceTier::EditRefusedCorrupt,
                             Some(part_name.clone()),
                             format!(
-                                "styles part defines {} styles exceeding Word 4095 ceiling",
+                                "styles part defines {} styles exceeding ECMA-376 4095 ceiling",
                                 count
                             ),
                         );
@@ -534,7 +534,7 @@ fn check_part_nesting_depths(
             WordConformanceTier::EditRefusedCorrupt,
             Some(sample.part_name.clone()),
             format!(
-                "nested table depth {} exceeds Word table depth ceiling {}",
+                "nested table depth {} exceeds ECMA-376 table depth ceiling {}",
                 sample.max_table_depth, limits.max_table_nesting_depth
             ),
         );
@@ -546,7 +546,7 @@ fn check_part_nesting_depths(
             WordConformanceTier::EditRefusedCorrupt,
             Some(sample.part_name.clone()),
             format!(
-                "nested textbox depth {} exceeds Word textbox depth ceiling {}",
+                "nested textbox depth {} exceeds ECMA-376 textbox depth ceiling {}",
                 sample.max_textbox_depth, limits.max_textbox_nesting_depth
             ),
         );
@@ -570,7 +570,7 @@ fn check_part_nesting_depths(
             WordConformanceTier::EditRefusedCorrupt,
             Some(sample.part_name.clone()),
             format!(
-                "nested field depth {} exceeds Word 20-level field ceiling {}",
+                "nested field depth {} exceeds ECMA-376 20-level field ceiling {}",
                 sample.max_field_depth, limits.max_field_nesting_depth
             ),
         );

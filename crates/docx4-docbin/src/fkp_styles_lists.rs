@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! `[MS-DOC]` `ChpxFkp` & `PapxFkp` 512-byte Formatted Disk Page decoders (Word 97-2003 & Word 6/95),
+//! `[MS-DOC]` `ChpxFkp` & `PapxFkp` 512-byte Formatted Disk Page decoders ([MS-DOC] 97-2003 & [MS-DOC] legacy 6/95),
 //! `SttbfFfn` font table, `Stsh` stylesheet inheritance resolver, and `PlcfLst`/`PlfLfo`/`LfoLvl` list tables.
 
 use crate::fib::WordFib;
@@ -262,7 +262,7 @@ fn decode_papx_fkp_page(fkp: &[u8], bx_size: usize, is_w95: bool, out: &mut Vec<
     }
 }
 
-/// Parses `SttbfFfn` font table supporting both Word 97-2003 (UTF-16LE `FFN`) and Word 6/95 (ANSI `FFN`).
+/// Parses `SttbfFfn` font table supporting both [MS-DOC] 97-2003 (UTF-16LE `FFN`) and [MS-DOC] legacy 6/95 (ANSI `FFN`).
 pub fn parse_sttbf_ffn(table_stream: &[u8], fib: &WordFib) -> Vec<String> {
     let mut fonts = Vec::new();
     let s = match fib.fc_lcb.sttbf_ffn.slice(table_stream) {

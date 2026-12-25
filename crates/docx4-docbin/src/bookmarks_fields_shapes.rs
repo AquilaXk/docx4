@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! `[MS-DOC]` bookmarks (`SttbfBkmk`/`PlcfBkf`/`PlcfBkl`), comment owners & anchors (`PlcfAndRef`/`GrpXstAtnOwners`),
-//! structured Word field AST parser (safe `HYPERLINK`/`PAGEREF`/`REF`/`TOC`/`MERGEFIELD`), multi-section `PlcfSed`,
+//! structured [MS-DOC] field AST parser (safe `HYPERLINK`/`PAGEREF`/`REF`/`TOC`/`MERGEFIELD`), multi-section `PlcfSed`,
 //! 6-slot `PlcfHdd` headers/footers, Escher/OfficeArt shape geometry (`PlcSpaMom`/`OfficeArtFOPT`/`PICF`),
 //! and OLE `FILETIME` / `DocumentSummaryInformation` decoders.
 
@@ -37,7 +37,7 @@ pub struct DocCommentMeta {
     pub initials: String,
 }
 
-/// High-level Word field instruction family.
+/// High-level [MS-DOC] field instruction family.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DocFieldKind {
     Hyperlink,
@@ -60,7 +60,7 @@ pub enum DocFieldKind {
     Other,
 }
 
-/// Structured Word field parsed from field instruction code and switches.
+/// Structured [MS-DOC] field parsed from field instruction code and switches.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParsedWordField {
     pub kind: DocFieldKind,
@@ -369,7 +369,7 @@ fn parse_atn_bookmark_ends(table_stream: &[u8], fib: &WordFib) -> Vec<u32> {
     (0..n).filter_map(|i| r_u32(s, i * 4)).collect()
 }
 
-/// Tokenizes a Word field instruction string into quoted/unquoted tokens.
+/// Tokenizes a [MS-DOC] field instruction string into quoted/unquoted tokens.
 pub fn tokenize_field_instruction(instr: &str) -> Vec<String> {
     let mut tokens = Vec::new();
     let mut cur = String::new();
@@ -424,7 +424,7 @@ pub fn is_safe_external_hyperlink_url(url: &str) -> bool {
         || lower.starts_with("ftp://")
 }
 
-/// Parses a raw Word field instruction string into a structured `ParsedWordField`.
+/// Parses a raw [MS-DOC] field instruction string into a structured `ParsedWordField`.
 pub fn parse_word_field_instruction(instr: &str) -> ParsedWordField {
     let tokens = tokenize_field_instruction(instr);
     let keyword = tokens

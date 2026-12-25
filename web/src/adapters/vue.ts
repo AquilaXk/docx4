@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 /**
- * Vue 3 `defineComponent`-compatible adapter for `@consorsoffice/docx4-wasm`.
+ * Vue 3 `defineComponent`-compatible adapter for `@aquilaxk/docx4-wasm`.
  */
 
 import { Docx4Session, Docx4WasmBridge } from "../bridge";

@@ -38,7 +38,7 @@ test("npm pack --dry-run includes all required publish artifacts and zero stray 
   const parsed = JSON.parse(stdout);
   assert.ok(Array.isArray(parsed) && parsed.length === 1);
   const manifest = parsed[0];
-  assert.equal(manifest.name, "@consorsoffice/docx4-wasm");
+  assert.equal(manifest.name, "@aquilaxk/docx4-wasm");
   const filePaths = new Set(manifest.files.map((f) => f.path));
 
   const requiredFiles = [

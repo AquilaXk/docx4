@@ -467,7 +467,7 @@ fn emit_callout_frame_and_lines(
     font_hps: HalfPt,
     prims: &mut Vec<ChartPrimitive>,
 ) {
-    // Word and LibreOffice render default trendline equation labels borderless with
+    // ECMA-376 and the headless reference renderer render default trendline equation labels borderless with
     // transparent background directly over the plot area unless an explicit frame is set.
     for (idx, line) in lines.iter().enumerate() {
         prims.push(ChartPrimitive::Text {

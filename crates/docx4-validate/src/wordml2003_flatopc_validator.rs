@@ -232,7 +232,7 @@ fn validate_wordml2003_tree(
                         "WORDML2003_DUPLICATE_STYLE_ID",
                         WordConformanceTier::Warning,
                         None,
-                        format!("duplicate Word 2003 XML styleId '{}'", sid),
+                        format!("duplicate WordprocessingML 2003 XML styleId '{}'", sid),
                     );
                 }
             }
@@ -283,7 +283,7 @@ fn validate_wordml2003_tree(
                         "WORDML2003_TC_NO_PARAGRAPH",
                         WordConformanceTier::Warning,
                         None,
-                        "Word 2003 XML <w:tc> contains no <w:p>",
+                        "WordprocessingML 2003 XML <w:tc> contains no <w:p>",
                     );
                 }
             }

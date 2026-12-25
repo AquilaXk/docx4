@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "MS Word 1:1 fixed-point multi-story, multi-column, DrawingML/SmartArt, ChartML, Office Math (m:oMath), page-checkpointed sub-ms incremental relayout, and 64-band 2D hit-testing layout engine"
+description = "ECMA-376 fixed-point multi-story, multi-column, DrawingML/SmartArt, ChartML, Office Math (m:oMath), page-checkpointed sub-ms incremental relayout, and 64-band 2D hit-testing layout engine"
 
 [lints]
 workspace = true

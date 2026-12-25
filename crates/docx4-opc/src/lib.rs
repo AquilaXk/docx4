@@ -62,7 +62,7 @@ impl Default for PackageLimits {
 }
 
 impl PackageLimits {
-    /// Word-compatible reader profile: keeps zip-bomb, DTD, macro, and active-beacon protections ON
+    /// Lenient ECMA-376 reader profile: keeps zip-bomb, DTD, macro, and active-beacon protections ON
     /// while deferring XML parsing of unreferenced parts (`09-xml-malformed-unused`) and tolerating
     /// missing optional media targets (`12-rel-dangling`, `26-media-magic`) during read-only inspection.
     pub fn word_reader_compatible() -> Self {
@@ -615,7 +615,7 @@ impl OpcPackage {
     }
 
     /// Resolves the main document part path dynamically via `_rels/.rels` (`officeDocument`),
-    /// handling Office Online / Google Docs `word/document2.xml` packages cleanly.
+    /// handling alternative `word/document2.xml` producer packages cleanly.
     pub fn main_document_part_name(&self) -> String {
         if let Some(root_rels) = self.rels.get("_rels/.rels") {
             for rel in root_rels.by_id.values() {

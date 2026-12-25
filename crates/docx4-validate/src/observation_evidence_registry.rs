@@ -24,7 +24,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         subsystem: "zip",
         default_tier: WordConformanceTier::OpenRefusedFatal,
         standard_clause: "ISO/IEC 29500-2 §8.1 / PKWARE APPNOTE 6.3.3",
-        word_desktop_symptom: "Word refuses open immediately with file format invalid dialog",
+        word_desktop_symptom: "Strict processor refuses open immediately with file format invalid dialog",
         repair_capability: RepairCapability::UnrecoverableContainerFatal,
     },
     ObservationContractSpec {
@@ -32,7 +32,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         subsystem: "zip",
         default_tier: WordConformanceTier::OpenRefusedFatal,
         standard_clause: "ISO/IEC 29500-2 §9.1.1.4",
-        word_desktop_symptom: "Word refuses open due to duplicate central-directory entry name",
+        word_desktop_symptom: "Strict processor refuses open due to duplicate central-directory entry name",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -40,7 +40,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         subsystem: "zip",
         default_tier: WordConformanceTier::OpenRefusedFatal,
         standard_clause: "ISO/IEC 29500-2 §9.1.1.4 (ASCII case equivalence)",
-        word_desktop_symptom: "Word refuses open on ASCII case-colliding OPC part names",
+        word_desktop_symptom: "Strict processor refuses open on ASCII case-colliding OPC part names",
         repair_capability: RepairCapability::ManualInterventionRequired,
     },
     ObservationContractSpec {
@@ -48,7 +48,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         subsystem: "opc",
         default_tier: WordConformanceTier::OpenRefusedFatal,
         standard_clause: "ISO/IEC 29500-2 §10.1.2.1",
-        word_desktop_symptom: "Word refuses open when [Content_Types].xml is absent",
+        word_desktop_symptom: "Strict processor refuses open when [Content_Types].xml is absent",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -57,7 +57,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         default_tier: WordConformanceTier::OpenRefusedFatal,
         standard_clause: "ISO/IEC 29500-1 §11.3.10",
         word_desktop_symptom:
-            "Word refuses open when main document ContentType is not wordprocessingml.main",
+            "Strict processor refuses open when main document ContentType is not wordprocessingml.main",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -66,7 +66,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         default_tier: WordConformanceTier::EditRefusedCorrupt,
         standard_clause: "ISO/IEC 29500-2 §10.1.2.2",
         word_desktop_symptom:
-            "Word displays unreadable content recovery prompt for unmapped part MIME",
+            "Strict processor displays unreadable content recovery prompt for unmapped part MIME",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -74,7 +74,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         subsystem: "opc",
         default_tier: WordConformanceTier::OpenRefusedFatal,
         standard_clause: "ISO/IEC 29500-1 §11.3.10",
-        word_desktop_symptom: "Word refuses open when _rels/.rels has no officeDocument target",
+        word_desktop_symptom: "Strict processor refuses open when _rels/.rels has no officeDocument target",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -82,7 +82,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         subsystem: "opc",
         default_tier: WordConformanceTier::EditRefusedCorrupt,
         standard_clause: "ISO/IEC 29500-2 §9.3.2.2 (xsd:ID uniqueness)",
-        word_desktop_symptom: "Word triggers repair banner on duplicate Relationship Id in .rels",
+        word_desktop_symptom: "Strict processor triggers repair banner on duplicate Relationship Id in .rels",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -91,7 +91,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         default_tier: WordConformanceTier::ContentLoss,
         standard_clause: "ISO/IEC 29500-2 §9.3.2",
         word_desktop_symptom:
-            "Word opens document while dropping missing media or sub-part content",
+            "Strict processor opens document while dropping missing media or sub-part content",
         repair_capability: RepairCapability::StructuralPruneWithLoss,
     },
     ObservationContractSpec {
@@ -99,7 +99,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         subsystem: "xml",
         default_tier: WordConformanceTier::OpenRefusedFatal,
         standard_clause: "ISO/IEC 29500-1 §15.2 / OPC DTD prohibition",
-        word_desktop_symptom: "Word aborts XML parse immediately on DOCTYPE or ENTITY declaration",
+        word_desktop_symptom: "Strict processor aborts XML parse immediately on DOCTYPE or ENTITY declaration",
         repair_capability: RepairCapability::UnrecoverableContainerFatal,
     },
     ObservationContractSpec {
@@ -108,7 +108,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         default_tier: WordConformanceTier::OpenRefusedFatal,
         standard_clause: "W3C XML 1.0 (Fifth Edition) §2.1",
         word_desktop_symptom:
-            "Word refuses open with line/column XML syntax error on reachable story",
+            "Strict processor refuses open with line/column XML syntax error on reachable story",
         repair_capability: RepairCapability::ManualInterventionRequired,
     },
     ObservationContractSpec {
@@ -116,7 +116,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         subsystem: "xml",
         default_tier: WordConformanceTier::Warning,
         standard_clause: "ISO/IEC 29500-2 §9.1 (lazy part loading)",
-        word_desktop_symptom: "Word opens cleanly because unreferenced archive XML is never parsed",
+        word_desktop_symptom: "Strict processor opens cleanly because unreferenced archive XML is never parsed",
         repair_capability: RepairCapability::StructuralPruneWithLoss,
     },
     ObservationContractSpec {
@@ -125,7 +125,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         default_tier: WordConformanceTier::OpenRefusedFatal,
         standard_clause: "ISO/IEC 29500-1 §17.10.2 / §17.10.5",
         word_desktop_symptom:
-            "Word refuses open when sectPr headerReference/footerReference part is missing",
+            "Strict processor refuses open when sectPr headerReference/footerReference part is missing",
         repair_capability: RepairCapability::StructuralPruneWithLoss,
     },
     ObservationContractSpec {
@@ -134,7 +134,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         default_tier: WordConformanceTier::EditRefusedCorrupt,
         standard_clause: "ISO/IEC 29500-1 §17.16.18",
         word_desktop_symptom:
-            "Word reports corrupt field markers when w:fldChar begin lacks matching end",
+            "Strict processor reports corrupt field markers when w:fldChar begin lacks matching end",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -142,7 +142,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         subsystem: "wml_fields",
         default_tier: WordConformanceTier::EditRefusedCorrupt,
         standard_clause: "ISO/IEC 29500-1 §17.16.18",
-        word_desktop_symptom: "Word triggers unreadable content repair on orphan w:fldChar end",
+        word_desktop_symptom: "Strict processor triggers unreadable content repair on orphan w:fldChar end",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -151,7 +151,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         default_tier: WordConformanceTier::Warning,
         standard_clause: "ISO/IEC 29500-1 §17.4.66",
         word_desktop_symptom:
-            "Word silently synthesizes empty paragraph on load; strict schema rejects",
+            "Strict processor silently synthesizes empty paragraph on load; strict schema rejects",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -160,7 +160,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         default_tier: WordConformanceTier::Warning,
         standard_clause: "ISO/IEC 29500-1 §17.3.3.7",
         word_desktop_symptom:
-            "Word tolerates misplaced delText with minor revision display anomaly",
+            "Strict processor tolerates misplaced delText with minor revision display anomaly",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -168,7 +168,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         subsystem: "wml_revisions",
         default_tier: WordConformanceTier::Warning,
         standard_clause: "ISO/IEC 29500-1 §17.13.5.14",
-        word_desktop_symptom: "Word renders w:t inside w:del inconsistently across markup views",
+        word_desktop_symptom: "Strict processor renders w:t inside w:del inconsistently across markup views",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -177,7 +177,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         default_tier: WordConformanceTier::ContentLoss,
         standard_clause: "ISO/IEC 29500-1 §17.13.5.22",
         word_desktop_symptom:
-            "Word downgrades unpaired move containers losing move-tracking linkage",
+            "Strict processor downgrades unpaired move containers losing move-tracking linkage",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -186,7 +186,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         default_tier: WordConformanceTier::EditRefusedCorrupt,
         standard_clause: "ISO/IEC 29500-1 §20.1.10.16 (ST_Coordinate integer EMU)",
         word_desktop_symptom:
-            "Word refuses normal open on fractional EMU in active Choice; ignores in Fallback",
+            "Strict processor refuses normal open on fractional EMU in active Choice; ignores in Fallback",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -194,7 +194,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         subsystem: "dml",
         default_tier: WordConformanceTier::EditRefusedCorrupt,
         standard_clause: "ISO/IEC 29500-1 §20.4.2.7 (ST_PositiveCoordinate)",
-        word_desktop_symptom: "Word shows unreadable content banner on negative wp:extent cx/cy",
+        word_desktop_symptom: "Strict processor shows unreadable content banner on negative wp:extent cx/cy",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -203,7 +203,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         default_tier: WordConformanceTier::EditRefusedCorrupt,
         standard_clause: "ISO/IEC 29500-1 §17.7.4.3",
         word_desktop_symptom:
-            "Word rejects cyclic w:basedOn inheritance graphs during style resolution",
+            "Strict processor rejects cyclic w:basedOn inheritance graphs during style resolution",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -211,7 +211,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         subsystem: "wml_comments",
         default_tier: WordConformanceTier::EditRefusedCorrupt,
         standard_clause: "ISO/IEC 29500-1 §17.13.4.2",
-        word_desktop_symptom: "Word flags corrupt comments.xml when two w:comment nodes share w:id",
+        word_desktop_symptom: "Strict processor flags corrupt comments.xml when two w:comment nodes share w:id",
         repair_capability: RepairCapability::AutoSurgicalDeterministic,
     },
     ObservationContractSpec {
@@ -236,7 +236,7 @@ const OBSERVATION_CATALOG: &[ObservationContractSpec] = &[
         subsystem: "vba",
         default_tier: WordConformanceTier::OpenRefusedFatal,
         standard_clause: "[MS-DOCX] §2.1 Content Type macro gating",
-        word_desktop_symptom: "Word blocks opening .docx package containing vbaProject.bin",
+        word_desktop_symptom: "Strict processor blocks opening .docx package containing vbaProject.bin",
         repair_capability: RepairCapability::StructuralPruneWithLoss,
     },
 ];
@@ -370,7 +370,7 @@ pub fn annotate_report_with_evidence(rep: &ValidationReport) -> Vec<AnnotatedFin
                 subsystem: sub,
                 observed_tier: f.tier,
                 standard_clause: clause,
-                word_desktop_symptom: "Empirical Word Desktop diagnostic check triggered",
+                word_desktop_symptom: "Empirical ECMA-376 conformance diagnostic check triggered",
                 repair_capability: cap,
                 part: f.part.clone(),
                 detail: f.detail.clone(),

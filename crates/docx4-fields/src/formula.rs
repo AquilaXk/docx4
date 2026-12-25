@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Recursive-descent Word `=` formula expression parser and evaluator with table A1 & directional ranges.
+//! Recursive-descent ECMA-376 `=` formula expression parser and evaluator with table A1 & directional ranges.
 
 use std::collections::BTreeMap;
 
 /// Maximum recursion depth for formula expression evaluation (Fail-Closed stack guard).
 pub const MAX_FORMULA_DEPTH: usize = 64;
 
-/// Typed formula evaluation errors rendered as standard Word field diagnostics.
+/// Typed formula evaluation errors rendered as standard ECMA-376 field diagnostics.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum FormulaError {
@@ -30,7 +30,7 @@ impl std::fmt::Display for FormulaError {
 impl std::error::Error for FormulaError {}
 
 impl FormulaError {
-    /// Formats the error as a Microsoft Word compatible field error banner.
+    /// Formats the error as an ECMA-376 compatible field error banner.
     pub fn to_word_error_text(&self) -> String {
         match self {
             Self::SyntaxError(_) => "!Syntax Error".to_string(),
@@ -143,7 +143,7 @@ impl TableFormulaGrid {
     }
 }
 
-/// Word table directional range specifiers.
+/// ECMA-376 table directional range specifiers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DirectionalRange {
     Above,
@@ -214,7 +214,7 @@ enum BinOp {
     Ge,
 }
 
-/// Parses and evaluates a Word `=` formula expression (with or without a leading `=`).
+/// Parses and evaluates an ECMA-376 `=` formula expression (with or without a leading `=`).
 pub fn evaluate_formula(expr_str: &str, env: &FormulaEnv<'_>) -> Result<f64, FormulaError> {
     let trimmed = expr_str.trim();
     let body = trimmed.strip_prefix('=').unwrap_or(trimmed).trim();

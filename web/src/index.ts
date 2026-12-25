@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 /**
- * Public entrypoint for `@consorsoffice/docx4-wasm`.
+ * Public entrypoint for `@aquilaxk/docx4-wasm`.
  */
 
 export * from "./bridge";

@@ -199,7 +199,8 @@ fn corpus_hyperlink_internal_anchor_and_pictures_and_tables() {
 
 #[test]
 fn corpus_word95_word2_non_word_and_clusterfuzz_fail_closed() {
-    let w95 = open_doc_bytes(&read_fixture("Bug51944.doc")).expect("Word 6/95 0xA699 should parse");
+    let w95 = open_doc_bytes(&read_fixture("Bug51944.doc"))
+        .expect("[MS-DOC] legacy 6/95 0xA699 should parse");
     assert!(w95.fib.is_word6_or_95());
     assert!(w95.to_word_document().is_ok());
 

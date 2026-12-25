@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! `[MS-DOC]` File Information Block (`FibBase`, `FibRgW97`, `FibRgLw97`, `FibRgFcLcb97`, and Word 6.0/95 FIB).
+//! `[MS-DOC]` File Information Block (`FibBase`, `FibRgW97`, `FibRgLw97`, `FibRgFcLcb97`, and [MS-DOC] legacy 6.0/95 FIB).
 
-/// Offset and byte length pair pointing into the Word table stream (or `WordDocument` in Word 6/95).
+/// Offset and byte length pair pointing into the CFBF table stream (or `WordDocument` in [MS-DOC] legacy 6/95).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct FcLcb {
     pub fc: u32,
@@ -193,7 +193,7 @@ pub struct WordFib {
     pub n_fib_new: u16,
 }
 
-/// Error returned when parsing a Word File Information Block fails.
+/// Error returned when parsing a [MS-DOC] File Information Block fails.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum FibError {
@@ -204,8 +204,10 @@ pub enum FibError {
 impl std::fmt::Display for FibError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::TruncatedFib => write!(f, "truncated Word File Information Block (FIB)"),
-            Self::UnsupportedIdent(id) => write!(f, "unsupported Word FIB identifier 0x{:04X}", id),
+            Self::TruncatedFib => write!(f, "truncated [MS-DOC] File Information Block (FIB)"),
+            Self::UnsupportedIdent(id) => {
+                write!(f, "unsupported [MS-DOC] FIB identifier 0x{:04X}", id)
+            }
         }
     }
 }
@@ -476,7 +478,7 @@ fn parse_rg_fc_lcb_97(word_doc: &[u8], fclcb_off: usize, cb_rg_fc_lcb: usize) ->
 }
 
 impl WordFib {
-    /// Returns true if the FIB identifies a Word 6.0 or Word 95 legacy document.
+    /// Returns true if the FIB identifies a [MS-DOC] legacy 6.0 or 95 legacy document.
     pub fn is_word6_or_95(&self) -> bool {
         matches!(self.base.w_ident, 0xA5DC | 0xA697 | 0xA699) || self.base.n_fib < 0x00C1
     }
@@ -490,7 +492,7 @@ impl WordFib {
         }
     }
 
-    /// Returns the effective Word version tag (`nFibNew` if present, otherwise `nFib`).
+    /// Returns the effective [MS-DOC] version tag (`nFibNew` if present, otherwise `nFib`).
     pub fn effective_version(&self) -> u16 {
         if self.n_fib_new >= 0x00C1 {
             self.n_fib_new
@@ -499,7 +501,7 @@ impl WordFib {
         }
     }
 
-    /// Parses a Word 6.0/95 or Word 97-2003 File Information Block from the `WordDocument` stream.
+    /// Parses a [MS-DOC] legacy 6.0/95 or [MS-DOC] 97-2003 File Information Block from the `WordDocument` stream.
     pub fn parse(word_doc_stream: &[u8]) -> Result<Self, FibError> {
         let base = parse_fib_base(word_doc_stream)?;
         if matches!(base.w_ident, 0xA5DC | 0xA697 | 0xA699) || base.n_fib < 0x00C1 {

@@ -38,7 +38,7 @@ impl Docx {
                     code: "E_DOCBIN_CONVERT",
                     part: Some("WordDocument".to_string()),
                     message: format!("{:?}", e),
-                    hint: "Verify legacy Word 97-2003/95 binary stream integrity or password.",
+                    hint: "Verify legacy [MS-DOC] CFBF binary stream integrity or password.",
                 })?;
             return Self::open_reader_lenient(&converted);
         }
@@ -153,7 +153,7 @@ impl Docx {
             code: "E_WORDML_2003_OPEN",
             part: None,
             message: m.to_string(),
-            hint: "Ensure root element is <w:wordDocument> in Word 2003 WordML namespace.",
+            hint: "Ensure root element is <w:wordDocument> in WordprocessingML 2003 XML namespace.",
         })?;
         Self::open_reader_lenient(&zip)
     }

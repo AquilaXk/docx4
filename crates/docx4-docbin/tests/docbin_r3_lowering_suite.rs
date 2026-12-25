@@ -33,7 +33,7 @@ fn doc_47304_decodes_cp1252_curly_quotes_not_macroman() {
     );
     assert!(
         !text.contains('ì') && !text.contains('î'),
-        "MacRoman mojibake must not appear in Word 97 compressed piece text: {:?}",
+        "MacRoman mojibake must not appear in [MS-DOC] 97 compressed piece text: {:?}",
         text
     );
 }

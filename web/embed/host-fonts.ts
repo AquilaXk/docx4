@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 /**
- * ConsorsOffice `host-fonts-v1` bridge (shell_fonts list & read over MessagePort).
+ * Host office shell `host-fonts-v1` bridge (shell_fonts list & read over MessagePort).
  *
  * Sandboxed opaque-origin iframes cannot touch the local filesystem. This bridge asks
  * the host shell for a font catalog (`op: "list"`) and lazily reads validated font bytes

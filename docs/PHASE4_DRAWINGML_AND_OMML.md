@@ -36,4 +36,4 @@ Measured natively on Apple M4 Pro (12 cores, macOS `arm64`) with `cargo run --re
 | 40,000 2D `m:oMath` sub-atom hit-tests (40 nested atoms) | 1,598 us (1,590..1,637 us) | 1,104 us (1,099..1,169 us) | 1.45x (27.6 ns/query) | 40,000/40,000 exact `(atom_id, role, utf8)` match (`0x51e102a`) |
 | 8,000-block multi-modal `m:oMath` + token query | 27 us (26..33 us) full scan | 6 us (6..7 us) `BitChunk64` join | 4.50x (ZoneMap+Bloom 21 us) | 4/8,000 candidates checked, 4/4 exact hits |
 | 20,000 unified page 2D hit-tests (Body + Textbox + Table + oMath) | 1,004 us (1,001..1,007 us) | 617 us (538..716 us) | 1.63x (30.9 ns/query) | 20,000/20,000 exact 4-domain `HitContainerTag` match |
-| End-to-end showcase layout + 150-DPI 4x AA render (`1240 x 1754`) | 6.28 ms cold render (6.23..6.89 ms) | 0.87 ms layout + 2.90 ms warm render | 3.77 ms warm frame | 5-tier Word conformance clean (`0` findings) |
+| End-to-end showcase layout + 150-DPI 4x AA render (`1240 x 1754`) | 6.28 ms cold render (6.23..6.89 ms) | 0.87 ms layout + 2.90 ms warm render | 3.77 ms warm frame | 5-tier ECMA-376 conformance clean (`0` findings) |

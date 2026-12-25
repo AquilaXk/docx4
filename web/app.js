@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 /**
  * CSP-safe browser studio controller for `docx4`.
- * Supports standalone interactive usage AND ConsorsOffice sandboxed iframe MessagePort embed.
+ * Supports standalone interactive usage AND host office shell sandboxed iframe MessagePort embed.
  */
 
 import {
@@ -297,7 +297,7 @@ function bindEmbedHandshake() {
         renderCurrentPage();
       },
     });
-    setStatus(`Connected to ConsorsOffice shell (${event.data.sessionId})`);
+    setStatus(`Connected to host office shell (${event.data.sessionId})`);
   });
 }
 

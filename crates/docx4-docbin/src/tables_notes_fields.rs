@@ -14,7 +14,7 @@ use crate::sprm_extended::{
     DocBorderBox, DocShading, DocTabStop, DocTableCellProps, DocTableRowProps,
 };
 
-/// Inline content element inside a reconstructed Word binary paragraph.
+/// Inline content element inside a reconstructed CFBF binary paragraph.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DocInline {
     Text {
@@ -71,13 +71,13 @@ pub struct DocTableRow {
     pub cells: Vec<DocTableCell>,
 }
 
-/// Reconstructed nested or top-level Word binary table.
+/// Reconstructed nested or top-level CFBF binary table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DocTable {
     pub rows: Vec<DocTableRow>,
 }
 
-/// Block-level element (paragraph or table) inside any Word binary story.
+/// Block-level element (paragraph or table) inside any CFBF binary story.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[allow(clippy::large_enum_variant)]
 pub enum DocBlock {

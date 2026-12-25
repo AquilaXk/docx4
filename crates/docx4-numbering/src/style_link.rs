@@ -37,7 +37,7 @@ impl std::fmt::Display for StyleLinkError {
 
 impl std::error::Error for StyleLinkError {}
 
-/// Binding between a Word numbering style (`w:style w:type="numbering"`) and its `numId`.
+/// Binding between an ECMA-376 numbering style (`w:style w:type="numbering"`) and its `numId`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NumberingStyleBinding {
     pub style_id: String,

@@ -47,7 +47,7 @@ impl ScalarDomain {
                             if (-31_680_000..=31_680_000).contains(&v) {
                                 Ok(())
                             } else {
-                                Err("twips out of Word 22000-inch range")
+                                Err("twips out of ECMA-376 22000-inch range")
                             }
                         })
                 }
@@ -87,7 +87,7 @@ impl ScalarDomain {
                     if (1..=3276).contains(&v) {
                         Ok(())
                     } else {
-                        Err("half-point size outside Word 0.5pt..1638pt range")
+                        Err("half-point size outside ECMA-376 0.5pt..1638pt range")
                     }
                 }),
             ScalarDomain::EighthPoints => s
@@ -97,7 +97,7 @@ impl ScalarDomain {
                     if v <= 768 {
                         Ok(())
                     } else {
-                        Err("border width exceeds Word 96pt limit")
+                        Err("border width exceeds ECMA-376 96pt limit")
                     }
                 }),
             ScalarDomain::SignedDxaOrPct => {

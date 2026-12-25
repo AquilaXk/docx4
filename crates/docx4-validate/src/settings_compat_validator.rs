@@ -498,7 +498,7 @@ fn inspect_zoom_element(zoom: &XmlElement, rep: &mut ValidationReport) {
                     "SETTINGS_ZOOM_OUT_OF_RANGE",
                     WordConformanceTier::Warning,
                     Some("word/settings.xml".to_string()),
-                    format!("w:zoom percent='{}' outside Word [10..500]% range", v),
+                    format!("w:zoom percent='{}' outside ECMA-376 [10..500]% range", v),
                 );
             }
             Err(_) => {

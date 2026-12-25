@@ -634,7 +634,7 @@ impl StyleSheet {
     }
 
     /// Resolves inherited table-level properties (`w:tblBorders`, `w:tblCellMar`, `w:tblInd`)
-    /// along the `w:basedOn` chain for `table_style_id`, applying Word's built-in `TableGrid`
+    /// along the `w:basedOn` chain for `table_style_id`, applying the ECMA-376 built-in `TableGrid`
     /// 0.5pt (`sz=4`, `#000000`) single borders whenever `TableGrid` is referenced or inherited.
     pub fn resolve_table_style_props(&self, table_style_id: Option<&str>) -> TableStyleProps {
         let mut out = TableStyleProps::default();

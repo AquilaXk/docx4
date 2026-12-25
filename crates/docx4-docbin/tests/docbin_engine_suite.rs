@@ -100,7 +100,7 @@ fn crypto_md5_sha1_and_xor_obfuscation_roundtrip() {
 
     let (xor_key, verifier) = derive_word_xor_obfuscation_array("secret123");
     assert_ne!(verifier, 0);
-    let mut payload = b"Legacy Word XOR payload!".to_vec();
+    let mut payload = b"Legacy CFBF XOR payload!".to_vec();
     let orig = payload.clone();
     apply_word_xor_stream(&mut payload, 68, &xor_key);
     assert_ne!(payload, orig);

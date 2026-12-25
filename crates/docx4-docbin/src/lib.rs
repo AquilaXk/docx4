@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Clean-room `#![forbid(unsafe_code)]` `[MS-CFB]` Compound File Binary (OLE2) and `[MS-DOC]`
-//! Legacy Word 6.0/95 & Word 97-2003 (`.doc` / `.dot`) binary reader, decryptor, and `.docx` converter.
+//! Legacy [MS-DOC] legacy 6.0/95 & [MS-DOC] 97-2003 (`.doc` / `.dot`) binary reader, decryptor, and `.docx` converter.
 
 #![forbid(unsafe_code)]
 
@@ -74,9 +74,9 @@ impl std::fmt::Display for DocBinError {
             Self::Cfb(e) => write!(f, "CFB error: {}", e),
             Self::Fib(e) => write!(f, "FIB error: {}", e),
             Self::EncryptedPasswordRequired => {
-                write!(f, "encrypted Word binary document requires password")
+                write!(f, "encrypted CFBF binary document requires password")
             }
-            Self::InvalidPasswordVerifier => write!(f, "invalid Word binary password verifier"),
+            Self::InvalidPasswordVerifier => write!(f, "invalid CFBF binary password verifier"),
             Self::PieceTable(msg) => write!(f, "piece table error: {}", msg),
             Self::Bridge(msg) => write!(f, "docbin bridge error: {}", msg),
         }
@@ -423,7 +423,7 @@ pub fn open_doc_bytes_with_password(
     })
 }
 
-/// Parses a legacy DOP payload and transcodes Word 6/95 8-bit `grpprl` into Word 97 16-bit SPRMs.
+/// Parses a legacy DOP payload and transcodes [MS-DOC] legacy 6/95 8-bit `grpprl` into [MS-DOC] 97 16-bit SPRMs.
 pub fn inspect_legacy_dop_and_transcode_w95(
     dop_bytes: &[u8],
     w95_grpprl: &[u8],

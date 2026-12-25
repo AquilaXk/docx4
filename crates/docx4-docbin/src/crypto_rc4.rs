@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Pure-Rust `[MS-DOC]` / `[MS-OFFCRYPTO]` legacy Word XOR obfuscation, Office 97-2003 40-bit MD5-RC4,
-//! and Word 2002-2003 RC4 CryptoAPI (SHA-1) encryption header parser, verifier, and stream decryptor.
+//! Pure-Rust `[MS-DOC]` / `[MS-OFFCRYPTO]` legacy [MS-DOC] XOR obfuscation, [MS-DOC] 97-2003 40-bit MD5-RC4,
+//! and [MS-DOC] 2002-2003 RC4 CryptoAPI (SHA-1) encryption header parser, verifier, and stream decryptor.
 
 use crate::fib::WordFib;
 
-/// Detected Word binary encryption scheme from FIB flags and table stream header.
+/// Detected CFBF binary encryption scheme from FIB flags and table stream header.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DocEncryptionScheme {
     None,
@@ -318,7 +318,7 @@ fn parse_cryptoapi_rc4_header(
     }
 }
 
-/// Derives the 16-byte XOR obfuscation key array and 16-bit password verifier for Word XOR encryption.
+/// Derives the 16-byte XOR obfuscation key array and 16-bit password verifier for [MS-DOC] XOR encryption.
 pub fn derive_word_xor_obfuscation_array(password: &str) -> ([u8; 16], u16) {
     const PAD_ARRAY: [u8; 15] = [
         0xBB, 0xFF, 0xFF, 0xBA, 0xFF, 0xFF, 0xB9, 0x80, 0x00, 0xBE, 0x0F, 0x00, 0xBF, 0x0F, 0x00,
@@ -391,7 +391,7 @@ pub fn derive_word_xor_obfuscation_array(password: &str) -> ([u8; 16], u16) {
     (xor_arr, low_word)
 }
 
-/// Applies Word XOR obfuscation in place to `buf` starting at `stream_offset`.
+/// Applies [MS-DOC] XOR obfuscation in place to `buf` starting at `stream_offset`.
 pub fn apply_word_xor_stream(buf: &mut [u8], stream_offset: usize, xor_key: &[u8; 16]) {
     for (i, b) in buf.iter_mut().enumerate() {
         if *b != 0 {
@@ -403,7 +403,7 @@ pub fn apply_word_xor_stream(buf: &mut [u8], stream_offset: usize, xor_key: &[u8
     }
 }
 
-/// Derives the 40-bit MD5 base key for Office 97-2003 Binary RC4 encryption.
+/// Derives the 40-bit MD5 base key for [MS-DOC] 97-2003 Binary RC4 encryption.
 pub fn derive_office97_rc4_base_key(password: &str, doc_salt_16: &[u8; 16]) -> [u8; 5] {
     let mut pw_u16 = Vec::with_capacity(32);
     for ch in password.encode_utf16().take(16) {
@@ -439,7 +439,7 @@ pub fn verify_office97_rc4_password(
     expected == dec_hash
 }
 
-/// Generates encrypted verifier and verifier hash for Office 97-2003 Binary RC4 headers.
+/// Generates encrypted verifier and verifier hash for [MS-DOC] 97-2003 Binary RC4 headers.
 pub fn build_office97_rc4_verifier(
     base_key_5: &[u8; 5],
     plain_verifier: &[u8; 16],
@@ -455,7 +455,7 @@ pub fn build_office97_rc4_verifier(
     (enc_ver, enc_hash)
 }
 
-/// Encrypts or decrypts `buf` starting at `start_offset` with Office 97-2003 512-byte-block Binary RC4.
+/// Encrypts or decrypts `buf` starting at `start_offset` with [MS-DOC] 97-2003 512-byte-block Binary RC4.
 pub fn apply_office97_rc4_stream(buf: &mut [u8], start_offset: usize, base_key_5: &[u8; 5]) {
     let mut pos = 0usize;
     while pos < buf.len() {

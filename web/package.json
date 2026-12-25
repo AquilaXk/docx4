@@ -1,8 +1,20 @@
 {
-  "name": "@consorsoffice/docx4-wasm",
+  "name": "@aquilaxk/docx4-wasm",
   "version": "0.7.0",
-  "description": "Clean-room Word (.docx / .doc) WebAssembly engine, zero-copy Canvas2D/WebGPU renderers, framework adapters, and ConsorsOffice embed protocol.",
+  "description": "Clean-room ECMA-376 WordprocessingML (.docx) and CFBF binary (.doc) WebAssembly engine, zero-copy Canvas2D/WebGPU renderers, framework adapters, and host office shell embed protocol.",
   "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AquilaXk/docx4.git",
+    "directory": "web"
+  },
+  "homepage": "https://github.com/AquilaXk/docx4#readme",
+  "bugs": {
+    "url": "https://github.com/AquilaXk/docx4/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -73,11 +85,11 @@
     "docx",
     "doc",
     "ooxml",
-    "word",
+    "wordprocessingml",
     "wasm",
     "webassembly",
     "canvas2d",
     "webgpu",
-    "consorsoffice"
+    "docx4"
   ]
 }

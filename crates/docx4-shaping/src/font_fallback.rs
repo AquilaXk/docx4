@@ -41,7 +41,7 @@ impl Default for ScriptFallbackConfig {
     }
 }
 
-/// Resolved ordered font fallback chain for a given script and Word font slot.
+/// Resolved ordered font fallback chain for a given script and OOXML font slot.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResolvedFallbackChain {
     pub script: ScriptTag,

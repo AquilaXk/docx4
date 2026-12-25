@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT OR Apache-2.0
 /**
- * Fail-Closed Provenance generator (`--generate`) and verifier (default) for `@consorsoffice/docx4-wasm`.
+ * Fail-Closed Provenance generator (`--generate`) and verifier (default) for `@aquilaxk/docx4-wasm`.
  * Zero external dependencies; uses Node.js built-in crypto/fs/path/child_process.
  */
 

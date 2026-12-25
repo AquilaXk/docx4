@@ -277,7 +277,7 @@ fn to_roman(mut n: u32, upper: bool) -> String {
     s
 }
 
-/// Word `upperLetter`/`lowerLetter` repeats single letter (`A..Z`, `AA..ZZ`, `AAA...` per ECMA-376 §17.9.17).
+/// ECMA-376 `upperLetter`/`lowerLetter` repeats single letter (`A..Z`, `AA..ZZ`, `AAA...` per ECMA-376 §17.9.17).
 fn to_repeated_alpha(n: u32, upper: bool) -> String {
     if n == 0 {
         return "0".to_string();

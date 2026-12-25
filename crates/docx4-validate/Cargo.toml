@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Empirical Word conformance tier validator, XSD/enum domain audit, and surgical package repair"
+description = "Empirical ECMA-376 conformance tier validator, XSD/enum domain audit, and surgical package repair"
 
 [lints]
 workspace = true

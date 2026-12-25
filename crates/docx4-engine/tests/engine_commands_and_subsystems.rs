@@ -1029,7 +1029,7 @@ fn template_engine_style_sets_cover_page_and_building_blocks() {
 
     let spec = CoverPageSpec {
         title: "Architecture Spec".to_string(),
-        subtitle: "Clean-Room Word Engine".to_string(),
+        subtitle: "Clean-Room Document Engine".to_string(),
         author: "Docx4 Team".to_string(),
         date_label: "2026-12-25".to_string(),
         organization: "Core Lab".to_string(),

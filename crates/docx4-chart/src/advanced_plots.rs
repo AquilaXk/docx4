@@ -629,7 +629,7 @@ pub fn compile_box_whisker_chart(
 
 /// Compiles a hierarchical multi-ring ChartEx Sunburst chart (`cx:series layoutId="sunburst"`).
 /// Sibling groups at each level are sorted in descending total-value order clockwise from 12 o'clock
-/// to match OOXML / LibreOffice Sunburst layout semantics.
+/// to match OOXML / headless reference renderer Sunburst layout semantics.
 pub fn compile_sunburst_chart(
     model: &ChartSpaceModel,
     rect: PlotRect,

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MS Word font substitution engine (`METRIC_TWINS`), calibrated `Aptos`/`Calibri`/`Times` metric tables,
+//! ECMA-376 font substitution engine (`METRIC_TWINS`), calibrated `Aptos`/`Calibri`/`Times` metric tables,
 //! legacy Windows charset suffix stripping, `Symbol` & `Wingdings` PUA remapping, and bounded `FallbackListMemo`.
 
 use std::collections::{BTreeMap, VecDeque};

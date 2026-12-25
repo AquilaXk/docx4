@@ -214,7 +214,10 @@ fn inspect_alt_chunk_target(
                 "ALTCHUNK_UNSUPPORTED_CONTENT_TYPE",
                 WordConformanceTier::EditRefusedCorrupt,
                 Some(tp),
-                format!("altChunk ContentType '{}' is not admitted by Word", mime),
+                format!(
+                    "altChunk ContentType '{}' is not admitted by ECMA-376",
+                    mime
+                ),
             );
         }
     }

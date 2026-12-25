@@ -1,6 +1,6 @@
-# `@consorsoffice/docx4-wasm`
+# `@aquilaxk/docx4-wasm`
 
-Clean-room WebAssembly Word (`.docx` / `.doc`) engine package with zero runtime dependencies.
+Clean-room WebAssembly ECMA-376 WordprocessingML (`.docx`) & CFBF binary (`.doc`) engine package with zero runtime dependencies.
 
 ## Features
 
@@ -9,7 +9,7 @@ Clean-room WebAssembly Word (`.docx` / `.doc`) engine package with zero runtime 
   - `Canvas2dPageRenderer` (`HTMLCanvasElement` + `CanvasRenderingContext2D` zero-copy `ImageData` blit with DPR scaling and caret overlay).
   - `WebGpuPageRenderer` (`GPUDevice` + `GPUCanvasContext` + WGSL textured quad pipeline with automatic Canvas2D fallback).
 - **Framework Adapters**: React (`createDocx4ViewerComponent` / `Docx4ViewerController`), Vue 3 (`createDocx4VueComponent`), and Web Components (`Docx4ViewerElement` / `<docx4-viewer>`).
-- **ConsorsOffice Embed Contract (`./embed/protocol`, `./embed/host-fonts`)**: Sandboxed `iframe` + `MessagePort` RPC (`docx4-connect`, `ready`, transferable `loadFile` <= 64 MiB, `createBlankDocument`, `exportDocx`/`exportPdf`/`exportHtml`/`exportMarkdown`, `verifyBytes`, `getDocumentState`, `notifySaved`, `getPrintPages`, `chrome.set`, `automation.execute`, `setShellContext`, `setDragOver`, `getCaretRect`, `readParagraphRange`, `applyCopilotEdits`, `shell_shortcut`, `shell_command`, `document-change-events-v1`, and `host-fonts-v1`).
+- **Host Office Shell Embed Contract (`./embed/protocol`, `./embed/host-fonts`)**: Sandboxed `iframe` + `MessagePort` RPC (`docx4-connect`, `ready`, transferable `loadFile` <= 64 MiB, `createBlankDocument`, `exportDocx`/`exportPdf`/`exportHtml`/`exportMarkdown`, `verifyBytes`, `getDocumentState`, `notifySaved`, `getPrintPages`, `chrome.set`, `automation.execute`, `setShellContext`, `setDragOver`, `getCaretRect`, `readParagraphRange`, `applyCopilotEdits`, `shell_shortcut`, `shell_command`, `document-change-events-v1`, and `host-fonts-v1`).
 - **Fail-Closed Provenance (`PROVENANCE.json`)**: Verifies exact byte lengths and SHA-256 hashes of `docx4_wasm.wasm` and all compiled `dist/` artifacts.
 
 ## Commands

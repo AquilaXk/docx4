@@ -201,7 +201,7 @@ fn main() {
     );
 
     let mut showcase = Docx::builder()
-        .header("docx4 Clean-Room Rust Word Engine | Phase 1 Multi-Story & Pixel Parity")
+        .header("docx4 Clean-Room Rust Document Engine | Phase 1 Multi-Story & Pixel Parity")
         .footer("Page 1 | ECMA-376 A4 (11906 x 16838 Twips = 1240 x 1754 px @ 150 DPI)")
         .heading1("docx4 Phase 1 클린룸 워드 엔진 픽셀 렌더링 검증")
         .paragraph(

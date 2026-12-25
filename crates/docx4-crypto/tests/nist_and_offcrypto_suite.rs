@@ -56,7 +56,7 @@ fn nist_fips_197_aes_128_192_256_and_aes_gcm_known_answer_tests() {
     let gcm_key: [u8; 32] = k256.try_into().unwrap();
     let nonce = [0xA5u8; 12];
     let aad = b"docx4-authenticated-header";
-    let msg = b"Confidential Word OOXML Payload";
+    let msg = b"Confidential OOXML Payload";
     let (gcm_ct, tag) = aes_gcm_encrypt(&gcm_key, &nonce, aad, msg).unwrap();
     assert_eq!(
         aes_gcm_decrypt(&gcm_key, &nonce, aad, &gcm_ct, &tag).unwrap(),

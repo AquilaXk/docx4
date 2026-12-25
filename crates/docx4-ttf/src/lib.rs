@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Clean-room pure-Rust OpenType / TrueType (`sfnt`, `ttcf`, `glyf`, and `CFF `) binary font engine.
 //! Implements:
-//! - MS Word vertical metrics (`OS/2` `USE_TYPO_METRICS` vs `usWinAscent`/`usWinDescent`, `hhea`)
+//! - ECMA-376 vertical metrics (`OS/2` `USE_TYPO_METRICS` vs `usWinAscent`/`usWinDescent`, `hhea`)
 //! - Horizontal glyph advances (`hmtx`)
 //! - Unicode `cmap` Format 4 and Format 12 lookup
 //! - TrueType `loca` + `glyf` simple & composite quadratic Bezier decoder

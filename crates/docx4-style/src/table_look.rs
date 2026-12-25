@@ -18,7 +18,7 @@ impl TblLookMask {
     pub const NO_HBAND: u16 = 0x0200;
     pub const NO_VBAND: u16 = 0x0400;
 
-    /// Standard Word table default: first row enabled, horizontal banding enabled, vertical banding off.
+    /// Standard ECMA-376 table default: first row enabled, horizontal banding enabled, vertical banding off.
     pub const WORD_DEFAULT: Self = Self(Self::FIRST_ROW | Self::FIRST_COLUMN | Self::NO_VBAND);
 
     /// Creates a mask from raw 16-bit `w:tblLook` flags.
@@ -123,7 +123,7 @@ fn apply_xml_bool_flag(el: &XmlElement, prefixed: &str, local: &str, bits: u16, 
     }
 }
 
-/// Coordinates and banding dimensions of a single cell inside a Word table grid.
+/// Coordinates and banding dimensions of a single cell inside an ECMA-376 table grid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TableGridPosition {
     pub row: usize,

@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Word 6.0 / Word 95 (`nFib < 0x00C1`, `wIdent` `0xA5DC`/`0xA697`/`0xA699`) legacy decoder:
+//! [MS-DOC] legacy 6.0/95 (`nFib < 0x00C1`, `wIdent` `0xA5DC`/`0xA697`/`0xA699`) legacy decoder:
 //! full 8-bit SPRM catalog & operand length table, `BRC10` 2-byte border converter,
-//! `TDefTable10` cell descriptor parser, and Word 95 `DOP` / `SEPX` extractor.
+//! `TDefTable10` cell descriptor parser, and [MS-DOC] legacy 95 `DOP` / `SEPX` extractor.
 
 use crate::fib::WordFib;
 use crate::sprm_extended::{brc_type_to_wml, ico_color_hex, DocBorder, DocTableCellProps};
 
-/// Decoded Word 6.0 / Word 95 8-bit SPRM instruction.
+/// Decoded [MS-DOC] legacy 6.0/95 8-bit SPRM instruction.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Word95Sprm<'a> {
     pub opcode: u8,
     pub operand: &'a [u8],
 }
 
-/// Summary of Word 6.0 / Word 95 Document Properties (`DOP`, 84 bytes).
+/// Summary of [MS-DOC] legacy 6.0/95 Document Properties (`DOP`, 84 bytes).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Word95DopDetails {
     pub facing_pages: bool,
@@ -51,7 +51,7 @@ impl Default for Word95DopDetails {
     }
 }
 
-/// Diagnostic summary of a Word 6.0 / Word 95 document header and legacy structures.
+/// Diagnostic summary of a [MS-DOC] legacy 6.0/95 document header and legacy structures.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Word95Diagnostic {
     pub w_ident: u16,
@@ -64,7 +64,7 @@ pub struct Word95Diagnostic {
     pub dop: Word95DopDetails,
 }
 
-/// Fixed operand byte size (or `None` for variable-length) of a Word 6/95 8-bit SPRM opcode.
+/// Fixed operand byte size (or `None` for variable-length) of a [MS-DOC] legacy 6/95 8-bit SPRM opcode.
 pub fn word95_sprm_fixed_len(op8: u8) -> Option<usize> {
     match op8 {
         2 | 12 | 15 | 16 | 17 | 21 | 22 | 29 | 38 | 39 | 40 | 41 | 42 | 43 | 46 | 47 => Some(2),
@@ -93,7 +93,7 @@ pub fn word95_sprm_fixed_len(op8: u8) -> Option<usize> {
     }
 }
 
-/// Parses a Word 6.0 / Word 95 8-bit `grpprl` byte stream into typed `Word95Sprm` instructions.
+/// Parses a [MS-DOC] legacy 6.0/95 8-bit `grpprl` byte stream into typed `Word95Sprm` instructions.
 pub fn parse_word95_grpprl(grp95: &[u8]) -> Vec<Word95Sprm<'_>> {
     let mut out = Vec::new();
     let mut pos = 0usize;
@@ -131,7 +131,7 @@ pub fn parse_word95_grpprl(grp95: &[u8]) -> Vec<Word95Sprm<'_>> {
     out
 }
 
-/// Decodes a Word 6.0 / Word 95 2-byte `BRC10` border into a canonical `DocBorder`.
+/// Decodes a [MS-DOC] legacy 6.0/95 2-byte `BRC10` border into a canonical `DocBorder`.
 pub fn parse_brc10(buf: &[u8]) -> Option<DocBorder> {
     if buf.len() < 2 {
         return None;
@@ -173,7 +173,7 @@ pub fn parse_brc10(buf: &[u8]) -> Option<DocBorder> {
     })
 }
 
-/// Parses a Word 6.0 / Word 95 `sprmTDefTable10` (`op8 = 190`) operand with 10-byte `TC10` entries.
+/// Parses a [MS-DOC] legacy 6.0/95 `sprmTDefTable10` (`op8 = 190`) operand with 10-byte `TC10` entries.
 pub fn parse_tdef_table10_cells(op: &[u8]) -> Vec<DocTableCellProps> {
     if op.is_empty() {
         return Vec::new();
@@ -211,7 +211,7 @@ pub fn parse_tdef_table10_cells(op: &[u8]) -> Vec<DocTableCellProps> {
     cells
 }
 
-/// Parses an 84-byte Word 6.0 / Word 95 `DOP` record into `Word95DopDetails`.
+/// Parses an 84-byte [MS-DOC] legacy 6.0/95 `DOP` record into `Word95DopDetails`.
 pub fn parse_word95_dop_details(dop: &[u8]) -> Word95DopDetails {
     let mut out = Word95DopDetails::default();
     if dop.len() < 12 {
@@ -244,7 +244,7 @@ pub fn parse_word95_dop_details(dop: &[u8]) -> Word95DopDetails {
     out
 }
 
-/// Produces a diagnostic snapshot of a Word 6.0 / Word 95 FIB and its embedded `DOP`.
+/// Produces a diagnostic snapshot of a [MS-DOC] legacy 6.0/95 FIB and its embedded `DOP`.
 pub fn diagnose_word95_document(word_doc: &[u8], fib: &WordFib) -> Word95Diagnostic {
     let dop = fib
         .fc_lcb
@@ -264,7 +264,7 @@ pub fn diagnose_word95_document(word_doc: &[u8], fib: &WordFib) -> Word95Diagnos
     }
 }
 
-/// Maps a Word 6.0 / Word 95 `lid` + `is_mac` flag to a Windows/Mac codepage identifier.
+/// Maps a [MS-DOC] legacy 6.0/95 `lid` + `is_mac` flag to a Windows/Mac codepage identifier.
 pub fn resolve_word95_codepage(lid: u16, is_mac: bool, is_far_east: bool) -> u16 {
     if is_far_east {
         return match lid {

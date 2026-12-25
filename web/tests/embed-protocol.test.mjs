@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 /**
- * Full ConsorsOffice Embed Contract (`MessageChannel` / `MessagePort`) RPC end-to-end tests:
+ * Full Host Office Shell Embed Contract (`MessageChannel` / `MessagePort`) RPC end-to-end tests:
  *  - `docx4-connect` handshake & origin validation
  *  - `ready`, `loadFile` (transferable ArrayBuffer + >64 MiB Fail-Closed rejection)
  *  - `createBlankDocument`, `exportDocx/Pdf/Html/Markdown`, `verifyBytes`
@@ -39,7 +39,7 @@ const ROOT_DIR = path.resolve(WEB_DIR, "..");
 const WASM_PATH = path.join(WEB_DIR, "docx4_wasm.wasm");
 const FONTS_DIR = path.join(ROOT_DIR, "assets", "fonts");
 
-test("ConsorsOffice handshake guards and origin checks", () => {
+test("Host office shell handshake guards and origin checks", () => {
   const connect = Docx4EmbedClient.createConnectMessage("sess-001");
   assert.equal(connect.type, "docx4-connect");
   assert.equal(connect.version, EMBED_PROTOCOL_VERSION);
@@ -56,7 +56,7 @@ test("ConsorsOffice handshake guards and origin checks", () => {
   assert.equal(isUsableParentOrigin("javascript:alert(1)"), false);
 });
 
-test("ConsorsOffice MessagePort RPC end-to-end with host-fonts-v1 and 64 MiB Fail-Closed guard", async () => {
+test("Host office shell MessagePort RPC end-to-end with host-fonts-v1 and 64 MiB Fail-Closed guard", async () => {
   assert.equal(fs.existsSync(WASM_PATH), true, `Missing compiled WASM binary at ${WASM_PATH}`);
   const bridge = await Docx4WasmBridge.load(WASM_PATH);
   bridge.clearFonts();
@@ -171,7 +171,7 @@ test("ConsorsOffice MessagePort RPC end-to-end with host-fonts-v1 and 64 MiB Fai
 
     const execRes = await client.request("automation.execute", {
       op: "append_paragraph",
-      text: "Hello ConsorsOffice RPC",
+      text: "Hello Host Shell RPC",
     });
     assert.equal(execRes.state.dirty, true);
 
@@ -189,7 +189,7 @@ test("ConsorsOffice MessagePort RPC end-to-end with host-fonts-v1 and 64 MiB Fai
     assert.ok(Array.isArray(paraRes.paragraphs) && paraRes.paragraphs.length >= 1);
 
     const copilotRes = await client.request("applyCopilotEdits", {
-      edits: [{ index: 0, text: "Edited by ConsorsOffice Copilot" }],
+      edits: [{ index: 0, text: "Edited by Host Shell Copilot" }],
     });
     assert.equal(copilotRes.state.dirty, true);
 
@@ -203,9 +203,9 @@ test("ConsorsOffice MessagePort RPC end-to-end with host-fonts-v1 and 64 MiB Fai
     const expPdf = await client.request("exportPdf");
     assert.ok(expPdf.bytes instanceof ArrayBuffer && expPdf.bytes.byteLength > 200);
     const expHtml = await client.request("exportHtml");
-    assert.ok(typeof expHtml.html === "string" && expHtml.html.includes("Edited by ConsorsOffice Copilot"));
+    assert.ok(typeof expHtml.html === "string" && expHtml.html.includes("Edited by Host Shell Copilot"));
     const expMd = await client.request("exportMarkdown");
-    assert.ok(typeof expMd.markdown === "string" && expMd.markdown.includes("Edited by ConsorsOffice Copilot"));
+    assert.ok(typeof expMd.markdown === "string" && expMd.markdown.includes("Edited by Host Shell Copilot"));
 
     // 11. chrome.set, setShellContext, setDragOver
     const chromeRes = await client.request("chrome.set", { toolbarVisible: false, readOnly: true });

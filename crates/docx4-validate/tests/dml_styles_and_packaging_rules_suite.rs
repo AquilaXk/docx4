@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Genuine integration & unit tests for `docx4-validate` DrawingML, Chart formula,
 //! Content Types, DocProps, Relationships, OLE CFB inspector, Page Geometry, Styles,
-//! and Word 2010-2016 extensions validators.
+//! and OOXML 2010-2016 extensions validators.
 
 use std::fs;
 use std::path::Path;

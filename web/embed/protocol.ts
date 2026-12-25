@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 /**
- * Full ConsorsOffice sandboxed iframe + MessagePort RPC protocol for `docx4`.
+ * Full host office shell sandboxed iframe + MessagePort RPC protocol for `docx4`.
  *
  * Implements the `docx4-connect` v1 handshake, transferable <= 64 MiB binary RPCs,
  * `host-fonts-v1` relay, shell shortcuts/commands, Copilot edits, print page rendering,
@@ -252,7 +252,7 @@ class EmbedRpcFailure extends Error {
 }
 
 /**
- * Runs on the studio / iframe side of the ConsorsOffice MessagePort.
+ * Runs on the studio / iframe side of the host office shell MessagePort.
  */
 export class Docx4EmbedHost {
   public readonly bridge: Docx4WasmBridge;
@@ -731,7 +731,7 @@ export interface ShellHostFontHandler {
 }
 
 /**
- * Shell-side ConsorsOffice RPC client over a paired MessagePort.
+ * Shell-side host office shell RPC client over a paired MessagePort.
  */
 export class Docx4EmbedClient {
   public readonly sessionId: string;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Interactive PDF 1.7 `/AcroForm` widget field compiler (`/FT /Tx`, `/FT /Btn`, `/FT /Ch`)
-//! with `/AP` `/N` normal/rollover/down vector appearance streams for Word Content Controls and Form Fields.
+//! with `/AP` `/N` normal/rollover/down vector appearance streams for ECMA-376 Content Controls and Form Fields.
 
 use std::fmt::Write as _;
 

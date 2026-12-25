@@ -176,7 +176,7 @@ pub struct ParsedField {
 }
 
 impl ParsedField {
-    /// Parses a Word field instruction string using the recursive-descent parser.
+    /// Parses an ECMA-376 field instruction string using the recursive-descent parser.
     pub fn parse(instr: &str) -> Self {
         let ast = FieldAst::parse(instr);
         Self::from_ast(ast)

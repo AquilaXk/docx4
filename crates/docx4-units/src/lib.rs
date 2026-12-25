@@ -101,7 +101,7 @@ impl Emu {
     pub const PER_PT: i64 = 12_700;
     pub const PER_INCH: i64 = 914_400;
 
-    /// MS Word truncates inline picture heights to whole twips, discarding sub-twip EMU remainders.
+    /// ECMA-376 layout truncates inline picture heights to whole twips, discarding sub-twip EMU remainders.
     pub const fn truncate_to_twip(self) -> Twip {
         Twip((self.0 / Self::PER_TWIP) as i32)
     }

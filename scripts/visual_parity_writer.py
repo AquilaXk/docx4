@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""External Visual Parity Harness: docx4 (PNG & PDF) vs Headless LibreOffice Writer.
+"""External Visual Parity Harness: docx4 (PNG & PDF) vs Headless Reference Renderer.
 
 Zero external Python packages (pure Python 3 stdlib).
-Auto-discovers `soffice`/`libreoffice` and `pdftoppm`, renders showcase and real
-upstream corpus `.docx` documents at 150 DPI, and reports whole-page AND
+Auto-discovers `soffice` and `pdftoppm`, renders showcase and permissive
+upstream corpus `.docx`/`.doc` documents at 150 DPI, and reports whole-page AND
 foreground-only (ink-union) exact 0-LSB, within-16-LSB, MAE, SSIM, page-count
 parity, and docx4-PNG vs docx4-PDF consistency.
 """
@@ -418,17 +418,17 @@ def run_checked(cmd: List[str], env: Optional[Dict[str, str]] = None, cwd: Optio
         )
 
 
-def render_libreoffice_pages(
+def render_reference_pages(
     soffice: str,
     pdftoppm: str,
     doc_path: pathlib.Path,
     work_dir: pathlib.Path,
     dpi: int,
 ) -> List[pathlib.Path]:
-    lo_dir = work_dir / "lo"
-    lo_profile = work_dir / "lo_profile"
-    lo_dir.mkdir(parents=True, exist_ok=True)
-    lo_profile.mkdir(parents=True, exist_ok=True)
+    ref_dir = work_dir / "ref"
+    ref_profile = work_dir / "ref_profile"
+    ref_dir.mkdir(parents=True, exist_ok=True)
+    ref_profile.mkdir(parents=True, exist_ok=True)
 
     run_checked(
         [
@@ -437,21 +437,21 @@ def render_libreoffice_pages(
             "--nologo",
             "--nodefault",
             "--norestore",
-            f"-env:UserInstallation=file://{lo_profile}",
+            f"-env:UserInstallation=file://{ref_profile}",
             "--convert-to",
             "pdf",
             "--outdir",
-            str(lo_dir),
+            str(ref_dir),
             str(doc_path),
         ]
     )
-    pdfs = sorted(lo_dir.glob("*.pdf"))
+    pdfs = sorted(ref_dir.glob("*.pdf"))
     if not pdfs:
-        raise RuntimeError(f"LibreOffice did not produce a PDF for {doc_path}")
+        raise RuntimeError(f"Headless reference renderer did not produce a PDF for {doc_path}")
 
-    png_prefix = lo_dir / "page"
+    png_prefix = ref_dir / "page"
     run_checked([pdftoppm, "-png", "-r", str(dpi), str(pdfs[0]), str(png_prefix)])
-    return sorted(lo_dir.glob("page-*.png"))
+    return sorted(ref_dir.glob("page-*.png"))
 
 
 def render_docx4_pages(
@@ -484,14 +484,14 @@ def render_docx4_pages(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="External visual parity verification: docx4 (PNG & PDF) vs headless LibreOffice Writer."
+        description="External visual parity verification: docx4 (PNG & PDF) vs headless reference renderer."
     )
     parser.add_argument("--cli", help="Path to docx4 CLI binary")
     parser.add_argument("--dpi", type=int, default=150, help="Rasterization DPI (default: 150)")
     parser.add_argument("--out-dir", default="target/visual-regression", help="Output report directory")
     parser.add_argument("--save-pngs", action="store_true", help="Copy rendered PNGs into out-dir/renders/")
     parser.add_argument("--docs", nargs="*", help="Optional list of .docx/.doc paths relative to repo root")
-    parser.add_argument("--strict-pages", action="store_true", help="Fail if any document page count differs from LibreOffice")
+    parser.add_argument("--strict-pages", action="store_true", help="Fail if any document page count differs from headless reference renderer")
     parser.add_argument("--min-ssim", type=float, default=None, help="Fail if mean Whole SSIM falls below threshold")
     parser.add_argument("--min-fg-w16", type=float, default=None, help="Fail if mean FG within16 pct falls below threshold")
     parser.add_argument("--min-fg-w16-1px", type=float, default=None, help="Fail if mean FG +/-1px within16 pct falls below threshold")
@@ -503,10 +503,10 @@ def main() -> int:
     out_dir = (root / args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    soffice = find_executable(["soffice", "libreoffice"])
+    soffice = find_executable(["soffice"])
     pdftoppm = find_executable(["pdftoppm"])
     if not soffice:
-        sys.exit("ERROR: neither `soffice` nor `libreoffice` found in PATH")
+        sys.exit("ERROR: `soffice` headless reference renderer not found in PATH")
     if not pdftoppm:
         sys.exit("ERROR: `pdftoppm` (poppler-utils) not found in PATH")
 
@@ -530,39 +530,39 @@ def main() -> int:
             work = tmp_root / slug
             work.mkdir(parents=True, exist_ok=True)
 
-            lo_pngs = render_libreoffice_pages(soffice, pdftoppm, doc_path, work, args.dpi)
+            ref_pngs = render_reference_pages(soffice, pdftoppm, doc_path, work, args.dpi)
             d4_pngs, d4_pdf_pngs = render_docx4_pages(cli, pdftoppm, doc_path, work, args.dpi, font_dir)
 
             if args.save_pngs:
                 rdir = out_dir / "renders" / slug
                 rdir.mkdir(parents=True, exist_ok=True)
-                for p in lo_pngs:
-                    shutil.copy2(p, rdir / f"lo_{p.name}")
+                for p in ref_pngs:
+                    shutil.copy2(p, rdir / f"ref_{p.name}")
                 for p in d4_pngs:
                     shutil.copy2(p, rdir / f"docx4_{p.name}")
                 for p in d4_pdf_pngs:
                     shutil.copy2(p, rdir / f"docx4pdf_{p.name}")
 
-            page_match = len(d4_pngs) == len(lo_pngs)
+            page_match = len(d4_pngs) == len(ref_pngs)
             if not page_match:
                 page_mismatches += 1
 
-            pages_vs_lo = []
-            pages_pdf_vs_lo = []
+            pages_vs_ref = []
+            pages_pdf_vs_ref = []
             pages_png_vs_pdf = []
 
-            for i in range(min(len(d4_pngs), len(lo_pngs))):
+            for i in range(min(len(d4_pngs), len(ref_pngs))):
                 img_d4 = decode_png_rgb(d4_pngs[i])
-                img_lo = decode_png_rgb(lo_pngs[i])
-                m_lo = compare_rgb_images(img_d4, img_lo)
-                m_lo["page"] = i + 1
-                pages_vs_lo.append(m_lo)
+                img_ref = decode_png_rgb(ref_pngs[i])
+                m_ref = compare_rgb_images(img_d4, img_ref)
+                m_ref["page"] = i + 1
+                pages_vs_ref.append(m_ref)
 
                 if i < len(d4_pdf_pngs):
                     img_pdf = decode_png_rgb(d4_pdf_pngs[i])
-                    m_pdf_lo = compare_rgb_images(img_pdf, img_lo)
-                    m_pdf_lo["page"] = i + 1
-                    pages_pdf_vs_lo.append(m_pdf_lo)
+                    m_pdf_ref = compare_rgb_images(img_pdf, img_ref)
+                    m_pdf_ref["page"] = i + 1
+                    pages_pdf_vs_ref.append(m_pdf_ref)
 
                     m_self = compare_rgb_images(img_d4, img_pdf)
                     m_self["page"] = i + 1
@@ -574,31 +574,31 @@ def main() -> int:
                     "dpi": args.dpi,
                     "pages_docx4_png": len(d4_pngs),
                     "pages_docx4_pdf": len(d4_pdf_pngs),
-                    "pages_libreoffice": len(lo_pngs),
+                    "pages_reference": len(ref_pngs),
                     "page_count_match": page_match,
-                    "docx4_png_vs_libreoffice": pages_vs_lo,
-                    "docx4_pdf_vs_libreoffice": pages_pdf_vs_lo,
+                    "docx4_png_vs_reference": pages_vs_ref,
+                    "docx4_pdf_vs_reference": pages_pdf_vs_ref,
                     "docx4_png_vs_docx4_pdf": pages_png_vs_pdf,
                 }
             )
 
-    all_pages_lo = [
-        m for r in results for m in r["docx4_png_vs_libreoffice"]
+    all_pages_ref = [
+        m for r in results for m in r["docx4_png_vs_reference"]
     ]
-    n_pages = max(len(all_pages_lo), 1)
-    mean_w16 = round(sum(m["within16_pct"] for m in all_pages_lo) / n_pages, 3)
-    mean_exact = round(sum(m["exact_match_pct"] for m in all_pages_lo) / n_pages, 3)
-    mean_ssim = round(sum(m["ssim"] for m in all_pages_lo) / n_pages, 4)
-    mean_fg_exact = round(sum(m["fg_exact_pct"] for m in all_pages_lo) / n_pages, 3)
-    mean_fg_w16 = round(sum(m["fg_within16_pct"] for m in all_pages_lo) / n_pages, 3)
-    mean_fg_w16_1px = round(sum(m["fg_within16_1px_pct"] for m in all_pages_lo) / n_pages, 3)
-    mean_fg_ssim = round(sum(m["fg_ssim"] for m in all_pages_lo) / n_pages, 4)
-    mean_ink_iou = round(sum(m["ink_iou"] for m in all_pages_lo) / n_pages, 4)
+    n_pages = max(len(all_pages_ref), 1)
+    mean_w16 = round(sum(m["within16_pct"] for m in all_pages_ref) / n_pages, 3)
+    mean_exact = round(sum(m["exact_match_pct"] for m in all_pages_ref) / n_pages, 3)
+    mean_ssim = round(sum(m["ssim"] for m in all_pages_ref) / n_pages, 4)
+    mean_fg_exact = round(sum(m["fg_exact_pct"] for m in all_pages_ref) / n_pages, 3)
+    mean_fg_w16 = round(sum(m["fg_within16_pct"] for m in all_pages_ref) / n_pages, 3)
+    mean_fg_w16_1px = round(sum(m["fg_within16_1px_pct"] for m in all_pages_ref) / n_pages, 3)
+    mean_fg_ssim = round(sum(m["fg_ssim"] for m in all_pages_ref) / n_pages, 4)
+    mean_ink_iou = round(sum(m["ink_iou"] for m in all_pages_ref) / n_pages, 4)
 
     summary = {
         "dpi": args.dpi,
         "documents_tested": len(results),
-        "pages_compared": len(all_pages_lo),
+        "pages_compared": len(all_pages_ref),
         "page_count_matches": sum(1 for r in results if r["page_count_match"]),
         "page_count_mismatches": page_mismatches,
         "aggregates": {
@@ -619,20 +619,20 @@ def main() -> int:
 
     # Render Markdown table & print to stdout
     lines = [
-        f"# docx4 Visual Parity Report ({args.dpi} DPI vs Headless LibreOffice Writer)",
+        f"# docx4 Visual Parity Report ({args.dpi} DPI vs Headless Reference Renderer)",
         "",
-        "| Document | Page | Pages (d4/LO) | Whole Exact | Whole <=16 | Whole MAE | Whole SSIM | FG Exact | FG <=16 | FG +/-1px | Ink IoU | FG MAE | FG SSIM | d4 PNG vs PDF Diff px |",
+        "| Document | Page | Pages (d4/Ref) | Whole Exact | Whole <=16 | Whole MAE | Whole SSIM | FG Exact | FG <=16 | FG +/-1px | Ink IoU | FG MAE | FG SSIM | d4 PNG vs PDF Diff px |",
         "| :--- | :---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for r in results:
-        for idx, m in enumerate(r["docx4_png_vs_libreoffice"]):
+        for idx, m in enumerate(r["docx4_png_vs_reference"]):
             self_diff = (
                 r["docx4_png_vs_docx4_pdf"][idx]["exact_diff_px"]
                 if idx < len(r["docx4_png_vs_docx4_pdf"])
                 else -1
             )
             lines.append(
-                f"| `{r['document']}` | P{m['page']} | {r['pages_docx4_png']} vs {r['pages_libreoffice']} "
+                f"| `{r['document']}` | P{m['page']} | {r['pages_docx4_png']} vs {r['pages_reference']} "
                 f"| {m['exact_match_pct']:.2f}% | {m['within16_pct']:.2f}% | {m['mae']:.2f} | {m['ssim']:.4f} "
                 f"| {m['fg_exact_pct']:.2f}% | {m['fg_within16_pct']:.2f}% | {m['fg_within16_1px_pct']:.2f}% | {m['ink_iou']:.4f} "
                 f"| {m['fg_mae']:.2f} | {m['fg_ssim']:.4f} "
@@ -641,7 +641,7 @@ def main() -> int:
 
     lines.append("")
     lines.append(
-        f"**Aggregates ({len(results)} docs, {len(all_pages_lo)} pages, "
+        f"**Aggregates ({len(results)} docs, {len(all_pages_ref)} pages, "
         f"page match {summary['page_count_matches']}/{len(results)})**: "
         f"Whole Exact={mean_exact:.2f}%, Whole <=16={mean_w16:.2f}%, Whole SSIM={mean_ssim:.4f}, "
         f"FG Exact={mean_fg_exact:.2f}%, FG <=16={mean_fg_w16:.2f}%, "

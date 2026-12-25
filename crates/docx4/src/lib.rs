@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Ergonomic DX-friendly top-level facade for the `docx4` Phase 5 clean-room Word (`.docx`) engine.
-//! Integrates 20 pure-Rust crates: lazy multi-story OPC storage, empirical Word conformance validation,
+//! Ergonomic DX-friendly top-level facade for the `docx4` Phase 5 clean-room ECMA-376 WordprocessingML (`.docx`) engine.
+//! Integrates 20 pure-Rust crates: lazy multi-story OPC storage, empirical ECMA-376 conformance validation,
 //! `BitChunk64` Roaring-style inverted bitmap query optimizer, multi-level Korean/Latin numbering,
 //! 2-pass `PAGE`/`NUMPAGES`/`PAGEREF`/`TOC` field convergence, page-checkpointed sub-millisecond incremental layout,
 //! DrawingML, native ChartML + Extended ChartML, SmartArt diagrams, Office Math, 150-DPI PNG rendering, and PDF 1.7 export.
@@ -175,7 +175,7 @@ impl From<OpcError> for DocxDiagnostic {
                 code: "E_XML_B5_DTD_FORBIDDEN",
                 part: None,
                 message: "XML DOCTYPE/ENTITY declarations are forbidden in OOXML parts".to_string(),
-                hint: "Strip DTD headers; Microsoft Word 16.115 rejects all DTDs unconditionally.",
+                hint: "Strip DTD headers; strict ECMA-376 processors reject all DTDs unconditionally.",
             },
             OpcError::Xml(XmlError::TableDepthLimitExceeded { limit }) => Self {
                 code: "E_XML_B4_TABLE_DEPTH_BOMB",
@@ -295,7 +295,7 @@ impl Docx {
         Self::open_bytes_with_limits(bytes, &PackageLimits::default())
     }
 
-    /// Word-compatible lenient reader opening real-world `.docx` files that contain unreferenced
+    /// Lenient ECMA-376 reader opening real-world `.docx` files that contain unreferenced
     /// custom parts, explicit ZIP directory entries, or external image references.
     pub fn open_reader_lenient(bytes: &[u8]) -> Result<Self, DocxDiagnostic> {
         Self::open_bytes_with_limits(bytes, &PackageLimits::word_reader_compatible())
@@ -825,7 +825,7 @@ mod tests {
         let badge_png = badge_pix.encode_png().unwrap();
 
         let mut docx = Docx::builder()
-            .header("docx4 Phase 2 Clean-Room Word Engine")
+            .header("docx4 Phase 2 Clean-Room Document Engine")
             .page_x_of_y_footer("CONFIDENTIAL")
             .heading1("1. Phase 2 통합 조판 및 옵티마이저 검증")
             .toc_field("목차 (Table of Contents)")

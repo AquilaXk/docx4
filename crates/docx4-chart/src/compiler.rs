@@ -4,7 +4,7 @@
 use crate::*;
 use docx4_units::{AabbTwip, HalfPt, PointTwip, Twip};
 
-/// Computes automatic Word/LibreOffice-compatible chart value axis bounds and tick step.
+/// Computes automatic ECMA-376 / reference-renderer-compatible chart value axis bounds and tick step.
 ///
 /// Optionally allows non-zero axis minimums (used by XY scatter X-axes when data is well above 0)
 /// and adds one major step of headroom when `data_max` sits within 5% of the top tick.
@@ -820,7 +820,7 @@ fn compile_cartesian_category_chart(
             .find(|a| a.scale == AxisScaleKind::Category)
             .map(|a| a.orientation)
             .unwrap_or(AxisOrientation::MinMax);
-        // OOXML/Word/LibreOffice horizontal barChart with default minMax orientation plots
+        // OOXML horizontal barChart with default minMax orientation plots
         // Category 1 at the bottom rising up to Category N at the top, and Series 1 at the
         // bottom of each category cluster rising to Series M at the top.
         let bottom_to_top = cat_orientation == AxisOrientation::MinMax;

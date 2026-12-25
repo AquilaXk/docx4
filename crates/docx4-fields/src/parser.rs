@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Recursive-descent Word field instruction parser supporting nested fields, escaped quotes,
+//! Recursive-descent ECMA-376 field instruction parser supporting nested fields, escaped quotes,
 //! formula expressions, and all ECMA-376 §17.16 field switches.
 
 use crate::FieldFormatSwitch;

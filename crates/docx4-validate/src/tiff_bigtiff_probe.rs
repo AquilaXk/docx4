@@ -489,7 +489,7 @@ pub fn validate_tiff_media_part(
             "MEDIA_BIGTIFF_COMPAT_WARNING",
             WordConformanceTier::Warning,
             Some(part_name.to_string()),
-            "BigTIFF (version 43) requires modern 64-bit imaging codec; older Word builds drop image",
+            "BigTIFF (version 43) requires modern 64-bit imaging codec; older processors drop image",
         );
     }
 

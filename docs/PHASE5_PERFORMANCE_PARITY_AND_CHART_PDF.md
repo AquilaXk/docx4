@@ -1,6 +1,6 @@
-# Phase 5: Sub-Millisecond Incremental Relayout, 150-DPI LibreOffice Pixel Parity, ChartML, SmartArt, and Pure-Rust PDF 1.7
+# Phase 5: Sub-Millisecond Incremental Relayout, 150-DPI Reference Pixel Parity, ChartML, SmartArt, and Pure-Rust PDF 1.7
 
-Phase 5 closes the remaining performance, rendering, format-coverage, and corpus gaps between `docx4` and reference word-processing engines (`storytold/wordcraft` and headless LibreOffice Writer) while preserving zero external crate dependencies across all 20 workspace crates (`19/20 #![forbid(unsafe_code)]`).
+Phase 5 closes the remaining performance, rendering, format-coverage, and corpus gaps between `docx4` and the reference suite / headless reference renderer while preserving zero external crate dependencies across the workspace (`#![forbid(unsafe_code)]`).
 
 ## 1. Sub-Millisecond Incremental Relayout Architecture (`0.202 ms` on 188 Pages)
 
@@ -17,18 +17,18 @@ Phase 5 closes the remaining performance, rendering, format-coverage, and corpus
 - **`docx4-pdf` (`#![forbid(unsafe_code)]`)**: `Docx::export_pdf_bytes` serializes `PageDisplayList` pages into self-contained PDF 1.7 documents with vector fills/strokes, dashed polylines, `/FlateDecode` RGB + `/SMask` alpha XObjects, TrueType/OpenType CFF glyph vector outlines, and an invisible `3 Tr` Type0 `/Identity-H` + `/ToUnicode` CMap text layer verified via `pdftotext` (`1,406` extracted Unicode characters) and `pdftoppm -png -r 150` (`98.58%` to `98.89%` pixel parity against `docx4-render`).
 - **RFC 2083 Adam7 Interlaced PNG & OSS-Fuzz Bomb Hardening**: `docx4-image` decodes 7-pass Adam7 interlaced PNGs (`ct=0, 2, 3, 4, 6`) in pure `#![forbid(unsafe_code)]` Rust, and `docx4` maps deeply nested `<w:tbl>` stack-overflow bombs (`deep-table-cell.docx`, 5,000 nested tables) to `E_XML_B4_TABLE_DEPTH_BOMB` (`OpenRefusedFatal`) in `O(1)` at depth `24`.
 
-## 3. Bundled Metric-Compatible Fonts & 150-DPI LibreOffice Pixel Parity
+## 3. Bundled Metric-Compatible Fonts & 150-DPI Reference Pixel Parity
 
-`assets/fonts/` bundles SIL Open Font License 1.1 metric-compatible fonts (`Carlito-{Regular,Bold,Italic,BoldItalic}.ttf` for `Calibri` and `NotoSansCJK-{Regular,Bold}.ttc` for Korean CJK). Key layout calibrations verified against headless LibreOffice Writer (`soffice --headless --convert-to pdf` + `pdftoppm -png -r 150` at A4 `1240 x 1754 px`):
+`assets/fonts/` bundles SIL Open Font License 1.1 metric-compatible fonts (`Carlito-{Regular,Bold,Italic,BoldItalic}.ttf` for `Calibri` and `NotoSansCJK-{Regular,Bold}.ttc` for Korean CJK). Key layout calibrations verified against the headless reference renderer (`soffice --headless --convert-to pdf` + `pdftoppm -png -r 150` at A4 `1240 x 1754 px`):
 
 1. **Section-Start `w:before` Collapse**: Suppresses `space_before` on the first paragraph of a section/page per ECMA-376 section-top rule, eliminating a `23 px` top shift.
 2. **Script-Aware `usWinAscent`/`usWinDescent` Probing**: `TrueTypeFontRegistry::vertical_metrics` probes `'가'` (`U+AC00`) for East Asian font families so Korean runs receive `Noto Sans CJK KR` vertical metrics (`1160 + 288 = 1.4480 * em`) rather than Latin `Carlito` metrics (`1.2207 * em`), eliminating `+38 px` cumulative vertical drift on Page 1.
-3. **Word 2010 Group Namespace (`wpg:wgp` / `wpg:grpSp`)**: Emits `http://schemas.microsoft.com/office/word/2010/wordprocessingGroup` with `<wpg:grpSp>` nested subgroups so both `docx4` and LibreOffice Writer render nested group hierarchies identically.
+3. **OOXML 2010 Group Namespace (`wpg:wgp` / `wpg:grpSp`)**: Emits `http://schemas.microsoft.com/office/word/2010/wordprocessingGroup` with `<wpg:grpSp>` nested subgroups so both `docx4` and the headless reference renderer render nested group hierarchies identically.
 
 | Comparison pair (150 DPI, `1240 x 1754 px`) | `reftest` (1 px / 16 LSB) | Exact pixel (`0 px`) | `8x8` block luma | MAE (`/ 255`) | Vertical text Y-band delta |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Page 1: `docx4` PNG vs LibreOffice Writer | **94.45%** | 91.88% | 87.63% | 10.12 | `0..1 px` (table bottom `4 px`) |
-| Page 2: `docx4` PNG vs LibreOffice Writer | **95.83%** | 93.98% | 90.47% | 7.29 | `0..1 px` |
+| Page 1: `docx4` PNG vs headless reference renderer | **94.45%** | 91.88% | 87.63% | 10.12 | `0..1 px` (table bottom `4 px`) |
+| Page 2: `docx4` PNG vs headless reference renderer | **95.83%** | 93.98% | 90.47% | 7.29 | `0..1 px` |
 | Page 1: `docx4` PNG vs `docx4` PDF 1.7 (`pdftoppm`) | **98.58%** | 97.46% | 98.78% | 1.59 | `0 px` |
 | Page 2: `docx4` PNG vs `docx4` PDF 1.7 (`pdftoppm`) | **98.89%** | 98.15% | 99.60% | 1.04 | `0 px` |
 
@@ -38,7 +38,7 @@ Measured via `./target/release/examples/phase5_verify_and_bench` (`5` interleave
 
 | Workload | Baseline median (`min..max`) | Optimized median (`min..max`) | Speedup | Equivalence & verification |
 | :--- | ---: | ---: | ---: | :--- |
-| 188-page (`2,152` blocks) single-edit relayout | Cold `153,318 us` (`145,924..154,992 us`) / `wordcraft` ref `1,400 us` | **`202 us`** (`0.202 ms`, `189..7,830 us`) | **`759.00x`** vs cold / **`6.93x`** vs `wordcraft` | `pages_recomputed = 1`, `reused(93, 94)`, `errors = 0` |
+| 188-page (`2,152` blocks) single-edit relayout | Cold `153,318 us` (`145,924..154,992 us`) / reference engine `1,400 us` | **`202 us`** (`0.202 ms`, `189..7,830 us`) | **`759.00x`** vs cold / **`6.93x`** vs reference | `pages_recomputed = 1`, `reused(93, 94)`, `errors = 0` |
 | 368-page (`4,220` blocks) single-edit relayout | Cold `289,481 us` (`286,410..303,045 us`) | **`234 us`** (`0.234 ms`, `226..253 us`) | **`1,237.10x`** vs cold | `pages_recomputed = 1`, `errors = 0` |
 | ChartML 2D data-point hit-test (`50,000` probes, `64` bars) | Linear AABB `2,545 us` (`2,539..2,613 us`) | **`2,074 us`** (`2,055..2,126 us`, `41.5 ns/query`) | **`1.23x`** at `P = 64` | `positive_hits = 13,468 / 50,000`, `errors = 0` |
 | 8,000-block multi-modal `BitChunk64` join (Chart + SmartArt + prose) | Full scan `66 us` (`65..81 us`) | **`4 us`** (`4..6 us`) | **`16.50x`** | `7,997 / 8,000` blocks pruned (`99.96%`), `errors = 0` |

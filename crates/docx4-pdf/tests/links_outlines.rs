@@ -119,7 +119,7 @@ fn detects_external_urls_toc_pagerefs_and_serializes_quadpoint_link_annots() {
                 color_hex: String::from("0000FF"),
                 x: Twip(1440),
                 baseline_y: Twip(2600),
-                text: String::from("Reference repo: https://github.com/storytold/wordcraft."),
+                text: String::from("Reference repo: https://example.org/docs/reference."),
             },
             DrawCmd::DrawGlyphCluster {
                 font_family: String::from("Carlito"),
@@ -139,7 +139,7 @@ fn detects_external_urls_toc_pagerefs_and_serializes_quadpoint_link_annots() {
     assert_eq!(detected.len(), 2);
     assert_eq!(
         detected[0].target,
-        PdfLinkTarget::ExternalUri(String::from("https://github.com/storytold/wordcraft"))
+        PdfLinkTarget::ExternalUri(String::from("https://example.org/docs/reference"))
     );
 
     let mut named_link = PdfLinkAnnot {

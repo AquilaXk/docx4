@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Genuine core subsystem unit & integration tests for `docx4-docbin`:
 //! SBCS & CJK codepage codecs, RC4/MD5/SHA-1/XOR encryption & synthesis round-trips,
-//! Word 6/95 SPRM transcoding & DOP parsing, FIB & Piece Table bounds, and SPRM bitfields.
+//! [MS-DOC] legacy 6/95 SPRM transcoding & DOP parsing, FIB & Piece Table bounds, and SPRM bitfields.
 
 use docx4_docbin::bridge::{synthesize_legacy_doc_bytes, LegacyDocEncryption};
 use docx4_docbin::codepage_cjk::{decode_codepage_bytes, encode_codepage_str};
@@ -52,7 +52,7 @@ fn sbcs_codepages_roundtrip_western_cyrillic_greek_turkish_and_macroman() {
 
 #[test]
 fn cjk_codepages_roundtrip_korean_cp949_japanese_cp932_and_chinese_cp936() {
-    let kr = "대한민국 Word 엔진";
+    let kr = "대한민국 문서 엔진";
     let enc_kr = encode_codepage_str(kr, 949);
     assert_eq!(decode_codepage_bytes(&enc_kr, 949), kr);
 
@@ -208,7 +208,7 @@ fn sprm_parsers_handle_chp_pap_sep_and_word95_transcoding() {
     assert_eq!(sep.page_height_twip, 12240);
     assert_eq!(sep.cols, 2);
 
-    // Word 6/95 transcoding & DOP parsing
+    // [MS-DOC] legacy 6/95 transcoding & DOP parsing
     assert!(map_word95_sprm_to_word97(85).is_some()); // bold
     let w97 = transcode_word95_grpprl_to_word97(&[85, 1, 86, 1]);
     let mut chp95 = DocChpProps::default();

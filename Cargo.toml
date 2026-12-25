@@ -41,7 +41,7 @@ version = "0.7.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 rust-version = "1.88"
-repository = "https://github.com/aquila/docx4"
+repository = "https://github.com/AquilaXk/docx4"
 
 [workspace.dependencies]
 docx4-units = { path = "crates/docx4-units" }

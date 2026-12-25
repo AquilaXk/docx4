@@ -888,7 +888,7 @@ pub fn evaluate_if_condition(lhs: &str, op: &str, rhs: &str) -> bool {
     }
 }
 
-/// Matches `text` against a Word `IF` wildcard pattern supporting `*` (0+ chars) and `?` (single char).
+/// Matches `text` against an ECMA-376 `IF` wildcard pattern supporting `*` (0+ chars) and `?` (single char).
 pub fn wildcard_eq(text: &str, pat: &str) -> bool {
     if !pat.contains('*') && !pat.contains('?') {
         return text == pat;

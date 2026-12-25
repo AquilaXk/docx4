@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Phase 3 Interactive Word Editor Session:
+//! Phase 3 Interactive Document Editor Session:
 //! - Bit-packed `HangulSyllableBits(u32)` Korean 2-Beolsik (`KS X 5002`) Jamo Automaton & IME cursor
 //! - Non-destructive delta-only `UndoTree` (Lowest Common Ancestor branch switching)
 //! - 64-band `u64` bitboard pixel hit-testing (`click_page_pixel`, `drag_select_page_pixels`, sticky-X vertical nav)

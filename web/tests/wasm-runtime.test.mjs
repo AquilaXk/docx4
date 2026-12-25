@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 /**
- * End-to-end Node WASM runtime tests for `@consorsoffice/docx4-wasm`:
+ * End-to-end Node WASM runtime tests for `@aquilaxk/docx4-wasm`:
  *  - ABI v1 initialization, clock & CSPRNG seeding, multi-session handles
  *  - Bundled OFL Carlito font registration (`docx4_register_font_bytes`)
  *  - Real `.docx` & `.doc` corpus loading, editing, undo/redo, export round-trip
@@ -131,7 +131,6 @@ function registerBundledFonts(bridge, includeOsHostFonts = false) {
       "/usr/share/fonts/truetype/liberation",
       "/usr/share/fonts/opentype/noto",
       "/usr/share/fonts/truetype/noto",
-      "/Applications/LibreOffice.app/Contents/Resources/fonts/truetype",
     ];
     const extraSlots = [
       ["__serif_reg", "LiberationSerif-Regular.ttf", ["/System/Library/Fonts/Supplemental/Times New Roman.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"]],
@@ -254,7 +253,7 @@ test("WASM runtime: ABI init, font registration, real .docx/.doc corpus load, ed
   // 4. Blank session editing, undo/redo, copilot edits, mark_saved, and all 4 export formats
   const editSession = bridge.createBlank();
   try {
-    const rev1 = editSession.appendParagraph("ConsorsOffice WASM Engine Verification");
+    const rev1 = editSession.appendParagraph("docx4 WASM Engine Verification");
     assert.ok(rev1 >= 1);
     const rev2 = editSession.setBold(true, 0);
     assert.ok(rev2 >= rev1);

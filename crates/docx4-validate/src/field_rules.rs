@@ -433,7 +433,7 @@ fn inspect_completed_instruction(
                 "FIELD_UNKNOWN_KEYWORD",
                 WordConformanceTier::Warning,
                 Some(part_name.to_string()),
-                format!("unrecognized Word field keyword '{}'", parsed.keyword),
+                format!("unrecognized ECMA-376 field keyword '{}'", parsed.keyword),
             );
         }
         if is_note_or_comment

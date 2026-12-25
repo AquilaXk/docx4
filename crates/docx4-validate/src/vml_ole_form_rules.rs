@@ -415,7 +415,7 @@ fn validate_legacy_form_field_data(ff: &XmlElement, part_name: &str, rep: &mut V
                         WordConformanceTier::Warning,
                         Some(part_name.to_string()),
                         format!(
-                            "legacy form dropdown has {} entries exceeding Word 25-item legacy cap",
+                            "legacy form dropdown has {} entries exceeding ECMA-376 25-item legacy cap",
                             entry_count
                         ),
                     );

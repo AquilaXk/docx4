@@ -1331,7 +1331,7 @@ pub enum LegacyDocEncryption<'a> {
     Office97Rc4 { password: &'a str, salt: [u8; 16] },
 }
 
-/// Synthesizes a spec-compliant Word 97-2003 `.doc` CFB container for testing and roundtrip verification.
+/// Synthesizes a spec-compliant [MS-DOC] 97-2003 `.doc` CFB container for testing and roundtrip verification.
 pub fn synthesize_legacy_doc_bytes(
     paragraphs: &[&str],
     table_rows: Option<&[Vec<&str>]>,

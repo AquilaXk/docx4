@@ -77,7 +77,7 @@ fn walk_for_tables(
                 WordConformanceTier::EditRefusedCorrupt,
                 Some(part_name.to_string()),
                 format!(
-                    "table nesting depth {} exceeds Word safety ceiling (20)",
+                    "table nesting depth {} exceeds ECMA-376 safety ceiling (20)",
                     depth
                 ),
             );
@@ -171,7 +171,7 @@ fn audit_single_table(
                         WordConformanceTier::Warning,
                         Some(part_name.to_string()),
                         format!(
-                            "row {} sets w:tblHeader after non-header row; Word will not repeat it",
+                            "row {} sets w:tblHeader after non-header row; strict processors will not repeat it",
                             row_idx
                         ),
                     );

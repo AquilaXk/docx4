@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "package": "@consorsoffice/docx4-wasm",
+  "package": "@aquilaxk/docx4-wasm",
   "version": "0.7.0",
-  "commit": "8deb8d52c1d1fc99a0b19da5f736652d80a9a064",
+  "commit": "6d7e41e11f7e8f5c639ec69ede7d90e46edb6f15",
   "rustToolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
   "rustflags": "--remap-path-prefix=$WORKSPACE=/workspace",
   "buildCommand": "CARGO_BUILD_JOBS=2 cargo build -p docx4-wasm --target wasm32-unknown-unknown --release --locked",
@@ -11,8 +11,8 @@
   "artifacts": [
     {
       "path": "docx4_wasm.wasm",
-      "bytes": 3012513,
-      "sha256": "dcdb7f003963ba6fbc8262fb435862e6bc84131ac43005d26edbb4ad3c00777c"
+      "bytes": 3012529,
+      "sha256": "7e75f67f5240f4fcdb9abc5dc7d0b81c09abd43d524cf50868e4dc489bd381b3"
     },
     {
       "path": "dist/adapters/custom-element.d.ts",
@@ -31,8 +31,8 @@
     },
     {
       "path": "dist/adapters/react.js",
-      "bytes": 6618,
-      "sha256": "44c4602d99fdc0dc9a7f7a4d9e0dfbbcc5a42269897d1c022382d425d26e76d4"
+      "bytes": 6613,
+      "sha256": "a265d4075bf71e4eb633006ae3a547716ea96affd0ab865e49db17ec3b6d4d9b"
     },
     {
       "path": "dist/adapters/vue.d.ts",
@@ -41,8 +41,8 @@
     },
     {
       "path": "dist/adapters/vue.js",
-      "bytes": 5141,
-      "sha256": "da091663cdea2b5b67789e6cfd33801d02c3bb52f01bf2345973a142254c0da7"
+      "bytes": 5136,
+      "sha256": "8e92e8b3cecec31a99e53d09fd33d10961fc437f9ffb2b468163b2ca60a20d1e"
     },
     {
       "path": "dist/bridge.d.ts",
@@ -71,8 +71,8 @@
     },
     {
       "path": "dist/embed/host-fonts.js",
-      "bytes": 8917,
-      "sha256": "cb49ff25e95e83f9a70fa176656811e40e4c9cbc100c3f6ef893e49688883eb8"
+      "bytes": 8921,
+      "sha256": "0a681021e9aa71551d123d3754f3d46927abcb82b665458dd4671e84e789eeb0"
     },
     {
       "path": "dist/embed/protocol.d.ts",
@@ -81,8 +81,8 @@
     },
     {
       "path": "dist/embed/protocol.js",
-      "bytes": 27941,
-      "sha256": "cdd25302aa802eef21b6f9106493b9fc3853281efb269a8e84daccb85b1f8b5d"
+      "bytes": 27953,
+      "sha256": "d9dc1eddc348a6f02943899db42349c7a53b8f52df3839af74019bf546b18b53"
     },
     {
       "path": "dist/index.d.ts",
@@ -91,8 +91,8 @@
     },
     {
       "path": "dist/index.js",
-      "bytes": 392,
-      "sha256": "554c50c35b1ef94604ca7736d8181bbff87297480c0bf282bd287acf9f8f4a22"
+      "bytes": 387,
+      "sha256": "1c058d305b20a647da3266df7e4f3a4d753933b7a3d742d4d4498d99c8a5b9c9"
     },
     {
       "path": "dist/webgpu.d.ts",

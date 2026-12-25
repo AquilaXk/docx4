@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! WebAssembly (`cdylib` + `rlib`) ABI for the `docx4` clean-room Word engine.
+//! WebAssembly (`cdylib` + `rlib`) ABI for the `docx4` clean-room ECMA-376 document engine.
 //!
 //! Safety & Architecture:
 //! - `#![forbid(unsafe_code)]` on all non-`wasm32` targets; zero `unsafe` blocks on EVERY target

@@ -125,7 +125,7 @@ fn check_forbidden_nested_sect_pr_in_tables_or_sdts(
                     WordConformanceTier::ContentLoss
                 },
                 Some("word/document.xml".to_string()),
-                "<w:sectPr> nested inside <w:tbl> cell paragraph causes Word section loss",
+                "<w:sectPr> nested inside <w:tbl> cell paragraph causes ECMA-376 section loss",
             );
         }
         for c in el.child_elements() {
@@ -209,7 +209,7 @@ fn validate_single_sect_pr(
                             WordConformanceTier::Warning,
                             Some(part_name.to_string()),
                             format!(
-                                "page width {} twips outside Word [144..31680] twip bounds",
+                                "page width {} twips outside ECMA-376 [144..31680] twip bounds",
                                 w
                             ),
                         );
@@ -222,7 +222,7 @@ fn validate_single_sect_pr(
                             WordConformanceTier::Warning,
                             Some(part_name.to_string()),
                             format!(
-                                "page height {} twips outside Word [144..31680] twip bounds",
+                                "page height {} twips outside ECMA-376 [144..31680] twip bounds",
                                 h
                             ),
                         );
@@ -362,7 +362,7 @@ fn validate_columns_element(
             "SECT_COLS_COUNT_OUT_OF_RANGE",
             WordConformanceTier::EditRefusedCorrupt,
             Some(part_name.to_string()),
-            format!("column count {} outside Word [1..45] bounds", num),
+            format!("column count {} outside ECMA-376 [1..45] bounds", num),
         );
     }
     let equal_width = cols_el
