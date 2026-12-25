@@ -40,6 +40,7 @@ pub enum DocInline {
 pub struct DocParagraph {
     pub style_id: Option<String>,
     pub pap: DocPapProps,
+    pub para_mark_chp: Option<DocChpProps>,
     pub inlines: Vec<DocInline>,
     pub borders: DocBorderBox,
     pub tabs: Vec<DocTabStop>,
@@ -67,6 +68,7 @@ pub struct DocTableRow {
     pub is_header: bool,
     pub row_height_twip: i32,
     pub row_height_exact: bool,
+    pub left_indent_twip: i32,
     pub table_borders: DocBorderBox,
     pub cells: Vec<DocTableCell>,
 }
@@ -311,6 +313,7 @@ struct StoryBuildCtx<'a> {
 struct RawParaRecord {
     style_id: Option<String>,
     pap: DocPapProps,
+    para_mark_chp: Option<DocChpProps>,
     inlines: Vec<DocInline>,
     borders: DocBorderBox,
     tabs: Vec<DocTabStop>,
@@ -371,9 +374,19 @@ fn parse_cp_span_into_blocks(
         }
 
         let inlines = decode_paragraph_inlines(stream, i, p_end, &base_chp, ctx);
+        let para_mark_chp = if inlines.is_empty() {
+            lookup_chp_for_fc(ctx.chps, term_fc).map(|cr| {
+                let mut mchp = base_chp.clone();
+                mchp.apply_grpprl(&cr.grpprl);
+                mchp
+            })
+        } else {
+            None
+        };
         raw_paras.push(RawParaRecord {
             style_id,
             pap,
+            para_mark_chp,
             inlines,
             borders,
             tabs,
@@ -415,6 +428,7 @@ fn make_page_break_record(cp: u32) -> RawParaRecord {
     RawParaRecord {
         style_id: None,
         pap: DocPapProps::default(),
+        para_mark_chp: None,
         inlines: vec![DocInline::PageBreak],
         borders: DocBorderBox::default(),
         tabs: Vec::new(),
@@ -429,6 +443,7 @@ fn raw_to_doc_paragraph(rp: &RawParaRecord) -> DocBlock {
     DocBlock::Paragraph(DocParagraph {
         style_id: rp.style_id.clone(),
         pap: rp.pap.clone(),
+        para_mark_chp: rp.para_mark_chp.clone(),
         inlines: rp.inlines.clone(),
         borders: rp.borders.clone(),
         tabs: rp.tabs.clone(),
@@ -471,6 +486,7 @@ fn build_row_from_cells(
         is_header: rp.pap.row_is_header,
         row_height_twip: row_props.map(|r| r.row_height_twip).unwrap_or(0),
         row_height_exact: row_props.map(|r| r.row_height_exact).unwrap_or(false),
+        left_indent_twip: row_props.map(|r| r.left_indent_twip).unwrap_or(0),
         table_borders: row_props
             .map(|r| r.table_borders.clone())
             .unwrap_or_default(),

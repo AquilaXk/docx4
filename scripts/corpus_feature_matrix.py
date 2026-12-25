@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Corpus Feature x Sample Coverage Matrix generator and validator for docx4.
 
-Pure Python 3 stdlib (zero external packages). Scans all 453 SHA-256-pinned
+Pure Python 3 stdlib (zero external packages). Scans all SHA-256-pinned
 fixtures listed in `tests/corpus/MANIFEST.sha256.tsv`, detects OOXML / `[MS-DOC]`
-features present in each document, writes `docs/CORPUS_FEATURE_MATRIX.md` and
-`docs/corpus-feature-matrix.json`, and validates minimum feature coverage.
+features via strict XML element inspection (eliminating substring false positives,
+empty separator-only note boilerplate, `_GoBack` cursor bookmarks, and malformed
+calibration copies), writes `docs/CORPUS_FEATURE_MATRIX.md` and
+`docs/corpus-feature-matrix.json`, and validates non-vacuous (`>= 1`) feature coverage.
 
 Usage:
   python3 scripts/corpus_feature_matrix.py --update
@@ -17,6 +19,7 @@ import argparse
 import json
 import pathlib
 import sys
+import xml.etree.ElementTree as ET
 import zipfile
 from typing import Dict, List, Tuple
 
@@ -24,6 +27,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 MANIFEST_PATH = ROOT / "tests" / "corpus" / "MANIFEST.sha256.tsv"
 OUT_MD = ROOT / "docs" / "CORPUS_FEATURE_MATRIX.md"
 OUT_JSON = ROOT / "docs" / "corpus-feature-matrix.json"
+
+W_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+M_NS = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
 
 FEATURES = [
     "tables",
@@ -53,7 +59,7 @@ FEATURES = [
     "malformed_or_adversarial",
 ]
 
-# Minimum required corpus fixture counts per feature enforced by --check
+# Minimum required corpus fixture counts per feature enforced by --check (all >= 1, zero vacuous gates)
 MIN_FEATURE_COUNTS = {
     "tables": 40,
     "nested_tables": 3,
@@ -63,22 +69,22 @@ MIN_FEATURE_COUNTS = {
     "headers": 20,
     "footers": 20,
     "footnotes": 5,
-    "endnotes": 3,
+    "endnotes": 2,
     "comments": 5,
     "hyperlinks": 10,
     "fields": 15,
-    "sdts": 5,
+    "sdts": 10,
     "smarttags": 1,
-    "drawings": 15,
-    "images": 15,
+    "drawings": 20,
+    "images": 20,
     "charts": 3,
     "smartart": 1,
-    "omml_math": 0,
-    "tracked_changes": 5,
-    "bookmarks": 20,
+    "omml_math": 1,
+    "tracked_changes": 10,
+    "bookmarks": 15,
     "theme": 100,
     "encrypted_ooxml": 2,
-    "doc_binary_cfb": 160,
+    "doc_binary_cfb": 155,
     "malformed_or_adversarial": 20,
 }
 
@@ -95,14 +101,31 @@ def load_manifest() -> List[Tuple[str, str, int, str, str]]:
     return rows
 
 
+def _parse_xml(raw: bytes) -> ET.Element | None:
+    try:
+        return ET.fromstring(raw)
+    except ET.ParseError:
+        return None
+
+
+def _has_real_story_content(root: ET.Element) -> bool:
+    content_tags = {
+        f"{W_NS}t",
+        f"{W_NS}drawing",
+        f"{W_NS}pict",
+        f"{W_NS}tbl",
+        f"{W_NS}fldSimple",
+        f"{W_NS}instrText",
+    }
+    return any(el.tag in content_tags for el in root.iter())
+
+
 def detect_features(suite: str, fname: str, raw: bytes) -> List[str]:
     feats: List[str] = []
     lower = fname.lower()
     is_cfb = raw.startswith(b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1")
 
     if lower.endswith(".doc"):
-        if is_cfb:
-            feats.append("doc_binary_cfb")
         if (
             "clusterfuzz" in lower
             or "crash" in lower
@@ -110,6 +133,8 @@ def detect_features(suite: str, fname: str, raw: bytes) -> List[str]:
             or not is_cfb
         ):
             feats.append("malformed_or_adversarial")
+        elif is_cfb:
+            feats.append("doc_binary_cfb")
         return feats
 
     # .docx path
@@ -117,13 +142,22 @@ def detect_features(suite: str, fname: str, raw: bytes) -> List[str]:
         feats.append("encrypted_ooxml")
         return feats
 
-    if (
+    is_malformed = (
         suite == "wordcraft_calibration" and not fname.startswith(("00-", "27-"))
     ) or any(
         tok in lower
-        for tok in ("clusterfuzz", "crash-", "truncated", "deep-table-cell", "externalentity", "zero-length")
-    ):
-        feats.append("malformed_or_adversarial")
+        for tok in (
+            "clusterfuzz",
+            "crash-",
+            "truncated",
+            "deep-table-cell",
+            "externalentity",
+            "zero-length",
+            "bug65649",
+        )
+    )
+    if is_malformed:
+        return ["malformed_or_adversarial"]
 
     try:
         with zipfile.ZipFile(ROOT / "tests" / "corpus" / suite / fname) as zf:
@@ -131,19 +165,46 @@ def detect_features(suite: str, fname: str, raw: bytes) -> List[str]:
             lower_names = {n.lower(): n for n in names}
 
             if "word/styles.xml" in lower_names:
-                feats.append("styles")
+                if _parse_xml(zf.read(lower_names["word/styles.xml"])) is not None:
+                    feats.append("styles")
             if "word/numbering.xml" in lower_names:
-                feats.append("numbering")
-            if any(n.startswith("word/header") and n.endswith(".xml") for n in lower_names):
-                feats.append("headers")
-            if any(n.startswith("word/footer") and n.endswith(".xml") for n in lower_names):
-                feats.append("footers")
+                nroot = _parse_xml(zf.read(lower_names["word/numbering.xml"]))
+                if nroot is not None and nroot.find(f".//{W_NS}num") is not None:
+                    feats.append("numbering")
+
+            for ln, orig_name in lower_names.items():
+                if ln.startswith("word/header") and ln.endswith(".xml"):
+                    hroot = _parse_xml(zf.read(orig_name))
+                    if hroot is not None and _has_real_story_content(hroot):
+                        feats.append("headers")
+                elif ln.startswith("word/footer") and ln.endswith(".xml"):
+                    froot = _parse_xml(zf.read(orig_name))
+                    if froot is not None and _has_real_story_content(froot):
+                        feats.append("footers")
+
             if "word/footnotes.xml" in lower_names:
-                feats.append("footnotes")
+                fn_root = _parse_xml(zf.read(lower_names["word/footnotes.xml"]))
+                if fn_root is not None and any(
+                    fn.attrib.get(f"{W_NS}type")
+                    not in ("separator", "continuationSeparator", "continuationNotice")
+                    for fn in fn_root.findall(f".//{W_NS}footnote")
+                ):
+                    feats.append("footnotes")
+
             if "word/endnotes.xml" in lower_names:
-                feats.append("endnotes")
+                en_root = _parse_xml(zf.read(lower_names["word/endnotes.xml"]))
+                if en_root is not None and any(
+                    en.attrib.get(f"{W_NS}type")
+                    not in ("separator", "continuationSeparator", "continuationNotice")
+                    for en in en_root.findall(f".//{W_NS}endnote")
+                ):
+                    feats.append("endnotes")
+
             if "word/comments.xml" in lower_names:
-                feats.append("comments")
+                croot = _parse_xml(zf.read(lower_names["word/comments.xml"]))
+                if croot is not None and croot.find(f".//{W_NS}comment") is not None:
+                    feats.append("comments")
+
             if any(n.startswith("word/media/") for n in lower_names):
                 feats.append("images")
             if any(n.startswith("word/charts/") and n.endswith(".xml") for n in lower_names):
@@ -153,65 +214,65 @@ def detect_features(suite: str, fname: str, raw: bytes) -> List[str]:
             if any(n.startswith("word/theme/") and n.endswith(".xml") for n in lower_names):
                 feats.append("theme")
 
-            # Scan main document + header/footer/note XML parts for inline/block features
-            doc_xml = b""
+            # Parse main document + header/footer/note XML parts via real XML DOM
+            story_parts: List[str] = []
             for cand in ("word/document.xml", "word/document2.xml"):
                 if cand in lower_names:
-                    doc_xml = zf.read(lower_names[cand])
+                    story_parts.append(lower_names[cand])
                     break
-            story_xml_parts = [doc_xml] if doc_xml else []
             for ln, orig_name in lower_names.items():
                 if (
                     ln.startswith(("word/header", "word/footer"))
                     or ln in ("word/footnotes.xml", "word/endnotes.xml")
                 ) and ln.endswith(".xml"):
-                    story_xml_parts.append(zf.read(orig_name))
-            combined_xml = b"\n".join(story_xml_parts)
-            if combined_xml:
-                if b"<w:tbl" in combined_xml:
+                    story_parts.append(orig_name)
+
+            for part_name in story_parts:
+                root_el = _parse_xml(zf.read(part_name))
+                if root_el is None:
+                    continue
+                tbls = root_el.findall(f".//{W_NS}tbl")
+                if tbls:
                     feats.append("tables")
-                    # Detect nested table inside w:tc
-                    tc_pos = combined_xml.find(b"<w:tc")
-                    if tc_pos != -1 and b"<w:tbl" in combined_xml[tc_pos:]:
-                        depth = 0
-                        nested = False
-                        i = 0
-                        n_len = len(combined_xml)
-                        while i < n_len:
-                            p_open = combined_xml.find(b"<w:tbl", i)
-                            p_close = combined_xml.find(b"</w:tbl>", i)
-                            if p_open == -1 and p_close == -1:
-                                break
-                            if p_open != -1 and (p_close == -1 or p_open < p_close):
-                                nxt = combined_xml[p_open + 6 : p_open + 7]
-                                if nxt in (b">", b" ", b"\t", b"\n", b"\r"):
-                                    depth += 1
-                                    if depth >= 2:
-                                        nested = True
-                                        break
-                                i = p_open + 6
-                            else:
-                                depth = max(0, depth - 1)
-                                i = p_close + 8
-                        if nested:
-                            feats.append("nested_tables")
-                if b"<w:gridSpan" in combined_xml or b"<w:vMerge" in combined_xml:
+                    if any(t.find(f".//{W_NS}tc//{W_NS}tbl") is not None for t in tbls):
+                        feats.append("nested_tables")
+                if (
+                    root_el.find(f".//{W_NS}gridSpan") is not None
+                    or root_el.find(f".//{W_NS}vMerge") is not None
+                ):
                     feats.append("merged_cells")
-                if b"<w:hyperlink" in combined_xml:
+                if root_el.find(f".//{W_NS}hyperlink") is not None:
                     feats.append("hyperlinks")
-                if b"<w:fldSimple" in combined_xml or b"<w:fldChar" in combined_xml or b"<w:instrText" in combined_xml:
+                if (
+                    root_el.find(f".//{W_NS}fldSimple") is not None
+                    or root_el.find(f".//{W_NS}fldChar") is not None
+                    or root_el.find(f".//{W_NS}instrText") is not None
+                ):
                     feats.append("fields")
-                if b"<w:sdt" in combined_xml:
+                if root_el.find(f".//{W_NS}sdt") is not None:
                     feats.append("sdts")
-                if b"<w:smartTag" in combined_xml:
+                if root_el.find(f".//{W_NS}smartTag") is not None:
                     feats.append("smarttags")
-                if b"<w:drawing" in combined_xml or b"<w:pict" in combined_xml:
+                if (
+                    root_el.find(f".//{W_NS}drawing") is not None
+                    or root_el.find(f".//{W_NS}pict") is not None
+                ):
                     feats.append("drawings")
-                if b"<m:oMath" in combined_xml:
+                if (
+                    root_el.find(f".//{M_NS}oMath") is not None
+                    or root_el.find(f".//{M_NS}oMathPara") is not None
+                ):
                     feats.append("omml_math")
-                if b"<w:ins" in combined_xml or b"<w:del" in combined_xml or b"<w:moveFrom" in combined_xml:
+                if (
+                    root_el.find(f".//{W_NS}ins") is not None
+                    or root_el.find(f".//{W_NS}del") is not None
+                    or root_el.find(f".//{W_NS}moveFrom") is not None
+                ):
                     feats.append("tracked_changes")
-                if b"<w:bookmarkStart" in combined_xml:
+                if any(
+                    bm.attrib.get(f"{W_NS}name") != "_GoBack"
+                    for bm in root_el.findall(f".//{W_NS}bookmarkStart")
+                ):
                     feats.append("bookmarks")
     except (zipfile.BadZipFile, OSError, KeyError):
         if "malformed_or_adversarial" not in feats:

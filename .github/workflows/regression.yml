@@ -21,20 +21,23 @@ env:
 
 jobs:
   corpus-and-visual-parity:
-    name: Corpus (453 docs) & Headless Reference Visual Regression
+    name: Corpus (454 docs) & Headless Reference Visual Regression
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - name: Install Headless Reference Renderer (soffice), Poppler & Reference Fonts
+      - name: Install Headless Reference Renderer (soffice), Poppler & Pinned Reference Fonts
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libreoffice-writer poppler-utils \
-            fonts-crosextra-carlito fonts-crosextra-caladea \
             fonts-liberation fonts-dejavu-core fonts-noto-cjk
-          fc-cache -f
+          # Register pinned repo assets/fonts (Carlito v1.103, Caladea v1.002, LiberationSerif v2.1.5)
+          # ahead of distro fonts so soffice and docx4 share identical metric tables across OSes.
+          sudo mkdir -p /usr/local/share/fonts/docx4
+          sudo cp assets/fonts/*.ttf /usr/local/share/fonts/docx4/
+          sudo fc-cache -f
           fc-match "Calibri" || true
           fc-match "Cambria" || true
           fc-match "Arial" || true
@@ -45,31 +48,40 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      - name: Verify Corpus SHA-256 Manifest (453 Fixtures)
+      - name: Verify Corpus SHA-256 Manifest (454 Fixtures)
         run: python3 scripts/audit_genuine_loc.py --verify-corpus
 
       - name: Build Release Binaries (docx4 & docx4-corpus)
         run: cargo build --release -p docx4-cli --bin docx4 -p docx4 --bin docx4-corpus --locked
 
-      - name: Run Full Corpus, Proptest/Fuzz & Visual Parity Gate (25 real corpus docs / 33 pages)
+      - name: Run Full Corpus, Roundtrip Reopen & 52-Doc Stratified Visual Parity Ratchet
         env:
           DOCX4_FONT_DIR: ${{ github.workspace }}/assets/fonts
         run: |
           cargo test --release --workspace --locked -- --nocapture
           cargo bench -p docx4 --locked
+          python3 scripts/corpus_roundtrip_reopen.py \
+            --cli ./target/release/docx4 \
+            --workers 4
           python3 scripts/visual_parity_writer.py \
             --cli ./target/release/docx4 \
             --dpi 150 \
+            --workers 4 \
             --out-dir target/visual-regression \
             --strict-pages \
-            --min-ssim 0.92 \
-            --min-w16 97.5 \
-            --min-fg-w16 22.0 \
-            --min-ink-iou 0.38 \
-            --min-doc-ssim 0.65 \
-            --min-doc-w16 90.0 \
-            --min-doc-fg-w16 1.5 \
-            --min-doc-ink-iou 0.06
+            --baseline docs/visual-baseline.json \
+            --max-ssim-drop 0.015 \
+            --max-w16-drop 0.5 \
+            --max-fg-drop 1.5 \
+            --max-iou-drop 0.02 \
+            --min-ssim 0.95 \
+            --min-w16 98.5 \
+            --min-fg-w16 30.0 \
+            --min-ink-iou 0.50 \
+            --min-doc-ssim 0.60 \
+            --min-doc-w16 91.0 \
+            --min-doc-fg-w16 2.0 \
+            --min-doc-ink-iou 0.05
 
       - name: Upload Visual Regression Report
         if: always()

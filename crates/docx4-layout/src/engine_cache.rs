@@ -157,6 +157,7 @@ pub(crate) struct VisualAssets<'a> {
     pub(crate) charts: Option<&'a HashMap<String, Arc<ChartSpaceModel>>>,
     pub(crate) smartart_scenes: Option<&'a HashMap<String, Arc<DrawingScene>>>,
     pub(crate) auto_hyphenation: bool,
+    pub(crate) default_tab_stop_twip: i32,
 }
 
 impl<'a> VisualAssets<'a> {
@@ -166,6 +167,7 @@ impl<'a> VisualAssets<'a> {
             charts: Some(&stories.charts),
             smartart_scenes: Some(&stories.smartart_scenes),
             auto_hyphenation: stories.auto_hyphenation,
+            default_tab_stop_twip: stories.default_tab_stop_twip,
         }
     }
 
@@ -712,7 +714,8 @@ impl LayoutEngine {
             &stories.headers_by_rel,
         ) {
             let mut hy = sect.header_margin;
-            for hb in &hdr.blocks {
+            let mut prev_h_after = Twip::ZERO;
+            for (h_idx, hb) in hdr.blocks.iter().enumerate() {
                 if let Block::Paragraph(hp) = hb {
                     let hl = layout_paragraph_full(
                         hp,
@@ -727,10 +730,26 @@ impl LayoutEngine {
                         field_ctx,
                     );
                     chrome_dirty = chrome_dirty.union(hl.field_dirty_mask);
-                    for line in &hl.lines {
+                    if h_idx > 0 {
+                        hy += Twip(prev_h_after.0.max(hl.space_before.0));
+                    }
+                    let n_hl = hl.lines.len();
+                    for (l_idx, line) in hl.lines.iter().enumerate() {
+                        emit_paragraph_line_box_decorations(
+                            &mut page.commands,
+                            styles,
+                            &hl.p_style,
+                            body_left,
+                            hy,
+                            body_width,
+                            line.height_twip,
+                            l_idx == 0,
+                            l_idx + 1 == n_hl,
+                        );
                         emit_line_commands_only(&mut page, body_left, hy, line);
                         hy += line.height_twip;
                     }
+                    prev_h_after = hl.space_after;
                 }
             }
             if sect.margin_top.0 > 0 && hy.0 + 120 > eff_top.0 {
@@ -745,8 +764,9 @@ impl LayoutEngine {
             stories.even_and_odd_headers,
             &stories.footers_by_rel,
         ) {
-            let mut f_lines = Vec::new();
+            let mut f_paras = Vec::new();
             let mut total_fh = 0i32;
+            let mut prev_f_after = Twip::ZERO;
             for fb in &ftr.blocks {
                 if let Block::Paragraph(fp) = fb {
                     let fl = layout_paragraph_full(
@@ -762,18 +782,41 @@ impl LayoutEngine {
                         field_ctx,
                     );
                     chrome_dirty = chrome_dirty.union(fl.field_dirty_mask);
-                    for l in fl.lines {
+                    let gap = if !f_paras.is_empty() {
+                        prev_f_after.0.max(fl.space_before.0)
+                    } else {
+                        0
+                    };
+                    total_fh += gap;
+                    for l in &fl.lines {
                         total_fh += l.height_twip.0;
-                        f_lines.push(l);
                     }
+                    prev_f_after = fl.space_after;
+                    f_paras.push((gap, fl));
                 }
             }
+            total_fh += prev_f_after.0;
             let fy_start =
                 Twip((sect.page_height.0 - sect.footer_margin.0 - total_fh).max(eff_top.0 + 720));
             let mut fy = fy_start;
-            for line in &f_lines {
-                emit_line_commands_only(&mut page, body_left, fy, line);
-                fy += line.height_twip;
+            for (gap, fl) in &f_paras {
+                fy += Twip(*gap);
+                let n_fl = fl.lines.len();
+                for (l_idx, line) in fl.lines.iter().enumerate() {
+                    emit_paragraph_line_box_decorations(
+                        &mut page.commands,
+                        styles,
+                        &fl.p_style,
+                        body_left,
+                        fy,
+                        body_width,
+                        line.height_twip,
+                        l_idx == 0,
+                        l_idx + 1 == n_fl,
+                    );
+                    emit_line_commands_only(&mut page, body_left, fy, line);
+                    fy += line.height_twip;
+                }
             }
             if sect.margin_bottom.0 > 0 && fy_start.0 - 120 < eff_bottom.0 {
                 eff_bottom = Twip((fy_start.0 - 120).max(eff_top.0 + 720));

@@ -225,6 +225,7 @@ pub struct DocChpProps {
     pub color_hex: Option<String>,
     pub highlight_name: Option<&'static str>,
     pub superscript_sub: u8,
+    pub char_spacing_twip: i32,
     pub pic_fc: Option<u32>,
 }
 
@@ -252,6 +253,7 @@ impl Default for DocChpProps {
             color_hex: None,
             highlight_name: None,
             superscript_sub: 0,
+            char_spacing_twip: 0,
             pic_fc: None,
         }
     }
@@ -399,6 +401,9 @@ impl DocChpProps {
                 0x0855 if !op.is_empty() => self.special_char = op[0] != 0,
                 0x2A3E if !op.is_empty() => self.underline = op[0] != 0,
                 0x2A48 if !op.is_empty() => self.superscript_sub = op[0],
+                0x8840 if op.len() >= 2 => {
+                    self.char_spacing_twip = i16::from_le_bytes([op[0], op[1]]) as i32;
+                }
                 0x4A43 if op.len() >= 2 => {
                     self.font_size_half_pt = u16::from_le_bytes([op[0], op[1]]).max(2);
                 }

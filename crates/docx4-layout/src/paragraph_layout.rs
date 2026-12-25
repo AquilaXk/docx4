@@ -32,6 +32,13 @@ fn apply_list_marker_indents(
         if para_props.indent_left.is_none() {
             if let Some(il) = lm.indent_left {
                 p_style.indent_left = il;
+                if let Some(fl) = para_props.indent_first_line {
+                    if para_props.indent_hanging.is_none() && fl.0 > 0 && il.0 > fl.0 {
+                        p_style.indent_hanging = Twip(il.0 - fl.0);
+                        p_style.indent_first_line = Twip::ZERO;
+                        return;
+                    }
+                }
             }
         }
         if para_props.indent_hanging.is_none() && para_props.indent_first_line.is_none() {
@@ -544,6 +551,51 @@ pub(crate) fn layout_paragraph_full(
                     });
                     *byte_cursor += 1;
                 }
+                RunItem::Opaque(el) if el.qname == "w:ptab" => {
+                    let ff = styles.font_for_char(&rs, ' ');
+                    let (asc, desc, sh) = fonts
+                        .vertical_metrics(&ff, rs.bold)
+                        .scaled_vertical_twips(rs.size_hps);
+                    let alignment = match el
+                        .attr("w:alignment")
+                        .or_else(|| el.attr("alignment"))
+                        .unwrap_or("left")
+                    {
+                        "right" => TabStopKind::Right,
+                        "center" => TabStopKind::Center,
+                        _ => TabStopKind::Left,
+                    };
+                    let leader = match el
+                        .attr("w:leader")
+                        .or_else(|| el.attr("leader"))
+                        .unwrap_or("none")
+                    {
+                        "dot" => TabLeaderKind::Dot,
+                        "hyphen" => TabLeaderKind::Hyphen,
+                        "underscore" => TabLeaderKind::Underscore,
+                        "middleDot" => TabLeaderKind::MiddleDot,
+                        _ => TabLeaderKind::None,
+                    };
+                    atoms.push(Atom {
+                        utf8_start: *byte_cursor,
+                        utf8_end: *byte_cursor + 1,
+                        ch: '\t',
+                        font_family: ff,
+                        r_style: rs.clone(),
+                        rev_decoration: rev_dec,
+                        footnote_ref: None,
+                        endnote_ref: None,
+                        comment_ref: None,
+                        baseline_shift: Twip::ZERO,
+                        advance: Twip(720),
+                        asc,
+                        desc,
+                        single_h: sh,
+                        visual: InlineVisualPayload::PositionalTab { alignment, leader },
+                        break_after: LineAfterBreak::None,
+                    });
+                    *byte_cursor += 1;
+                }
                 RunItem::Opaque(el)
                     if el.qname == "w:drawing" || el.qname == "mc:AlternateContent" =>
                 {
@@ -1036,22 +1088,36 @@ pub(crate) fn layout_paragraph_full(
     }
 
     let def_r = styles.resolve_run(&para.props, &docx4_model::RunProps::default(), None);
-    let build_marker_cmd = |base_off: Twip| -> Option<DrawCmd> {
-        let lm = list_marker?;
+    let marker_metrics = list_marker.and_then(|lm| {
         if lm.text.is_empty() {
             return None;
         }
-        let marker_x = Twip((p_style.indent_left.0 - p_style.indent_hanging.0).max(0));
         let ff = lm
             .font_family
             .clone()
             .unwrap_or_else(|| styles.font_for_char(&def_r, lm.text.chars().next().unwrap_or('1')));
+        let mut mw = 0i32;
+        for ch in lm.text.chars() {
+            mw += fonts
+                .char_advance_styled_twip(&ff, def_r.bold, false, ch, def_r.size_hps)
+                .0;
+        }
+        let default_x = Twip((p_style.indent_left.0 - p_style.indent_hanging.0).max(0));
+        Some((default_x, mw, ff))
+    });
+    let build_marker_cmd_at = |base_off: Twip, override_x: Option<Twip>| -> Option<DrawCmd> {
+        let lm = list_marker?;
+        if lm.text.is_empty() {
+            return None;
+        }
+        let (default_x, _, ff) = marker_metrics.as_ref()?;
+        let marker_x = override_x.unwrap_or(*default_x);
         let col = lm
             .color_hex
             .clone()
             .unwrap_or_else(|| def_r.color_hex.clone());
         Some(DrawCmd::DrawGlyphCluster {
-            font_family: ff,
+            font_family: ff.clone(),
             size_hps: def_r.size_hps,
             bold: def_r.bold,
             italic: false,
@@ -1068,7 +1134,7 @@ pub(crate) fn layout_paragraph_full(
             .vertical_metrics(&ff, def_r.bold)
             .scaled_vertical_twips(def_r.size_hps);
         let (line_h, base_off) = compute_word_line_box(&p_style, asc, sh, sh, doc_grid_pitch);
-        let mcmd = build_marker_cmd(base_off);
+        let mcmd = build_marker_cmd_at(base_off, None);
         let mut pre = Vec::new();
         if let Some(c) = mcmd {
             pre.push(c);
@@ -1159,9 +1225,14 @@ pub(crate) fn layout_paragraph_full(
         }
     }
 
+    let default_tab_stop = if visual_assets.default_tab_stop_twip > 0 {
+        Twip(visual_assets.default_tab_stop_twip.max(20))
+    } else {
+        Twip(720)
+    };
     let tab_table = crate::tab_leader_solver::ResolvedTabTable::build(
         &p_style.tabs,
-        Twip(720),
+        default_tab_stop,
         p_style.indent_left,
         p_style.indent_hanging,
     );
@@ -1239,6 +1310,27 @@ pub(crate) fn layout_paragraph_full(
                 (p_style.indent_left.0 + p_style.indent_first_line.0 - p_style.indent_hanging.0)
                     .max(0),
             )
+        } else if is_first_line
+            && dc_indent == 0
+            && !matches!(
+                p_style.justification,
+                Justification::Center | Justification::End
+            )
+        {
+            if let Some((mx, mw, _)) = &marker_metrics {
+                if mx.0 + *mw + 20 > p_style.indent_left.0 {
+                    let (next_tab_x, _, _) = resolve_next_tab(mx.0 + *mw + 40);
+                    Twip(
+                        next_tab_x
+                            .min(avail_width.0 - 360)
+                            .max(p_style.indent_left.0),
+                    )
+                } else {
+                    p_style.indent_left
+                }
+            } else {
+                p_style.indent_left
+            }
         } else {
             p_style.indent_left + Twip(dc_indent)
         };
@@ -1286,8 +1378,32 @@ pub(crate) fn layout_paragraph_full(
                 continue;
             }
             if a.ch == '\t' {
+                if let InlineVisualPayload::PositionalTab { alignment, .. } = a.visual {
+                    match alignment {
+                        TabStopKind::Right | TabStopKind::Center => {
+                            // Text following a right/center positional tab is laid out to the left
+                            // of the target edge, so only reserve minimum inter-segment gap here.
+                            cur_w += 40;
+                        }
+                        _ => {
+                            let tab_adv = (line_x.0 - (line_x.0 + cur_w)).max(40);
+                            cur_w = (cur_w + tab_adv).min(max_w);
+                        }
+                    }
+                    last_break_end = Some(idx + 1);
+                    idx += 1;
+                    continue;
+                }
                 let (target_x, _, _) = resolve_next_tab(line_x.0 + cur_w);
                 let tab_adv = (target_x - (line_x.0 + cur_w)).max(40);
+                if cur_w + tab_adv > max_w && idx > start_idx {
+                    if cur_w >= max_w {
+                        break;
+                    }
+                    // Consume this tab to fill right up to the right margin, then wrap subsequent items.
+                    idx += 1;
+                    break;
+                }
                 cur_w += tab_adv;
                 last_break_end = Some(idx + 1);
                 idx += 1;
@@ -1428,7 +1544,17 @@ pub(crate) fn layout_paragraph_full(
         let mut measured_vis_w = 0i32;
         for (si, a) in slice[..last_non_space].iter().enumerate() {
             if a.ch == '\t' {
-                let (tx, tkind, _) = resolve_next_tab(line_x.0 + measured_vis_w);
+                let (tx, tkind, _) = match a.visual {
+                    InlineVisualPayload::PositionalTab { alignment, leader } => {
+                        let ptx = match alignment {
+                            TabStopKind::Right => avail_width.0 - p_style.indent_right.0,
+                            TabStopKind::Center => line_x.0 + max_w / 2,
+                            _ => line_x.0,
+                        };
+                        (ptx, alignment, leader)
+                    }
+                    _ => resolve_next_tab(line_x.0 + measured_vis_w),
+                };
                 let mut seg_w = 0i32;
                 let mut dec_w = None;
                 for nxt in &slice[(si + 1)..last_non_space] {
@@ -1444,7 +1570,7 @@ pub(crate) fn layout_paragraph_full(
                     TabStopKind::Center => tx - seg_w / 2,
                     TabStopKind::Right => tx - seg_w,
                     TabStopKind::Decimal => tx - dec_w.unwrap_or(seg_w),
-                    _ => tx,
+                    _ => tx.min(line_x.0 + max_w),
                 };
                 measured_vis_w = (shifted_target - line_x.0).max(measured_vis_w + 40);
             } else {
@@ -1603,7 +1729,17 @@ pub(crate) fn layout_paragraph_full(
             let mut adv = a.advance;
             let mut tab_leader_info = None;
             if a.ch == '\t' {
-                let (tx, tkind, tleader) = resolve_next_tab(line_x.0 + x_cursor.0);
+                let (tx, tkind, tleader) = match a.visual {
+                    InlineVisualPayload::PositionalTab { alignment, leader } => {
+                        let ptx = match alignment {
+                            TabStopKind::Right => avail_width.0 - p_style.indent_right.0,
+                            TabStopKind::Center => line_x.0 + max_w / 2,
+                            _ => line_x.0,
+                        };
+                        (ptx, alignment, leader)
+                    }
+                    _ => resolve_next_tab(line_x.0 + x_cursor.0),
+                };
                 let mut seg_w = 0i32;
                 let mut dec_w = None;
                 for nxt in &slice[(s_i + 1)..last_non_space] {
@@ -1619,7 +1755,7 @@ pub(crate) fn layout_paragraph_full(
                     TabStopKind::Center => tx - seg_w / 2,
                     TabStopKind::Right => tx - seg_w,
                     TabStopKind::Decimal => tx - dec_w.unwrap_or(seg_w),
-                    _ => tx,
+                    _ => tx.min(line_x.0 + max_w),
                 };
                 let span_w = Twip((shifted_target - (line_x.0 + x_cursor.0)).max(40));
                 adv = span_w;
@@ -1641,7 +1777,10 @@ pub(crate) fn layout_paragraph_full(
             ) {
                 has_revision = true;
             }
-            if !matches!(a.visual, InlineVisualPayload::None) {
+            if !matches!(
+                a.visual,
+                InlineVisualPayload::None | InlineVisualPayload::PositionalTab { .. }
+            ) {
                 inline_visuals.push((x_cursor, a.visual.clone()));
             }
             let txt = if a.ch == '\u{FFFC}' || a.ch == '\n' || a.ch == '\t' {
@@ -1727,8 +1866,19 @@ pub(crate) fn layout_paragraph_full(
             }
         }
 
+        let marker_override_x = if is_first_line {
+            match (p_style.justification, &marker_metrics) {
+                (Justification::Center | Justification::End, Some((_, mw, _))) => {
+                    let text_start_x = line_x.0 + align_shift;
+                    Some(Twip((text_start_x - *mw - 180).max(0)))
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
         let marker_cmd = if is_first_line {
-            build_marker_cmd(baseline_off)
+            build_marker_cmd_at(baseline_off, marker_override_x)
         } else {
             None
         };

@@ -129,10 +129,17 @@ jobs:
         with:
           tool: cargo-fuzz
 
-      - name: Build All 4 libFuzzer Targets & Run Short Smoke Corpus Pass
+      - name: Build All 4 libFuzzer Targets & Run Seeded Corpus Replay / Extended Scheduled Fuzz
         run: |
           cargo +nightly fuzz build --target x86_64-unknown-linux-gnu
-          cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_xml_parse -- -runs=256 -max_total_time=10
-          cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_docx_open_save -- -runs=128 -max_total_time=10
-          cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_docbin_open -- -runs=128 -max_total_time=10
-          cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_layout_render -- -runs=64 -max_total_time=10
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_xml_parse fuzz/corpus/fuzz_xml_parse -- -max_total_time=60
+            cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_docx_open_save fuzz/corpus/fuzz_docx_open_save -- -max_total_time=60
+            cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_docbin_open fuzz/corpus/fuzz_docbin_open -- -max_total_time=60
+            cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_layout_render fuzz/corpus/fuzz_layout_render -- -max_total_time=60
+          else
+            cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_xml_parse fuzz/corpus/fuzz_xml_parse -- -runs=256 -max_total_time=10
+            cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_docx_open_save fuzz/corpus/fuzz_docx_open_save -- -runs=128 -max_total_time=10
+            cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_docbin_open fuzz/corpus/fuzz_docbin_open -- -runs=128 -max_total_time=10
+            cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_layout_render fuzz/corpus/fuzz_layout_render -- -runs=64 -max_total_time=10
+          fi

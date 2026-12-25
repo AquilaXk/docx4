@@ -9,6 +9,7 @@ parity, and docx4-PNG vs docx4-PDF consistency.
 """
 
 import argparse
+import concurrent.futures
 import json
 import math
 import os
@@ -23,6 +24,7 @@ from typing import Dict, List, Optional, Tuple
 
 
 DEFAULT_DOCUMENTS = [
+    # Original 25 real corpus documents (100% retained for apples-to-apples continuity)
     "tests/corpus/poi_word_samples/61745.docx",
     "tests/corpus/poi_word_samples/chartex.docx",
     "tests/corpus/poi_word_samples/DiffFirstPageHeadFoot.docx",
@@ -48,6 +50,38 @@ DEFAULT_DOCUMENTS = [
     "tests/corpus/apache_poi_doc/52420.doc",
     "tests/corpus/apache_poi_doc/56880.doc",
     "tests/corpus/apache_poi_doc/Bug44603.doc",
+    # Round 2 stratified expansion (+27 docs -> 52 real corpus docs):
+    # OMML equations, styles, colors, highlights, tabs, alignment, line spacing, CJK/RTL
+    "tests/corpus/docx4_cleanroom/omml_equations.docx",
+    "tests/corpus/word_real_samples/spec_par-alignment.docx",
+    "tests/corpus/word_real_samples/spec_fnt-color.docx",
+    "tests/corpus/word_real_samples/spec_txt-font-highlight-color.docx",
+    "tests/corpus/word_real_samples/spec_run-char-style.docx",
+    "tests/corpus/word_real_samples/spec_run-enumerated-props.docx",
+    "tests/corpus/word_real_samples/spec_sty-known-styles.docx",
+    "tests/corpus/word_real_samples/spec_tab-stops.docx",
+    # Tables, cell props, column props, vertical alignment, gridAfter, table alignment
+    "tests/corpus/word_real_samples/spec_tbl-2x2-table.docx",
+    "tests/corpus/word_real_samples/spec_tbl-cell-props.docx",
+    "tests/corpus/word_real_samples/spec_tbl-col-props.docx",
+    "tests/corpus/word_real_samples/spec_tbl-cell-access.docx",
+    "tests/corpus/docx_rs_samples/fixtures__table_valign__table_valign.docx",
+    "tests/corpus/docx_rs_samples/fixtures__grid_after__grid_after.docx",
+    "tests/corpus/poi_word_samples/table-alignment.docx",
+    # Numbering, headers/footers, odd/even, first-page, notes, tracked changes, CJK spacing
+    "tests/corpus/word_real_samples/spec_num-having-numbering-part.docx",
+    "tests/corpus/word_real_samples/spec_hdr-header-footer.docx",
+    "tests/corpus/word_real_samples/spec_sct-first-page-hdrftr.docx",
+    "tests/corpus/word_real_samples/spec_doc-odd-even-hdrs.docx",
+    "tests/corpus/docx_rs_samples/fixtures__dstrike__dstrike.docx",
+    "tests/corpus/docx_rs_samples/fixtures__highlight_and_underline__highlight_and_underline.docx",
+    "tests/corpus/docx_rs_samples/fixtures__header_footer__header_footer.docx",
+    "tests/corpus/docx_rs_samples/fixtures__footer__footer.docx",
+    "tests/corpus/docx_rs_samples/fixtures__footnotes__footnotes.docx",
+    # Binary .doc tables, lists, multi-column
+    "tests/corpus/apache_poi_doc/simple-table.doc",
+    "tests/corpus/apache_poi_doc/simple-list.doc",
+    "tests/corpus/apache_poi_doc/57603-seven_columns.doc",
 ]
 
 SELF_ARTIFACT_DOCUMENTS = [
@@ -493,6 +527,86 @@ def render_docx4_pages(
     return docx4_pngs, docx4_pdf_pngs
 
 
+def _evaluate_single_document(
+    task: Tuple[str, str, str, str, str, str, int, str, bool, str],
+) -> Dict[str, object]:
+    (
+        rel_doc,
+        root_str,
+        soffice,
+        pdftoppm,
+        cli_str,
+        font_dir_str,
+        dpi,
+        out_dir_str,
+        save_pngs,
+        tmp_root_str,
+    ) = task
+    root = pathlib.Path(root_str)
+    cli = pathlib.Path(cli_str)
+    font_dir = pathlib.Path(font_dir_str)
+    out_dir = pathlib.Path(out_dir_str)
+    tmp_root = pathlib.Path(tmp_root_str)
+
+    doc_path = (root / rel_doc).resolve()
+    if not doc_path.is_file():
+        raise FileNotFoundError(f"missing visual parity document: {rel_doc}")
+    slug = rel_doc.replace("/", "__")
+    if slug.endswith(".docx"):
+        slug = slug[:-5]
+    elif slug.endswith(".doc"):
+        slug = slug[:-4]
+    work = tmp_root / slug
+    work.mkdir(parents=True, exist_ok=True)
+
+    ref_pngs = render_reference_pages(soffice, pdftoppm, doc_path, work, dpi)
+    d4_pngs, d4_pdf_pngs = render_docx4_pages(cli, pdftoppm, doc_path, work, dpi, font_dir)
+
+    if save_pngs:
+        rdir = out_dir / "renders" / slug
+        rdir.mkdir(parents=True, exist_ok=True)
+        for p in ref_pngs:
+            shutil.copy2(p, rdir / f"ref_{p.name}")
+        for p in d4_pngs:
+            shutil.copy2(p, rdir / f"docx4_{p.name}")
+        for p in d4_pdf_pngs:
+            shutil.copy2(p, rdir / f"docx4pdf_{p.name}")
+
+    page_match = len(d4_pngs) == len(ref_pngs)
+    pages_vs_ref = []
+    pages_pdf_vs_ref = []
+    pages_png_vs_pdf = []
+
+    for i in range(min(len(d4_pngs), len(ref_pngs))):
+        img_d4 = decode_png_rgb(d4_pngs[i])
+        img_ref = decode_png_rgb(ref_pngs[i])
+        m_ref = compare_rgb_images(img_d4, img_ref)
+        m_ref["page"] = i + 1
+        pages_vs_ref.append(m_ref)
+
+        if i < len(d4_pdf_pngs):
+            img_pdf = decode_png_rgb(d4_pdf_pngs[i])
+            m_pdf_ref = compare_rgb_images(img_pdf, img_ref)
+            m_pdf_ref["page"] = i + 1
+            pages_pdf_vs_ref.append(m_pdf_ref)
+
+            m_self = compare_rgb_images(img_d4, img_pdf)
+            m_self["page"] = i + 1
+            pages_png_vs_pdf.append(m_self)
+
+    return {
+        "document": rel_doc,
+        "dpi": dpi,
+        "pages_docx4_png": len(d4_pngs),
+        "pages_docx4_pdf": len(d4_pdf_pngs),
+        "pages_reference": len(ref_pngs),
+        "page_count_match": page_match,
+        "docx4_png_vs_reference": pages_vs_ref,
+        "docx4_pdf_vs_reference": pages_pdf_vs_ref,
+        "docx4_png_vs_docx4_pdf": pages_png_vs_pdf,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="External visual parity verification: docx4 (PNG & PDF) vs headless reference renderer."
@@ -500,10 +614,17 @@ def main() -> int:
     parser.add_argument("--cli", help="Path to docx4 CLI binary")
     parser.add_argument("--dpi", type=int, default=150, help="Rasterization DPI (default: 150)")
     parser.add_argument("--out-dir", default="target/visual-regression", help="Output report directory")
+    parser.add_argument("--workers", type=int, default=min(os.cpu_count() or 2, 4), help="Parallel worker processes (default: min(cpus, 4))")
     parser.add_argument("--save-pngs", action="store_true", help="Copy rendered PNGs into out-dir/renders/")
     parser.add_argument("--docs", nargs="*", help="Optional list of .docx/.doc paths relative to repo root")
     parser.add_argument("--include-self-artifacts", action="store_true", help="Also include self-generated showcase docs under artifacts/ (excluded by default)")
     parser.add_argument("--strict-pages", action="store_true", help="Fail if any document page count differs from headless reference renderer")
+    parser.add_argument("--baseline", default=None, help="Path to committed visual baseline JSON (e.g. docs/visual-baseline.json) for per-document ratchet gating")
+    parser.add_argument("--update-baseline", action="store_true", help="Write measured per-document metrics to --baseline (or docs/visual-baseline.json)")
+    parser.add_argument("--max-ssim-drop", type=float, default=0.015, help="Max allowed per-doc SSIM drop below baseline (default: 0.015)")
+    parser.add_argument("--max-w16-drop", type=float, default=0.5, help="Max allowed per-doc Whole <=16pp drop below baseline (default: 0.5)")
+    parser.add_argument("--max-fg-drop", type=float, default=1.5, help="Max allowed per-doc FG <=16pp drop below baseline (default: 1.5)")
+    parser.add_argument("--max-iou-drop", type=float, default=0.02, help="Max allowed per-doc Ink IoU drop below baseline (default: 0.02)")
     parser.add_argument("--min-ssim", type=float, default=None, help="Fail if mean Whole SSIM falls below threshold")
     parser.add_argument("--min-fg-w16", type=float, default=None, help="Fail if mean FG within16 pct falls below threshold")
     parser.add_argument("--min-fg-w16-1px", type=float, default=None, help="Fail if mean FG +/-1px within16 pct falls below threshold")
@@ -539,70 +660,28 @@ def main() -> int:
     page_mismatches = 0
 
     with tempfile.TemporaryDirectory(prefix="docx4_vparity_") as tmp_str:
-        tmp_root = pathlib.Path(tmp_str)
-        for rel_doc in doc_list:
-            doc_path = (root / rel_doc).resolve()
-            if not doc_path.is_file():
-                sys.exit(f"ERROR: missing visual parity document: {rel_doc}")
-            slug = rel_doc.replace("/", "__")
-            if slug.endswith(".docx"):
-                slug = slug[:-5]
-            elif slug.endswith(".doc"):
-                slug = slug[:-4]
-            work = tmp_root / slug
-            work.mkdir(parents=True, exist_ok=True)
-
-            ref_pngs = render_reference_pages(soffice, pdftoppm, doc_path, work, args.dpi)
-            d4_pngs, d4_pdf_pngs = render_docx4_pages(cli, pdftoppm, doc_path, work, args.dpi, font_dir)
-
-            if args.save_pngs:
-                rdir = out_dir / "renders" / slug
-                rdir.mkdir(parents=True, exist_ok=True)
-                for p in ref_pngs:
-                    shutil.copy2(p, rdir / f"ref_{p.name}")
-                for p in d4_pngs:
-                    shutil.copy2(p, rdir / f"docx4_{p.name}")
-                for p in d4_pdf_pngs:
-                    shutil.copy2(p, rdir / f"docx4pdf_{p.name}")
-
-            page_match = len(d4_pngs) == len(ref_pngs)
-            if not page_match:
-                page_mismatches += 1
-
-            pages_vs_ref = []
-            pages_pdf_vs_ref = []
-            pages_png_vs_pdf = []
-
-            for i in range(min(len(d4_pngs), len(ref_pngs))):
-                img_d4 = decode_png_rgb(d4_pngs[i])
-                img_ref = decode_png_rgb(ref_pngs[i])
-                m_ref = compare_rgb_images(img_d4, img_ref)
-                m_ref["page"] = i + 1
-                pages_vs_ref.append(m_ref)
-
-                if i < len(d4_pdf_pngs):
-                    img_pdf = decode_png_rgb(d4_pdf_pngs[i])
-                    m_pdf_ref = compare_rgb_images(img_pdf, img_ref)
-                    m_pdf_ref["page"] = i + 1
-                    pages_pdf_vs_ref.append(m_pdf_ref)
-
-                    m_self = compare_rgb_images(img_d4, img_pdf)
-                    m_self["page"] = i + 1
-                    pages_png_vs_pdf.append(m_self)
-
-            results.append(
-                {
-                    "document": rel_doc,
-                    "dpi": args.dpi,
-                    "pages_docx4_png": len(d4_pngs),
-                    "pages_docx4_pdf": len(d4_pdf_pngs),
-                    "pages_reference": len(ref_pngs),
-                    "page_count_match": page_match,
-                    "docx4_png_vs_reference": pages_vs_ref,
-                    "docx4_pdf_vs_reference": pages_pdf_vs_ref,
-                    "docx4_png_vs_docx4_pdf": pages_png_vs_pdf,
-                }
+        tasks = [
+            (
+                rel_doc,
+                str(root),
+                soffice,
+                pdftoppm,
+                str(cli),
+                str(font_dir),
+                args.dpi,
+                str(out_dir),
+                args.save_pngs,
+                tmp_str,
             )
+            for rel_doc in doc_list
+        ]
+        workers = max(1, min(args.workers, len(tasks)))
+        if workers == 1:
+            results = [_evaluate_single_document(t) for t in tasks]
+        else:
+            with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as ex:
+                results = list(ex.map(_evaluate_single_document, tasks))
+        page_mismatches = sum(1 for r in results if not r["page_count_match"])
 
     all_pages_ref = [
         m for r in results for m in r["docx4_png_vs_reference"]
@@ -626,9 +705,12 @@ def main() -> int:
         doc_summaries.append(
             {
                 "document": r["document"],
+                "pages_docx4": r["pages_docx4_png"],
+                "pages_reference": r["pages_reference"],
                 "mean_ssim": round(sum(p["ssim"] for p in pages) / np_doc, 4),
                 "mean_within16_pct": round(sum(p["within16_pct"] for p in pages) / np_doc, 3),
                 "mean_fg_within16_pct": round(sum(p["fg_within16_pct"] for p in pages) / np_doc, 3),
+                "mean_fg_within16_1px_pct": round(sum(p["fg_within16_1px_pct"] for p in pages) / np_doc, 3),
                 "mean_ink_iou": round(sum(p["ink_iou"] for p in pages) / np_doc, 4),
             }
         )
@@ -710,7 +792,70 @@ def main() -> int:
     print(md_text)
     print(f"Saved JSON report to {json_path}")
 
+    if args.update_baseline:
+        base_target = (root / (args.baseline or "docs/visual-baseline.json")).resolve()
+        base_target.parent.mkdir(parents=True, exist_ok=True)
+        baseline_payload = {
+            "schema_version": 1,
+            "dpi": args.dpi,
+            "documents_count": len(doc_summaries),
+            "pages_compared": len(all_pages_ref),
+            "default_ratchet_epsilons": {
+                "max_ssim_drop": args.max_ssim_drop,
+                "max_w16_drop": args.max_w16_drop,
+                "max_fg_drop": args.max_fg_drop,
+                "max_iou_drop": args.max_iou_drop,
+            },
+            "aggregates": summary["aggregates"],
+            "documents": {
+                ds["document"]: {
+                    "pages": ds["pages_reference"],
+                    "ssim": ds["mean_ssim"],
+                    "within16_pct": ds["mean_within16_pct"],
+                    "fg_within16_pct": ds["mean_fg_within16_pct"],
+                    "fg_within16_1px_pct": ds["mean_fg_within16_1px_pct"],
+                    "ink_iou": ds["mean_ink_iou"],
+                }
+                for ds in doc_summaries
+            },
+        }
+        base_target.write_text(json.dumps(baseline_payload, indent=2) + "\n", encoding="utf-8", newline="\n")
+        print(f"VISUAL_BASELINE=UPDATED path={base_target} docs={len(doc_summaries)}")
+
     failures: List[str] = []
+    if args.baseline and not args.update_baseline:
+        base_path = (root / args.baseline).resolve()
+        if not base_path.is_file():
+            failures.append(f"missing visual baseline file: {base_path}")
+        else:
+            bdata = json.loads(base_path.read_text(encoding="utf-8"))
+            bdocs: Dict[str, Dict[str, object]] = bdata.get("documents", {})
+            cur_by_doc = {ds["document"]: ds for ds in doc_summaries}
+            for bdoc, bvals in bdocs.items():
+                if bdoc not in cur_by_doc:
+                    failures.append(f"baseline document `{bdoc}` was not evaluated in this run")
+                    continue
+                cur = cur_by_doc[bdoc]
+                if cur["pages_docx4"] != bvals["pages"]:
+                    failures.append(
+                        f"ratchet `{bdoc}` pages={cur['pages_docx4']} != baseline {bvals['pages']}"
+                    )
+                if cur["mean_ssim"] < float(bvals["ssim"]) - args.max_ssim_drop:
+                    failures.append(
+                        f"ratchet `{bdoc}` ssim={cur['mean_ssim']:.4f} < baseline {float(bvals['ssim']):.4f} - {args.max_ssim_drop:.4f}"
+                    )
+                if cur["mean_within16_pct"] < float(bvals["within16_pct"]) - args.max_w16_drop:
+                    failures.append(
+                        f"ratchet `{bdoc}` within16={cur['mean_within16_pct']:.3f}% < baseline {float(bvals['within16_pct']):.3f}% - {args.max_w16_drop:.3f}pp"
+                    )
+                if cur["mean_fg_within16_pct"] < float(bvals["fg_within16_pct"]) - args.max_fg_drop:
+                    failures.append(
+                        f"ratchet `{bdoc}` fg_w16={cur['mean_fg_within16_pct']:.3f}% < baseline {float(bvals['fg_within16_pct']):.3f}% - {args.max_fg_drop:.3f}pp"
+                    )
+                if cur["mean_ink_iou"] < float(bvals["ink_iou"]) - args.max_iou_drop:
+                    failures.append(
+                        f"ratchet `{bdoc}` ink_iou={cur['mean_ink_iou']:.4f} < baseline {float(bvals['ink_iou']):.4f} - {args.max_iou_drop:.4f}"
+                    )
     if args.strict_pages and page_mismatches > 0:
         failures.append(f"page_count_mismatches={page_mismatches} > 0 (--strict-pages)")
     if args.min_ssim is not None and mean_ssim < args.min_ssim:

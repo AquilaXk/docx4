@@ -19,7 +19,8 @@ This document records durable architectural, security, and release policy decisi
 
 ## 4. Deterministic Rendering & Bundled Reference Fonts
 
-- **Decision**: Bundle OFL metric-compatible `assets/fonts/Carlito-*.ttf` and honor `DOCX4_FONT_DIR` (native) / `host-fonts-v1` (WASM) so native CLI, CI runners (Linux/macOS/Windows), and WebAssembly produce bit-exact (`0-LSB`) PNG/RGBA8 renders and byte-reproducible PDF 1.7 outputs.
+- **Decision**: Bundle permissively licensed metric-compatible fonts in `assets/fonts/` (`Carlito-*.ttf` OFL-1.1 v1.103, `Caladea-*.ttf` Apache-2.0 v1.002, `LiberationSerif-*.ttf` OFL-1.1 v2.1.5) and honor `DOCX4_FONT_DIR` (native) / `host-fonts-v1` (WASM) so native CLI, CI runners (Linux/macOS/Windows), and WebAssembly produce bit-exact (`0-LSB`) PNG/RGBA8 renders and byte-reproducible PDF 1.7 outputs. Linux visual parity CI registers `assets/fonts/*.ttf` ahead of distro font packages so both `docx4` and the headless reference renderer use identical metric tables.
+- **Visual Parity Ratchet**: `scripts/visual_parity_writer.py` evaluates `>= 50` stratified real corpus documents against `docs/visual-baseline.json`, enforcing exact page-count parity, per-document regression epsilons (`-0.015` SSIM, `-0.5pp` Whole `<=16`, `-1.5pp` FG `<=16`, `-0.02` Ink IoU), and raised per-document floors alongside `scripts/corpus_roundtrip_reopen.py` canonical XML diff and external headless reopen verification.
 
 ## 5. WASM Provenance & CI Verification Order
 
@@ -28,7 +29,8 @@ This document records durable architectural, security, and release policy decisi
 ## 6. Supply-Chain Pinning, Publish Scope & API Compatibility Guards
 
 - **Decision**: Every GitHub Actions `uses:` reference is pinned to a full 40-character commit SHA. All workflow expressions passed into shell steps are bound via `env:` to eliminate shell injection. Releases attach 4-target native binaries, deterministic `docx4_wasm.wasm` + `PROVENANCE.json`, CycloneDX SBOM, and `SHA256SUMS.txt` to GitHub Releases; the 31 library crates (`docx4` facade and its transitive dependencies) publish to `crates.io` in Kahn topological order via `scripts/publish_crates.sh`, while `docx4-cli` and `docx4-wasm` remain `publish = false` and `web/` remains a private local WebAssembly studio (`"private": true`, no npm registry publishing).
-- **Public API & SemVer Guards**: `scripts/public_api_snapshot.py --check` enforces `docs/api/public-api.snapshot.txt` in CI, and `scripts/run_semver_checks.sh` runs `cargo-semver-checks` across all publishable library crates (against `crates.io` once published, or against `origin/${GITHUB_BASE_REF}` / latest `v*` tag / `docs/api/semver-baseline.txt` beforehand).
+- **Public API & SemVer Guards**: `scripts/public_api_snapshot.py --check` enforces `docs/api/public-api.snapshot.txt` in CI, and `scripts/run_semver_checks.sh` runs `cargo-semver-checks` across all publishable library crates (against `crates.io` once published, or against `origin/${GITHUB_BASE_REF}` / latest `v*` tag / `docs/api/semver-baseline.txt` beforehand). `scripts/run_semver_checks.sh` also enforces that `docs/api/semver-baseline.txt` declares a `baseline_version` matching both a documented `## [X.Y.Z]` section in `CHANGELOG.md` and the baseline commit's `Cargo.toml` workspace version, preventing silent baseline resets within an existing version.
+- **Benchmark & Fuzz Gates**: `scripts/check_bench_regression.py` runs warm-up + median-of-5 sampling with a `<= 2.0x` regression ceiling against `docs/bench-baseline.json`, and `fuzz/corpus/<target>/` seeds all 4 `libFuzzer` targets for push replay and scheduled extended runs.
 
 ## 7. Independent Implementation & Reference Study Policy
 

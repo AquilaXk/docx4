@@ -49,8 +49,53 @@ if [[ "$PRINT_PLAN" -eq 0 ]]; then
 fi
 
 BASELINE_FILE="$ROOT_DIR/docs/api/semver-baseline.txt"
+BASELINE_FILE_REV=""
+BASELINE_DECLARED_VER=""
+
+validate_baseline_file_policy() {
+  if [[ ! -f "$BASELINE_FILE" ]]; then
+    echo "ERROR: missing baseline file: docs/api/semver-baseline.txt" >&2
+    exit 1
+  fi
+
+  local file_rev=""
+  file_rev="$(grep -v '^[[:space:]]*#' "$BASELINE_FILE" | sed '/^[[:space:]]*$/d' | head -n 1 | tr -d '[:space:]')"
+  if [[ -z "$file_rev" ]]; then
+    echo "ERROR: docs/api/semver-baseline.txt contains no baseline revision" >&2
+    exit 1
+  fi
+  if ! git rev-parse --verify "${file_rev}^{commit}" >/dev/null 2>&1; then
+    echo "ERROR: baseline revision '${file_rev}' from docs/api/semver-baseline.txt not found in git history" >&2
+    exit 1
+  fi
+
+  # Policy Guard: semver-baseline.txt must declare a baseline_version that matches
+  # both an explicit CHANGELOG.md `## [X.Y.Z]` release boundary and the baseline
+  # commit's Cargo.toml workspace version (prevents silent mid-version resets).
+  local declared_ver=""
+  declared_ver="$(sed -n 's/^[[:space:]]*#[[:space:]]*baseline_version:[[:space:]]*//p' "$BASELINE_FILE" | head -n 1 | tr -d '[:space:]')"
+  if [[ -z "$declared_ver" ]]; then
+    echo "ERROR: docs/api/semver-baseline.txt must declare '# baseline_version: X.Y.Z'" >&2
+    exit 1
+  fi
+  if [[ ! -f "$ROOT_DIR/CHANGELOG.md" ]] || ! grep -Fq "## [${declared_ver}]" "$ROOT_DIR/CHANGELOG.md"; then
+    echo "ERROR: semver baseline version '${declared_ver}' has no documented '## [${declared_ver}]' boundary in CHANGELOG.md" >&2
+    exit 1
+  fi
+  local rev_cargo_ver=""
+  rev_cargo_ver="$(git show "${file_rev}:Cargo.toml" 2>/dev/null | sed -n '/^\[workspace\.package\]/,/^\[/ s/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+  if [[ "$rev_cargo_ver" != "$declared_ver" ]]; then
+    echo "ERROR: semver-baseline.txt commit '${file_rev}' has Cargo.toml version '${rev_cargo_ver}' != declared baseline_version '${declared_ver}'" >&2
+    exit 1
+  fi
+
+  BASELINE_FILE_REV="$(git rev-parse "${file_rev}^{commit}")"
+  BASELINE_DECLARED_VER="$declared_ver"
+}
 
 resolve_git_baseline() {
+  validate_baseline_file_policy
+
   local event_name="${GITHUB_EVENT_NAME:-}"
   local base_ref="${GITHUB_BASE_REF:-}"
 
@@ -73,24 +118,8 @@ resolve_git_baseline() {
     return 0
   fi
 
-  if [[ ! -f "$BASELINE_FILE" ]]; then
-    echo "ERROR: missing baseline file: docs/api/semver-baseline.txt" >&2
-    exit 1
-  fi
-
-  local file_rev=""
-  file_rev="$(grep -v '^[[:space:]]*#' "$BASELINE_FILE" | sed '/^[[:space:]]*$/d' | head -n 1 | tr -d '[:space:]')"
-  if [[ -z "$file_rev" ]]; then
-    echo "ERROR: docs/api/semver-baseline.txt contains no baseline revision" >&2
-    exit 1
-  fi
-  if ! git rev-parse --verify "${file_rev}^{commit}" >/dev/null 2>&1; then
-    echo "ERROR: baseline revision '${file_rev}' from docs/api/semver-baseline.txt not found in git history" >&2
-    exit 1
-  fi
-
-  BASELINE_STRATEGY="baseline-file (docs/api/semver-baseline.txt)"
-  BASELINE_REV="$(git rev-parse "${file_rev}^{commit}")"
+  BASELINE_STRATEGY="baseline-file (docs/api/semver-baseline.txt @ v${BASELINE_DECLARED_VER})"
+  BASELINE_REV="$BASELINE_FILE_REV"
 }
 
 BASELINE_STRATEGY=""

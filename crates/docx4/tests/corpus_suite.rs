@@ -34,7 +34,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 #[test]
-fn corpus_manifest_verifies_sha256_for_all_453_permissive_word_fixtures() {
+fn corpus_manifest_verifies_sha256_for_all_454_permissive_word_fixtures() {
     let root = corpus_root();
     let tsv =
         fs::read_to_string(root.join("MANIFEST.sha256.tsv")).expect("missing MANIFEST.sha256.tsv");
@@ -45,8 +45,8 @@ fn corpus_manifest_verifies_sha256_for_all_453_permissive_word_fixtures() {
         .collect();
     assert_eq!(
         rows.len(),
-        453,
-        "expected 453 SHA-256 pinned corpus fixtures (280 .docx + 173 .doc/.DOC)"
+        454,
+        "expected 454 SHA-256 pinned corpus fixtures (281 .docx + 173 .doc/.DOC)"
     );
     let mut docx_count = 0usize;
     let mut doc_count = 0usize;
@@ -78,8 +78,60 @@ fn corpus_manifest_verifies_sha256_for_all_453_permissive_word_fixtures() {
             doc_count += 1;
         }
     }
-    assert_eq!(docx_count, 280, "expected 280 .docx fixtures");
+    assert_eq!(docx_count, 281, "expected 281 .docx fixtures");
     assert_eq!(doc_count, 173, "expected 173 .doc/.DOC binary fixtures");
+}
+
+#[test]
+fn cleanroom_omml_equations_opens_layouts_renders_exports_and_roundtrips() {
+    let path = corpus_root()
+        .join("docx4_cleanroom")
+        .join("omml_equations.docx");
+    let bytes = fs::read(&path).expect("missing omml_equations.docx");
+    let fonts = TrueTypeFontRegistry::load_system_word_compatible_defaults();
+    let mut renderer = PagePixelRenderer::new();
+
+    let mut docx = Docx::open_reader_lenient(&bytes).expect("open omml_equations.docx");
+    let layout_before = docx
+        .layout(&fonts, MarkupViewMode::AllMarkup)
+        .expect("layout omml_equations.docx");
+    assert_eq!(layout_before.pages.len(), 1);
+    let total_math_boxes: usize = layout_before
+        .pages
+        .iter()
+        .map(|p| p.placed_math_boxes.len())
+        .sum();
+    assert!(
+        total_math_boxes >= 3,
+        "expected >= 3 laid-out OMML math boxes, got {}",
+        total_math_boxes
+    );
+
+    let pdf =
+        docx4::export_pages_to_pdf(&layout_before.pages, &fonts, &PdfExportOptions::default())
+            .expect("PDF export on omml_equations.docx");
+    assert!(pdf.starts_with(b"%PDF-1.7\n"));
+
+    let saved1 = docx.save_bytes().expect("save1 omml_equations.docx");
+    let mut reopened = Docx::open_reader_lenient(&saved1).expect("reopen omml_equations.docx");
+    reopened
+        .package
+        .audit_relationships()
+        .expect("audit rels omml_equations.docx");
+    let layout_after = reopened
+        .layout(&fonts, MarkupViewMode::AllMarkup)
+        .expect("layout reopened omml_equations.docx");
+    assert_corpus_roundtrip_invariants(
+        "omml_equations.docx",
+        &docx,
+        &reopened,
+        &layout_before,
+        &layout_after,
+        &mut renderer,
+        &fonts,
+    );
+    let saved2 = reopened.save_bytes().expect("save2 omml_equations.docx");
+    assert_eq!(saved1, saved2, "idempotence failed on omml_equations.docx");
 }
 
 #[test]
@@ -303,7 +355,15 @@ fn all_46_real_word_samples_open_layout_render_png_pdf_smartart_chart_and_roundt
         });
 
         let layout_after = reopened.layout(&fonts, MarkupViewMode::AllMarkup).unwrap();
-        assert_corpus_roundtrip_invariants(&fname, &docx, &reopened, &layout_before, &layout_after);
+        assert_corpus_roundtrip_invariants(
+            &fname,
+            &docx,
+            &reopened,
+            &layout_before,
+            &layout_after,
+            &mut renderer,
+            &fonts,
+        );
         assert_eq!(text_before, reopened.plain_text_body());
 
         let saved2 = reopened
@@ -386,7 +446,15 @@ fn all_73_docx_rs_samples_open_query_render_png_pdf_and_roundtrip() {
             .unwrap_or_else(|e| panic!("relationship audit failed on suite-b {}: {}", fname, e));
         assert_eq!(text1, reopened.plain_text_body());
         let pages2 = reopened.layout(&fonts, MarkupViewMode::AllMarkup).unwrap();
-        assert_corpus_roundtrip_invariants(&fname, &docx, &reopened, &pages1, &pages2);
+        assert_corpus_roundtrip_invariants(
+            &fname,
+            &docx,
+            &reopened,
+            &pages1,
+            &pages2,
+            &mut renderer,
+            &fonts,
+        );
         let saved2 = reopened
             .save_bytes()
             .unwrap_or_else(|e| panic!("strict save2 failed on suite-b {}: {}", fname, e));
@@ -553,7 +621,15 @@ fn all_131_apache_poi_word_samples_open_query_chart_layout_render_pdf_and_roundt
             .unwrap_or_else(|e| panic!("relationship audit failed on POI {}: {}", fname, e));
         assert_eq!(text_before, reopened.plain_text_body());
         let laid2 = reopened.layout(&fonts, MarkupViewMode::AllMarkup).unwrap();
-        assert_corpus_roundtrip_invariants(&fname, &docx, &reopened, &laid, &laid2);
+        assert_corpus_roundtrip_invariants(
+            &fname,
+            &docx,
+            &reopened,
+            &laid,
+            &laid2,
+            &mut renderer,
+            &fonts,
+        );
         let saved2 = reopened
             .save_bytes()
             .unwrap_or_else(|e| panic!("strict save2 failed on POI {}: {}", fname, e));
@@ -812,13 +888,105 @@ fn story_plain_text(story: &docx4::HeaderFooterStory) -> String {
         .join("\n")
 }
 
+fn canonicalize_xml_element(el: &docx4_xml::XmlElement, out: &mut String) {
+    out.push('<');
+    out.push_str(&el.qname);
+    let mut attrs: Vec<(&str, &str)> = el
+        .attrs
+        .iter()
+        .filter(|(k, _)| k != "xmlns" && !k.starts_with("xmlns:"))
+        .map(|(k, v)| (k.as_str(), v.as_str()))
+        .collect();
+    attrs.sort_unstable();
+    for (k, v) in attrs {
+        out.push(' ');
+        out.push_str(k);
+        out.push('=');
+        out.push('"');
+        out.push_str(v);
+        out.push('"');
+    }
+    out.push('>');
+    let preserve_ws = el.qname.ends_with(":t")
+        || el.qname == "t"
+        || el.qname.ends_with(":instrText")
+        || el.qname.ends_with(":delText");
+    for child in &el.children {
+        match child {
+            docx4_xml::XmlNode::Text(t) => {
+                if preserve_ws {
+                    out.push_str(t);
+                } else {
+                    out.push_str(t.trim());
+                }
+            }
+            docx4_xml::XmlNode::Element(c) => canonicalize_xml_element(c, out),
+        }
+    }
+    out.push_str("</");
+    out.push_str(&el.qname);
+    out.push('>');
+}
+
+fn assert_canonical_xml_structural_diff(fname: &str, before: &OpcPackage, after: &OpcPackage) {
+    let lim = docx4_xml::XmlLimits::default();
+    for (part_name, payload_before) in &before.entries {
+        if !(part_name.ends_with(".xml") || part_name.ends_with(".rels")) {
+            continue;
+        }
+        let payload_after = after.entries.get(part_name).unwrap_or_else(|| {
+            panic!(
+                "OPC XML part '{}' disappeared after roundtrip on {}",
+                part_name, fname
+            )
+        });
+        let Ok(doc_b) = docx4_xml::parse_xml_bytes(payload_before.bytes(), &lim) else {
+            continue;
+        };
+        let doc_a = docx4_xml::parse_xml_bytes(payload_after.bytes(), &lim).unwrap_or_else(|e| {
+            panic!(
+                "saved OPC XML part '{}' failed to reparse on {}: {:?}",
+                part_name, fname, e
+            )
+        });
+        assert_eq!(
+            doc_b.root.qname, doc_a.root.qname,
+            "root element qname drift in '{}' on {}",
+            part_name, fname
+        );
+        // Untouched auxiliary XML parts must be structurally identical under canonicalization
+        if !matches!(
+            part_name.as_str(),
+            "[Content_Types].xml"
+                | "word/document.xml"
+                | "word/settings.xml"
+                | "word/styles.xml"
+                | "word/numbering.xml"
+        ) && !part_name.ends_with(".rels")
+        {
+            let mut can_b = String::new();
+            let mut can_a = String::new();
+            canonicalize_xml_element(&doc_b.root, &mut can_b);
+            canonicalize_xml_element(&doc_a.root, &mut can_a);
+            assert_eq!(
+                can_b, can_a,
+                "canonical XML structural diff failed on untouched part '{}' of {}",
+                part_name, fname
+            );
+        }
+    }
+}
+
 fn assert_corpus_roundtrip_invariants(
     fname: &str,
     before: &Docx,
     after: &Docx,
     layout_before: &docx4::DocumentLayoutResult,
     layout_after: &docx4::DocumentLayoutResult,
+    renderer: &mut PagePixelRenderer,
+    fonts: &TrueTypeFontRegistry,
 ) {
+    assert_canonical_xml_structural_diff(fname, &before.package, &after.package);
     assert_eq!(
         before.plain_text_body(),
         after.plain_text_body(),
@@ -981,6 +1149,23 @@ fn assert_corpus_roundtrip_invariants(
             pb.placed_shapes.len(),
             pa.placed_shapes.len(),
             "page {} placed_shapes count drift on {}",
+            idx + 1,
+            fname
+        );
+        // All-page exact 0-LSB pixel check between original and roundtripped renders
+        let pix_b = renderer.render_page(pb, 72, fonts);
+        let pix_a = renderer.render_page(pa, 72, fonts);
+        assert_eq!(
+            (pix_b.width, pix_b.height),
+            (pix_a.width, pix_a.height),
+            "page {} raster dimension drift on {}",
+            idx + 1,
+            fname
+        );
+        assert_eq!(
+            pix_b.pixels,
+            pix_a.pixels,
+            "page {} all-page pixel drift after roundtrip on {}",
             idx + 1,
             fname
         );

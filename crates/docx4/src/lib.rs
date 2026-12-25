@@ -887,6 +887,7 @@ impl Docx {
             numbering: self.numbering.clone(),
             even_and_odd_headers: self.settings.even_and_odd_headers,
             adjust_line_height_in_table: self.settings.adjust_line_height_in_table,
+            default_tab_stop_twip: self.settings.default_tab_stop.0,
             markup_mode,
             ..MultiStoryContext::default()
         };

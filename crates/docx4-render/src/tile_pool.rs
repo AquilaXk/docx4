@@ -544,6 +544,16 @@ fn render_horizontal_band(
                                     );
                                 }
                             }
+                        } else {
+                            crate::draw_fallback_bullet_glyph(
+                                &mut pixmap,
+                                ch,
+                                pen_x_f,
+                                base_y_px - band_y0,
+                                *size_hps,
+                                dpi,
+                                rgb,
+                            );
                         }
                         let adv_twip = fonts.char_advance_styled_twip(
                             font_family,

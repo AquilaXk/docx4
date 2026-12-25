@@ -465,12 +465,18 @@ pub(crate) fn layout_table_with_merges_depth(
         total_tbl_w,
         avail_width,
     );
+    // ECMA-376 / [MS-DOCX] compatibilityMode <= 14 (Word 2007/2010) aligns table cell text
+    // with paragraph margins by shifting implicit style-inherited tables left by cell_margin_left.
+    // Word 2013+ (compatibilityMode 15) and explicit w:tblInd anchor the leading table border directly.
     if tbl_align == crate::table_split_engine::TableHorizontalAlign::Start
-        && has_tbl_ind
+        && compat_mode != CompatibilityMode::Word2013PlusMode15
+        && !has_direct_tbl_ind
+        && style_tbl.indent_left.is_some()
         && depth == 0
     {
         eff_indent = Twip(eff_indent.0 - def_left.0);
     }
+    let _ = has_tbl_ind;
 
     ShapedTable {
         col_widths,
