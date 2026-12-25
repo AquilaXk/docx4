@@ -217,14 +217,17 @@ jobs:
           DOCX4_FONT_DIR: ${{ github.workspace }}/assets/fonts
         run: |
           mkdir -p ci_bench_out
-          ./target/release/docx4 init-sample -o ci_bench_out/sample.docx
-          ./target/release/docx4 bench ci_bench_out/sample.docx --iterations 10 --dpi 150 --json > ci_bench_out/bench.json
-          cat ci_bench_out/bench.json
           cargo bench -p docx4 --locked | tee ci_bench_out/micro_bench.log
           python3 scripts/check_bench_regression.py \
-            --cli-bench ci_bench_out/bench.json \
+            --cli ./target/release/docx4 \
+            --iterations 5 \
+            --samples 5 \
+            --warmup 1 \
+            --dpi 150 \
+            --write-json ci_bench_out/bench.json \
             --micro-bench-log ci_bench_out/micro_bench.log \
-            --max-ratio 3.5
+            --max-ratio 2.0
+          cat ci_bench_out/bench.json
           python3 - <<'PY'
           import json, os, pathlib
           b = json.loads(pathlib.Path("ci_bench_out/bench.json").read_text(encoding="utf-8"))

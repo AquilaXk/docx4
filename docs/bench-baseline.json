@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "default_max_ratio": 3.0,
+  "default_max_ratio": 2.0,
   "min_floor_us": 250.0,
   "cli_sample_bench_us": {
     "open_us": 445.0,

@@ -101,7 +101,9 @@ impl DocumentSettings {
                 }
                 "w:compat" => {
                     for cs in c.child_elements() {
-                        if cs.qname == "w:compatSetting"
+                        if cs.qname == "w:adjustLineHeightInTable" {
+                            s.adjust_line_height_in_table = parse_on_off(cs);
+                        } else if cs.qname == "w:compatSetting"
                             && cs.attr("w:name") == Some("compatibilityMode")
                         {
                             if let Some(m) = cs.attr("w:val").and_then(|v| v.parse::<u16>().ok()) {
@@ -161,11 +163,12 @@ impl DocumentSettings {
             self.even_and_odd_headers,
             false,
         );
-        sync_settings_on_off(
+        // ECMA-376 Part 1 §17.15.3.1: adjustLineHeightInTable belongs inside w:compat.
+        remove_child_by_qname(&mut root, "w:adjustLineHeightInTable");
+        sync_compat_on_off(
             &mut root,
             "w:adjustLineHeightInTable",
             self.adjust_line_height_in_table,
-            false,
         );
         sync_settings_on_off(&mut root, "w:autoSpaceDE", self.auto_space_de, true);
         sync_settings_on_off(&mut root, "w:autoSpaceDN", self.auto_space_dn, true);
@@ -226,6 +229,128 @@ impl DocumentSettings {
     }
 }
 
+/// Canonical ECMA-376 Part 1 §17.15.1.78 (`CT_Settings`, `xsd:sequence`) child order.
+const CT_SETTINGS_ORDER: &[&str] = &[
+    "writeProtection",
+    "view",
+    "zoom",
+    "removePersonalInformation",
+    "removeDateAndTime",
+    "doNotDisplayPageBoundaries",
+    "displayBackgroundShape",
+    "printPostScriptOverText",
+    "printFractionalCharacterWidth",
+    "printFormsData",
+    "embedTrueTypeFonts",
+    "embedSystemFonts",
+    "saveSubsetFonts",
+    "saveFormsData",
+    "mirrorMargins",
+    "alignBordersAndEdges",
+    "bordersDoNotSurroundHeader",
+    "bordersDoNotSurroundFooter",
+    "gutterAtTop",
+    "hideSpellingErrors",
+    "hideGrammaticalErrors",
+    "activeWritingStyle",
+    "proofState",
+    "formsDesign",
+    "attachedTemplate",
+    "linkStyles",
+    "stylePaneFormatFilter",
+    "stylePaneSortMethod",
+    "documentType",
+    "mailMerge",
+    "revisionView",
+    "trackRevisions",
+    "doNotTrackMoves",
+    "doNotTrackFormatting",
+    "documentProtection",
+    "autoFormatOverride",
+    "styleLockTheme",
+    "styleLockStyles",
+    "defaultTabStop",
+    "autoHyphenation",
+    "consecutiveHyphenLimit",
+    "hyphenationZone",
+    "doNotHyphenateCaps",
+    "showEnvelope",
+    "summaryLength",
+    "clickAndTypeStyle",
+    "defaultTableStyle",
+    "evenAndOddHeaders",
+    "bookFoldRevPrinting",
+    "bookFoldPrinting",
+    "bookFoldPrintingSheets",
+    "drawingGridHorizontalSpacing",
+    "drawingGridVerticalSpacing",
+    "displayHorizontalDrawingGridEvery",
+    "displayVerticalDrawingGridEvery",
+    "doNotUseMarginsForDrawingGridOrigin",
+    "drawingGridHorizontalOrigin",
+    "drawingGridVerticalOrigin",
+    "doNotShadeFormData",
+    "noPunctuationKerning",
+    "characterSpacingControl",
+    "printTwoOnOne",
+    "strictFirstAndLastChars",
+    "noLineBreaksAfter",
+    "noLineBreaksBefore",
+    "savePreviewPicture",
+    "doNotValidateAgainstSchema",
+    "saveInvalidXml",
+    "ignoreMixedContent",
+    "alwaysShowPlaceholderText",
+    "doNotDemarcateInvalidXml",
+    "saveXmlDataOnly",
+    "useXSLTWhenSaving",
+    "saveThroughXslt",
+    "showXMLTags",
+    "alwaysMergeEmptyNamespace",
+    "updateFields",
+    "hdrShapeDefaults",
+    "footnotePr",
+    "endnotePr",
+    "compat",
+    "docVars",
+    "rsids",
+    "mathPr",
+    "attachedSchema",
+    "themeFontLang",
+    "clrSchemeMapping",
+    "doNotIncludeSubdocsInStats",
+    "doNotAutoCompressPictures",
+    "forceUpgrade",
+    "captions",
+    "readModeInkLockDown",
+    "smartTagType",
+    "schemaLibrary",
+    "shapeDefaults",
+    "doNotEmbedSmartTags",
+    "decimalSymbol",
+    "listSeparator",
+];
+
+fn settings_child_rank(qname: &str) -> usize {
+    let local = qname.rsplit_once(':').map(|(_, l)| l).unwrap_or(qname);
+    CT_SETTINGS_ORDER
+        .iter()
+        .position(|&name| name == local)
+        .unwrap_or(CT_SETTINGS_ORDER.len())
+}
+
+fn insert_settings_child_ordered(parent: &mut XmlElement, el: XmlElement) {
+    let target_rank = settings_child_rank(&el.qname);
+    let insert_idx = parent
+        .children
+        .iter()
+        .position(|node| {
+            matches!(node, XmlNode::Element(existing) if settings_child_rank(&existing.qname) > target_rank)
+        })
+        .unwrap_or(parent.children.len());
+    parent.children.insert(insert_idx, XmlNode::Element(el));
+}
+
 fn remove_child_by_qname(parent: &mut XmlElement, qname: &str) {
     parent
         .children
@@ -248,7 +373,7 @@ fn upsert_child_attr(parent: &mut XmlElement, qname: &str, attrs: &[(&str, Strin
     for (k, v) in attrs {
         el.set_attr(*k, v.clone());
     }
-    parent.children.push(XmlNode::Element(el));
+    insert_settings_child_ordered(parent, el);
 }
 
 fn sync_settings_on_off(parent: &mut XmlElement, qname: &str, value: bool, default_val: bool) {
@@ -262,6 +387,42 @@ fn sync_settings_on_off(parent: &mut XmlElement, qname: &str, value: bool, defau
         remove_child_by_qname(parent, qname);
     } else {
         upsert_child_attr(parent, qname, &[("w:val", "0".to_string())]);
+    }
+}
+
+fn sync_compat_on_off(root: &mut XmlElement, qname: &str, value: bool) {
+    let compat_idx = root
+        .children
+        .iter()
+        .position(|n| matches!(n, XmlNode::Element(e) if e.qname == "w:compat"));
+    if !value {
+        if let Some(idx) = compat_idx {
+            if let XmlNode::Element(compat) = &mut root.children[idx] {
+                remove_child_by_qname(compat, qname);
+            }
+        }
+        return;
+    }
+    if let Some(idx) = compat_idx {
+        if let XmlNode::Element(compat) = &mut root.children[idx] {
+            if compat.find_child(qname).is_none() {
+                // Insert before any w:compatSetting elements per CT_Compat sequence order
+                let pos = compat
+                    .children
+                    .iter()
+                    .position(|n| matches!(n, XmlNode::Element(e) if e.qname == "w:compatSetting"))
+                    .unwrap_or(compat.children.len());
+                compat
+                    .children
+                    .insert(pos, XmlNode::Element(XmlElement::new(qname)));
+            }
+        }
+    } else {
+        let mut compat = XmlElement::new("w:compat");
+        compat
+            .children
+            .push(XmlNode::Element(XmlElement::new(qname)));
+        insert_settings_child_ordered(root, compat);
     }
 }
 
@@ -295,7 +456,7 @@ fn sync_compat_mode(root: &mut XmlElement, mode: u16) {
     cs.set_attr("w:uri", "http://schemas.microsoft.com/office/word");
     cs.set_attr("w:val", mode_s);
     compat.children.push(XmlNode::Element(cs));
-    root.children.push(XmlNode::Element(compat));
+    insert_settings_child_ordered(root, compat);
 }
 
 /// Header or footer story (`word/header*.xml`, `word/footer*.xml`).
@@ -731,4 +892,96 @@ fn serialize_comment_entry(cm: &CommentEntry) -> XmlElement {
         el.children.push(XmlNode::Element(serialize_block(b)));
     }
     el
+}
+
+#[cfg(test)]
+mod ct_settings_order_tests {
+    use super::*;
+
+    #[test]
+    fn settings_serialize_preserves_ecma376_ct_settings_child_sequence_order() {
+        let seed_xml = br#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+            xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"
+            xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml">
+  <w:zoom w:percent="100"/>
+  <w:trackRevisions/>
+  <w:rsids><w:rsidRoot w:val="00112233"/></w:rsids>
+  <m:mathPr/>
+  <w:decimalSymbol w:val="."/>
+  <w:listSeparator w:val=","/>
+  <w14:docId w14:val="ABCDEF01"/>
+</w:settings>"#;
+
+        let mut settings = DocumentSettings::parse_settings_xml(seed_xml, &XmlLimits::default())
+            .expect("parse settings seed");
+        settings.default_tab_stop = Twip(540);
+        settings.even_and_odd_headers = true;
+        settings.adjust_line_height_in_table = true;
+        settings.compatibility_mode = 15;
+        settings.theme_lang_latin = Some("en-GB".to_string());
+        settings.theme_lang_east_asia = Some("ja-JP".to_string());
+
+        let out = settings.serialize_settings_xml();
+        let reparsed = docx4_xml::parse_xml_bytes(&out, &XmlLimits::default())
+            .expect("serialized settings must be valid XML");
+        let child_locals: Vec<&str> = reparsed
+            .root
+            .child_elements()
+            .map(|e| e.local_name())
+            .collect();
+
+        // Verify strict monotonic ECMA-376 CT_Settings sequence rank across all children
+        let ranks: Vec<usize> = child_locals
+            .iter()
+            .map(|name| settings_child_rank(name))
+            .collect();
+        for win in ranks.windows(2) {
+            assert!(
+                win[0] <= win[1],
+                "CT_Settings sequence violation in {:?} (ranks {:?})",
+                child_locals,
+                ranks
+            );
+        }
+
+        // Verify exact expected ordering of upserted & preserved siblings
+        assert_eq!(
+            child_locals,
+            vec![
+                "zoom",
+                "trackRevisions",
+                "defaultTabStop",
+                "evenAndOddHeaders",
+                "compat",
+                "rsids",
+                "mathPr",
+                "themeFontLang",
+                "decimalSymbol",
+                "listSeparator",
+                "docId",
+            ]
+        );
+
+        // Verify w:adjustLineHeightInTable sits inside w:compat before w:compatSetting
+        let compat = reparsed
+            .root
+            .find_child("w:compat")
+            .expect("w:compat must exist");
+        let compat_children: Vec<&str> = compat.child_elements().map(|e| e.local_name()).collect();
+        assert_eq!(
+            compat_children,
+            vec!["adjustLineHeightInTable", "compatSetting"]
+        );
+
+        // Verify roundtrip re-parse recovers every field identically
+        let roundtripped = DocumentSettings::parse_settings_xml(&out, &XmlLimits::default())
+            .expect("reparse roundtripped settings");
+        assert_eq!(roundtripped.default_tab_stop, Twip(540));
+        assert!(roundtripped.even_and_odd_headers);
+        assert!(roundtripped.adjust_line_height_in_table);
+        assert_eq!(roundtripped.compatibility_mode, 15);
+        assert_eq!(roundtripped.theme_lang_latin.as_deref(), Some("en-GB"));
+        assert_eq!(roundtripped.theme_lang_east_asia.as_deref(), Some("ja-JP"));
+    }
 }

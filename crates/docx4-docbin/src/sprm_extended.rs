@@ -518,7 +518,12 @@ fn apply_table_sprm(row: &mut DocTableRowProps, opcode: u16, op: &[u8]) {
             row.row_height_exact = h < 0;
             row.row_height_twip = h.unsigned_abs() as i32;
         }
-        0xD608 => row.cells = parse_tdef_table_cells(op),
+        0xD608 => {
+            if op.len() >= 3 && row.left_indent_twip == 0 {
+                row.left_indent_twip = i16::from_le_bytes([op[1], op[2]]) as i32;
+            }
+            row.cells = parse_tdef_table_cells(op);
+        }
         0xD605 if op.len() >= 24 => {
             row.table_borders.top = parse_brc80(&op[0..4]);
             row.table_borders.left = parse_brc80(&op[4..8]);
@@ -693,7 +698,14 @@ pub fn decode_paragraph_borders_and_tabs(grpprl: &[u8]) -> (DocBorderBox, Vec<Do
             0xC651 => box_b.right = parse_brc(op),
             0xC652 => box_b.between = parse_brc(op),
             0xC60D => {
-                let (_, added) = parse_tab_changes_papx(op);
+                let (deleted, added) = parse_tab_changes_papx(op);
+                for d in deleted {
+                    tabs.push(DocTabStop {
+                        pos_twip: d,
+                        align: "clear",
+                        leader: "none",
+                    });
+                }
                 tabs.extend(added);
             }
             _ => {}

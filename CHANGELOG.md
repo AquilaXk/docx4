@@ -4,6 +4,27 @@ All notable changes to `docx4` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-26
+
+### Breaking Changes
+
+- **Typed AST & API boundary tightening across pre-1.0 crates (`0.7.0 -> 0.8.0`)**:
+  - Extended `docx4_layout::MultiStoryContext` with `default_tab_stop_twip: i32` to honor `word/settings.xml` `<w:defaultTabStop>` across layout and line breaking.
+  - Extended `docx4_docbin` binary lowering structs (`DocChpProps::char_spacing_twip`, `DocParagraph::para_mark_chp`, `DocTableRow::left_indent_twip`) to preserve `[MS-DOC]` `sprmCDxaSpace`, empty paragraph-mark formatting, and `sprmTDefTable` `rgdxaCenter[0]` table indents.
+  - Tightened `DocumentSettings::serialize_settings_xml` to emit `w:adjustLineHeightInTable` inside `<w:compat>` and insert all upserted children in strict ECMA-376 Part 1 §17.15.1.78 `CT_Settings` sequence order.
+
+### Added
+
+- **52-document stratified visual parity ratchet (`docs/visual-baseline.json`)**: expanded the external 150-DPI headless reference suite from 25 to 52 real corpus documents (`.docx` + `.doc`, styles, tables, lists, headers/footers, notes, comments, drawings, charts, SmartArt, OMML math, multi-column, CJK/Cyrillic) with parallel worker execution and strict per-document baseline ratchet tolerances.
+- **Bundled permissive metric-compatible reference fonts**: added `Caladea` (`Apache-2.0`) and `Liberation Serif` (`OFL-1.1`) alongside `Carlito` (`OFL-1.1`) in `assets/fonts/` and aligned Linux visual regression CI to eliminate cross-OS font version drift.
+- **Clean-room OMML math corpus vector (`tests/corpus/docx4_cleanroom/omml_equations.docx`)**: 454-fixture SHA-256 manifest (`281` `.docx` + `173` `.doc`) with strict XML DOM feature detection in `scripts/corpus_feature_matrix.py` (removing substring over-counting and eliminating vacuous `>= 0` gates).
+- **Canonical XML structural diff, all-page pixel roundtrip check & external headless reopen verifier**: upgraded `crates/docx4/tests/corpus_suite.rs` and added `scripts/corpus_roundtrip_reopen.py` wired into `.github/workflows/regression.yml`.
+- **Seeded `libFuzzer` corpus & SemVer baseline policy guard**: populated `fuzz/corpus/<target>/` with real permissive seeds (with scheduled 60s extended fuzzing in `.github/workflows/security.yml`), tightened `scripts/check_bench_regression.py` to warm-up + median-of-5 with `<= 2.0x` ceiling, added `CHANGELOG.md` version-boundary verification to `scripts/run_semver_checks.sh`, and documented the 33-crate publishable graph and `docx4-validate` boundary in `docs/CRATE_GRAPH.md`.
+
+### Fixed
+
+- Fixed `[MS-DOCX]` `compatibilityMode <= 14` vs `15` table indent handling (`table_layout.rs`), right-margin tab wrapping, ECMA-376 `<w:ptab>` positional tabs, header/footer paragraph borders and spacing, centered/wide list marker placement, and deterministic vector fallback glyphs for Wingdings/Symbol list bullets across single-threaded, multi-threaded tile-pool, and WebAssembly renderers.
+
 ## [0.7.0] - 2026-12-25
 
 ### Added

@@ -86,6 +86,7 @@ pub struct MultiStoryContext {
     pub even_and_odd_headers: bool,
     pub adjust_line_height_in_table: bool,
     pub auto_hyphenation: bool,
+    pub default_tab_stop_twip: i32,
     pub markup_mode: MarkupViewMode,
 }
 

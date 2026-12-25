@@ -105,7 +105,7 @@ pub(crate) fn prebuild_coalesced_line_commands(
                     cmds.push(translate_draw_cmd(c, rx, baseline_off, false));
                 }
             }
-            InlineVisualPayload::None => {}
+            InlineVisualPayload::None | InlineVisualPayload::PositionalTab { .. } => {}
         }
     }
 

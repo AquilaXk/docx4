@@ -930,7 +930,18 @@ pub(crate) fn emit_resolved_border_segment(
         spec.color_rgb[0], spec.color_rgb[1], spec.color_rgb[2]
     );
     let stroke = Twip(((spec.size_eighth_pt.0 * 20) / 8).max(10));
-    if val_name == "double" || spec.style_rank == 5 {
+    if matches!(
+        val_name,
+        "double"
+            | "thinThickSmallGap"
+            | "thickThinSmallGap"
+            | "thinThickMediumGap"
+            | "thickThinMediumGap"
+            | "thinThickLargeGap"
+            | "thickThinLargeGap"
+            | "triple"
+    ) || spec.style_rank == 5
+    {
         let thin = Twip((stroke.0 / 2).max(10));
         let off = Twip((thin.0 + 16).max(20));
         if y0 == y1 {
@@ -1344,5 +1355,9 @@ pub(crate) enum InlineVisualPayload {
     },
     InlineCommands {
         local_cmds: Vec<DrawCmd>,
+    },
+    PositionalTab {
+        alignment: docx4_model::TabStopKind,
+        leader: docx4_model::TabLeaderKind,
     },
 }

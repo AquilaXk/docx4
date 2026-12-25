@@ -1223,6 +1223,16 @@ impl PagePixelRenderer {
                                         rgb,
                                     );
                                 }
+                            } else {
+                                draw_fallback_bullet_glyph(
+                                    &mut pixmap,
+                                    ch,
+                                    pen_x_f,
+                                    base_y_px,
+                                    *size_hps,
+                                    dpi,
+                                    rgb,
+                                );
                             }
                             let adv_twip = fonts.char_advance_styled_twip(
                                 font_family,
@@ -1419,6 +1429,80 @@ pub fn rasterize_ttf_glyph(
         width: w as u32,
         height: h as u32,
         alpha,
+    }
+}
+
+pub(crate) fn draw_fallback_bullet_glyph(
+    pixmap: &mut RgbaPixmap,
+    ch: char,
+    pen_x_f: f32,
+    base_y_px: i32,
+    size_hps: HalfPt,
+    dpi: u32,
+    rgb: [u8; 3],
+) {
+    let rgba = [rgb[0], rgb[1], rgb[2], 255];
+    let em_px = ((size_hps.0 as f32) * 0.5 * (dpi as f32) / 72.0).max(6.0);
+    let x0 = pen_x_f;
+    let cy = (base_y_px as f32) - em_px * 0.34;
+    match ch {
+        '\u{27A2}' => {
+            let pts = [
+                (x0 + em_px * 0.05, cy - em_px * 0.32),
+                (x0 + em_px * 0.72, cy),
+                (x0 + em_px * 0.05, cy + em_px * 0.32),
+                (x0 + em_px * 0.24, cy),
+            ];
+            pixmap.fill_polygon_aa(&pts, rgba);
+        }
+        '\u{2713}' | '\u{2714}' => {
+            let pts = [
+                (x0 + em_px * 0.06, cy + em_px * 0.04),
+                (x0 + em_px * 0.28, cy + em_px * 0.28),
+                (x0 + em_px * 0.72, cy - em_px * 0.30),
+                (x0 + em_px * 0.62, cy - em_px * 0.36),
+                (x0 + em_px * 0.28, cy + em_px * 0.12),
+                (x0 + em_px * 0.14, cy - em_px * 0.04),
+            ];
+            pixmap.fill_polygon_aa(&pts, rgba);
+        }
+        '\u{2756}' => {
+            let r = em_px * 0.14;
+            let d = em_px * 0.17;
+            let cx = x0 + em_px * 0.36;
+            for (dx, dy) in [(0.0, -d), (d, 0.0), (0.0, d), (-d, 0.0)] {
+                let pts = [
+                    (cx + dx, cy + dy - r),
+                    (cx + dx + r, cy + dy),
+                    (cx + dx, cy + dy + r),
+                    (cx + dx - r, cy + dy),
+                ];
+                pixmap.fill_polygon_aa(&pts, rgba);
+            }
+        }
+        '\u{25C6}' => {
+            let r = em_px * 0.24;
+            let cx = x0 + em_px * 0.34;
+            let pts = [(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)];
+            pixmap.fill_polygon_aa(&pts, rgba);
+        }
+        '\u{25AA}' | '\u{25A0}' => {
+            let s = (em_px * 0.32).round().max(2.0) as i32;
+            let ix = (x0 + em_px * 0.18).round() as i32;
+            let iy = (cy - (s as f32) * 0.5).round() as i32;
+            pixmap.fill_rect(ix, iy, s, s, rgba);
+        }
+        '\u{2022}' | '\u{25E6}' => {
+            let r = em_px * 0.16;
+            let cx = x0 + em_px * 0.26;
+            let mut pts = Vec::with_capacity(12);
+            for i in 0..12 {
+                let a = (i as f32) * std::f32::consts::TAU / 12.0;
+                pts.push((cx + r * a.cos(), cy + r * a.sin()));
+            }
+            pixmap.fill_polygon_aa(&pts, rgba);
+        }
+        _ => {}
     }
 }
 

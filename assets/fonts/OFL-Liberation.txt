@@ -1,0 +1,6 @@
+Liberation Serif Font Family (Version 2.1.5)
+Digitized data copyright (c) 2010 Google Corporation.
+Copyright (c) 2012 Red Hat, Inc.
+
+Licensed under the SIL Open Font License, Version 1.1 (OFL-1.1).
+Full license terms: http://scripts.sil.org/OFL (identical to assets/fonts/OFL-Carlito.txt).

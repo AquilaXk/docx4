@@ -394,25 +394,27 @@ fn append_core_package_parts(
 }
 
 fn emit_settings_xml(doc: &DocBinDocument) -> String {
+    // Emit children in exact ECMA-376 Part 1 §17.15.1.78 CT_Settings xsd:sequence order:
+    // zoom -> trackRevisions -> defaultTabStop -> evenAndOddHeaders -> compat.
     let tab_w = doc.dop.default_tab_width_twip.max(20);
-    let mut s = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:settings xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">\n  <w:defaultTabStop w:val=\"{}\"/>\n",
-        tab_w
+    let mut s = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:settings xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">\n",
     );
-    if doc.dop.facing_pages
-        || !doc.stories.even_header_blocks.is_empty()
-        || !doc.stories.even_footer_blocks.is_empty()
-    {
-        s.push_str("  <w:evenAndOddHeaders/>\n");
-    }
-    if doc.dop.track_revisions {
-        s.push_str("  <w:trackRevisions/>\n");
-    }
     if doc.dop.zoom_percent != 100 && (10..=500).contains(&doc.dop.zoom_percent) {
         s.push_str(&format!(
             "  <w:zoom w:percent=\"{}\"/>\n",
             doc.dop.zoom_percent
         ));
+    }
+    if doc.dop.track_revisions {
+        s.push_str("  <w:trackRevisions/>\n");
+    }
+    s.push_str(&format!("  <w:defaultTabStop w:val=\"{}\"/>\n", tab_w));
+    if doc.dop.facing_pages
+        || !doc.stories.even_header_blocks.is_empty()
+        || !doc.stories.even_footer_blocks.is_empty()
+    {
+        s.push_str("  <w:evenAndOddHeaders/>\n");
     }
     s.push_str("  <w:compat>\n    <w:compatSetting w:name=\"compatibilityMode\" w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"11\"/>\n  </w:compat>\n</w:settings>");
     s
@@ -867,6 +869,14 @@ fn emit_border_box_xml(out: &mut String, tag: &str, box_b: &DocBorderBox) {
 
 fn emit_table_xml(out: &mut String, table: &DocTable, ctx: &mut BridgeEmitCtx<'_>) {
     out.push_str("    <w:tbl>\n      <w:tblPr>");
+    if let Some(ind) = table
+        .rows
+        .first()
+        .map(|r| r.left_indent_twip)
+        .filter(|&v| v != 0)
+    {
+        out.push_str(&format!("<w:tblInd w:w=\"{}\" w:type=\"dxa\"/>", ind));
+    }
     let first_borders = table.rows.first().map(|r| &r.table_borders);
     if let Some(tb) = first_borders.filter(|b| b.has_any()) {
         emit_border_box_xml(out, "w:tblBorders", tb);
@@ -944,7 +954,7 @@ fn emit_table_xml(out: &mut String, table: &DocTable, ctx: &mut BridgeEmitCtx<'_
 
 fn emit_paragraph_xml(out: &mut String, p: &DocParagraph, ctx: &mut BridgeEmitCtx<'_>) {
     out.push_str("    <w:p>");
-    let ppr = build_paragraph_ppr_xml(p);
+    let ppr = build_paragraph_ppr_xml(p, ctx.fonts);
     if !ppr.is_empty() {
         out.push_str("<w:pPr>");
         out.push_str(&ppr);
@@ -975,7 +985,7 @@ fn emit_paragraph_xml(out: &mut String, p: &DocParagraph, ctx: &mut BridgeEmitCt
     out.push_str("</w:p>\n");
 }
 
-fn build_paragraph_ppr_xml(p: &DocParagraph) -> String {
+fn build_paragraph_ppr_xml(p: &DocParagraph, fonts: &[String]) -> String {
     let mut ppr = String::new();
     if let Some(st) = &p.style_id {
         if st != "Normal" {
@@ -1025,12 +1035,20 @@ fn build_paragraph_ppr_xml(p: &DocParagraph) -> String {
             _ => "left",
         };
         ppr.push_str(&format!("<w:jc w:val=\"{}\"/>", jc));
+    } else if p.style_id.as_deref().is_some_and(|s| s != "Normal") {
+        ppr.push_str("<w:jc w:val=\"left\"/>");
     }
     if let Some(shd) = &p.pap.shading_fill_hex {
         ppr.push_str(&format!(
             "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{}\"/>",
             shd
         ));
+    }
+    if let Some(mchp) = &p.para_mark_chp {
+        let rpr = emit_rpr_xml(mchp, fonts);
+        if !rpr.is_empty() {
+            ppr.push_str(&rpr);
+        }
     }
     ppr
 }
@@ -1316,6 +1334,9 @@ fn emit_rpr_xml(chp: &DocChpProps, fonts: &[String]) -> String {
     }
     if let Some(hl) = chp.highlight_name {
         rpr.push_str(&format!("<w:highlight w:val=\"{}\"/>", hl));
+    }
+    if chp.char_spacing_twip != 0 {
+        rpr.push_str(&format!("<w:spacing w:val=\"{}\"/>", chp.char_spacing_twip));
     }
     if chp.font_size_half_pt != 20 && chp.font_size_half_pt > 0 {
         rpr.push_str(&format!(
