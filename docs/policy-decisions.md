@@ -29,3 +29,8 @@ This document records durable architectural, security, and release policy decisi
 
 - **Decision**: Every GitHub Actions `uses:` reference is pinned to a full 40-character commit SHA. All workflow expressions passed into shell steps are bound via `env:` to eliminate shell injection. Releases attach 4-target native binaries, deterministic `docx4_wasm.wasm` + `PROVENANCE.json`, CycloneDX SBOM, and `SHA256SUMS.txt` to GitHub Releases; the 31 library crates (`docx4` facade and its transitive dependencies) publish to `crates.io` in Kahn topological order via `scripts/publish_crates.sh`, while `docx4-cli` and `docx4-wasm` remain `publish = false` and `web/` remains a private local WebAssembly studio (`"private": true`, no npm registry publishing).
 - **Public API & SemVer Guards**: `scripts/public_api_snapshot.py --check` enforces `docs/api/public-api.snapshot.txt` in CI, and `scripts/run_semver_checks.sh` runs `cargo-semver-checks` across all publishable library crates (against `crates.io` once published, or against `origin/${GITHUB_BASE_REF}` / latest `v*` tag / `docs/api/semver-baseline.txt` beforehand).
+
+## 7. Independent Implementation & Reference Study Policy
+
+- **Decision**: Study of public specifications as well as external reference source code, logic, algorithms, and format edge cases is permitted to design independent from-scratch implementations, while copying, direct translation, or mechanical porting of any external source code remains strictly prohibited.
+- **Rationale**: Allows tracking real-world parser edge cases and algorithmic improvements across reference implementations while preserving original pure-Rust ownership and zero-dependency licensing integrity.
