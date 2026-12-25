@@ -5,7 +5,11 @@ use docx4_docbin::codepage_cjk::decode_codepage_bytes;
 use docx4_docbin::codepage_sbcs::decode_sbcs_bytes;
 use docx4_model::Justification;
 
-pub fn export_docx_to_rtf_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn export_docx_to_rtf_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_rtf_bytes_inner(docx_bytes).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_rtf_bytes_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let ir = docx_bytes_to_ir(docx_bytes)?;
     let mut rtf = String::from(
         "{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0{\\fonttbl{\\f0\\fswiss Carlito;}{\\f1\\fmodern Courier New;}}{\\colortbl ;\\red0\\green0\\blue0;\\red5\\green99\\blue193;}\n",
@@ -162,7 +166,11 @@ impl Default for RtfState {
     }
 }
 
-pub fn import_rtf_bytes_to_docx(rtf_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn import_rtf_bytes_to_docx(rtf_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    import_rtf_bytes_to_docx_inner(rtf_bytes).map_err(crate::FormatError::from)
+}
+
+fn import_rtf_bytes_to_docx_inner(rtf_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let bytes = rtf_bytes;
     let mut i = 0usize;
     let mut ansicpg: u16 = 1252;
@@ -541,5 +549,5 @@ pub fn import_rtf_bytes_to_docx(rtf_bytes: &[u8]) -> Result<Vec<u8>, String> {
         });
     }
 
-    ir_to_docx_bytes(&ir)
+    ir_to_docx_bytes(&ir).map_err(String::from)
 }

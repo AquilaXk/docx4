@@ -4,7 +4,7 @@
 
 use crate::budget::PixelBudget;
 use crate::{DecodedImage, ImageDecodeError};
-use docx4_opc::zlib_ffi;
+use docx4_flate as zlib_ffi;
 
 #[derive(Clone, Copy)]
 enum Endian {

@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "package": "@consorsoffice/docx4-wasm",
+  "version": "0.7.0",
+  "commit": "7a7eee57b591a34a5cd2fc821d87377ff89584c8",
+  "rustToolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "rustflags": "--remap-path-prefix=$WORKSPACE=/workspace",
+  "buildCommand": "CARGO_BUILD_JOBS=2 cargo build -p docx4-wasm --target wasm32-unknown-unknown --release --locked",
+  "wasmTarget": "wasm32-unknown-unknown",
+  "wasmExportCount": 31,
+  "artifacts": [
+    {
+      "path": "docx4_wasm.wasm",
+      "bytes": 3471697,
+      "sha256": "1aeba8f2164d92a2668ed4a5494c8ae17d292d169c87e18929fab35cf8154475"
+    },
+    {
+      "path": "dist/adapters/custom-element.d.ts",
+      "bytes": 1127,
+      "sha256": "d1c9af58b323b50e88f979804f5c82584d49b4d7abd21d0bfc6c47445794183c"
+    },
+    {
+      "path": "dist/adapters/custom-element.js",
+      "bytes": 5251,
+      "sha256": "1dfed2a22aea3bc214162a79bac776263fed7e585d0b0e02aef6fa13fbc0ab4a"
+    },
+    {
+      "path": "dist/adapters/react.d.ts",
+      "bytes": 1916,
+      "sha256": "b1ed61edfaed5e9ea042cbd94117ca102e276ab22fe85f4ee6a20555cb1a94a3"
+    },
+    {
+      "path": "dist/adapters/react.js",
+      "bytes": 6618,
+      "sha256": "44c4602d99fdc0dc9a7f7a4d9e0dfbbcc5a42269897d1c022382d425d26e76d4"
+    },
+    {
+      "path": "dist/adapters/vue.d.ts",
+      "bytes": 1270,
+      "sha256": "349da1ad92d1127eb75dd8d9ad9f68354f1b89fd7f17363dea11f6f94921975a"
+    },
+    {
+      "path": "dist/adapters/vue.js",
+      "bytes": 5141,
+      "sha256": "da091663cdea2b5b67789e6cfd33801d02c3bb52f01bf2345973a142254c0da7"
+    },
+    {
+      "path": "dist/bridge.d.ts",
+      "bytes": 7218,
+      "sha256": "83b008f2d6ba59ab1e74415b4471f90891367c21f10c87b611d2c8c1d3280e97"
+    },
+    {
+      "path": "dist/bridge.js",
+      "bytes": 22332,
+      "sha256": "ed51d91e8e1a03138d1f8ae76bc369edcc202c70e0027181c724409d3becaf5f"
+    },
+    {
+      "path": "dist/canvas2d.d.ts",
+      "bytes": 1102,
+      "sha256": "ef9effbbcfbba1c78b720f6426f9437b083f91f8b9062509e7c32013e07ee332"
+    },
+    {
+      "path": "dist/canvas2d.js",
+      "bytes": 4992,
+      "sha256": "2b848014c1d907b4e48428eb260df45286ea1242252aa974a1873f4c4f283540"
+    },
+    {
+      "path": "dist/embed/host-fonts.d.ts",
+      "bytes": 2140,
+      "sha256": "16990646126ed7f837b0350ce9e8e004918115f08641d656afcda724df0391eb"
+    },
+    {
+      "path": "dist/embed/host-fonts.js",
+      "bytes": 8917,
+      "sha256": "cb49ff25e95e83f9a70fa176656811e40e4c9cbc100c3f6ef893e49688883eb8"
+    },
+    {
+      "path": "dist/embed/protocol.d.ts",
+      "bytes": 5271,
+      "sha256": "8601e563eddf484d8cdc98e717f17a9d765efee8c6e4c85c116977eb7608cdc1"
+    },
+    {
+      "path": "dist/embed/protocol.js",
+      "bytes": 27941,
+      "sha256": "cdd25302aa802eef21b6f9106493b9fc3853281efb269a8e84daccb85b1f8b5d"
+    },
+    {
+      "path": "dist/index.d.ts",
+      "bytes": 283,
+      "sha256": "afb0cbf13860d3245b07a44bcafba67388f9029172c3e2e12448c469f8236c0c"
+    },
+    {
+      "path": "dist/index.js",
+      "bytes": 392,
+      "sha256": "554c50c35b1ef94604ca7736d8181bbff87297480c0bf282bd287acf9f8f4a22"
+    },
+    {
+      "path": "dist/webgpu.d.ts",
+      "bytes": 2547,
+      "sha256": "9dce229337e3c3dcb4babdad5e780af40a22470e35174b7c03973a8f01143948"
+    },
+    {
+      "path": "dist/webgpu.js",
+      "bytes": 11860,
+      "sha256": "8d6e1cdd5df7179e76d9ddfd8502fe461362161b85bd10f1a8af98f79742c6fd"
+    }
+  ]
+}

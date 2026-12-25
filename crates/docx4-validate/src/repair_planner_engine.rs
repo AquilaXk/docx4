@@ -41,7 +41,49 @@ pub struct SurgicalRepairResult {
     pub idempotent_verified: bool,
 }
 
+/// Error returned when automated or surgical `.docx` package repair fails.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum RepairError {
+    Failed(String),
+}
+
+impl std::fmt::Display for RepairError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Failed(msg) => write!(f, "{}", msg),
+        }
+    }
+}
+
+impl std::error::Error for RepairError {}
+
+impl From<RepairError> for String {
+    fn from(e: RepairError) -> Self {
+        e.to_string()
+    }
+}
+
+impl From<String> for RepairError {
+    fn from(s: String) -> Self {
+        Self::Failed(s)
+    }
+}
+
+impl From<&str> for RepairError {
+    fn from(s: &str) -> Self {
+        Self::Failed(s.to_string())
+    }
+}
+
 pub fn execute_surgical_package_repair(
+    input_bytes: &[u8],
+    policy: &SurgicalRepairPolicy,
+) -> Result<SurgicalRepairResult, RepairError> {
+    execute_surgical_package_repair_inner(input_bytes, policy).map_err(RepairError::Failed)
+}
+
+fn execute_surgical_package_repair_inner(
     input_bytes: &[u8],
     policy: &SurgicalRepairPolicy,
 ) -> Result<SurgicalRepairResult, String> {

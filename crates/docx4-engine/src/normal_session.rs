@@ -5,6 +5,7 @@ use docx4_collab::{CollabOp, DocPos, OpId};
 use docx4_formats::{
     export_from_docx_bytes, import_to_docx_bytes, ir_to_docx_bytes, DocumentFormat, IntermediateDoc,
 };
+use docx4_model::OpcPackageModelExt;
 use docx4_model::{Block, FontSlots, InlineNode, Paragraph, Run, RunItem, RunProps, WordDocument};
 use docx4_opc::{OpcPackage, PackageLimits};
 use docx4_proof::ProofEngine;
@@ -100,6 +101,12 @@ impl std::error::Error for EngineCommandError {}
 impl From<String> for EngineCommandError {
     fn from(s: String) -> Self {
         Self::ExecutionFailed(s)
+    }
+}
+
+impl From<crate::EngineError> for EngineCommandError {
+    fn from(e: crate::EngineError) -> Self {
+        Self::ExecutionFailed(e.to_string())
     }
 }
 
@@ -223,7 +230,15 @@ pub struct ManagedDocumentTab {
 
 impl ManagedDocumentTab {
     /// Creates a new blank document initialized from `NormalTemplate`.
-    pub fn new_blank(doc_id: &str, title: &str, normal: &NormalTemplate) -> Result<Self, String> {
+    pub fn new_blank(
+        doc_id: &str,
+        title: &str,
+        normal: &NormalTemplate,
+    ) -> Result<Self, crate::EngineError> {
+        Self::new_blank_inner(doc_id, title, normal).map_err(crate::EngineError::from)
+    }
+
+    fn new_blank_inner(doc_id: &str, title: &str, normal: &NormalTemplate) -> Result<Self, String> {
         let ir = IntermediateDoc::default();
         let bytes = ir_to_docx_bytes(&ir)?;
         let lim = PackageLimits::word_reader_compatible();
@@ -249,6 +264,17 @@ impl ManagedDocumentTab {
 
     /// Opens an existing document from any format supported by `docx4-formats`.
     pub fn from_any_bytes(
+        doc_id: &str,
+        title: &str,
+        raw_bytes: &[u8],
+        format: Option<DocumentFormat>,
+        password: Option<&str>,
+    ) -> Result<Self, crate::EngineError> {
+        Self::from_any_bytes_inner(doc_id, title, raw_bytes, format, password)
+            .map_err(crate::EngineError::from)
+    }
+
+    fn from_any_bytes_inner(
         doc_id: &str,
         title: &str,
         raw_bytes: &[u8],
@@ -300,6 +326,15 @@ impl ManagedDocumentTab {
         &mut self,
         target_format: DocumentFormat,
         password: Option<&str>,
+    ) -> Result<Vec<u8>, crate::EngineError> {
+        self.sync_and_export_inner(target_format, password)
+            .map_err(crate::EngineError::from)
+    }
+
+    fn sync_and_export_inner(
+        &mut self,
+        target_format: DocumentFormat,
+        password: Option<&str>,
     ) -> Result<Vec<u8>, String> {
         let lim = PackageLimits::word_reader_compatible();
         let mut pkg = OpcPackage::open(&self.package_bytes, &lim).map_err(|e| e.to_string())?;
@@ -309,7 +344,7 @@ impl ManagedDocumentTab {
             .map_err(|e| e.to_string())?;
         let fresh_docx = pkg.save().map_err(|e| e.to_string())?;
         self.package_bytes = fresh_docx.clone();
-        export_from_docx_bytes(&fresh_docx, target_format, password)
+        export_from_docx_bytes(&fresh_docx, target_format, password).map_err(String::from)
     }
 
     /// Extracts concatenated plain text across all paragraphs and tables.
@@ -453,7 +488,12 @@ impl EngineWorkspace {
     }
 
     /// Creates and activates a new blank tab.
-    pub fn create_new_tab(&mut self, title: Option<&str>) -> Result<String, String> {
+    pub fn create_new_tab(&mut self, title: Option<&str>) -> Result<String, crate::EngineError> {
+        self.create_new_tab_inner(title)
+            .map_err(crate::EngineError::from)
+    }
+
+    fn create_new_tab_inner(&mut self, title: Option<&str>) -> Result<String, String> {
         let n = self.next_doc_num;
         self.next_doc_num += 1;
         let id = format!("doc-{}", n);
@@ -473,6 +513,17 @@ impl EngineWorkspace {
         bytes: &[u8],
         format: Option<DocumentFormat>,
         password: Option<&str>,
+    ) -> Result<String, crate::EngineError> {
+        self.open_bytes_in_new_tab_inner(title, bytes, format, password)
+            .map_err(crate::EngineError::from)
+    }
+
+    fn open_bytes_in_new_tab_inner(
+        &mut self,
+        title: &str,
+        bytes: &[u8],
+        format: Option<DocumentFormat>,
+        password: Option<&str>,
     ) -> Result<String, String> {
         let n = self.next_doc_num;
         self.next_doc_num += 1;
@@ -484,7 +535,12 @@ impl EngineWorkspace {
     }
 
     /// Switches active focus to the tab matching `doc_id`.
-    pub fn switch_to_doc_id(&mut self, doc_id: &str) -> Result<(), String> {
+    pub fn switch_to_doc_id(&mut self, doc_id: &str) -> Result<(), crate::EngineError> {
+        self.switch_to_doc_id_inner(doc_id)
+            .map_err(crate::EngineError::from)
+    }
+
+    fn switch_to_doc_id_inner(&mut self, doc_id: &str) -> Result<(), String> {
         if let Some(pos) = self.tabs.iter().position(|t| t.doc_id == doc_id) {
             self.active_idx = pos;
             Ok(())

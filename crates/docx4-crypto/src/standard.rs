@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use docx4_docbin::cfb::build_cfb_v3_container;
+use docx4_cfb::build_cfb_v3_container;
 
 use crate::aes::AesCipher;
 use crate::agile::encode_utf16le;

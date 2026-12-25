@@ -42,7 +42,7 @@ fn pure_rust_deflate_and_zlib_roundtrip_all_levels_and_reject_adler32_tampering(
     assert_eq!(adler32_rfc1950(b"Wikipedia"), 0x11E6_0398);
     assert_eq!(
         inflate_raw_bounded(&deflate_raw(&payload, 6).unwrap(), 1024),
-        Err(String::from("exceeded_cap"))
+        Err(docx4_opc::FlateError::from(String::from("exceeded_cap")))
     );
 }
 

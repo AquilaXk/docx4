@@ -1,15 +1,19 @@
 [package]
 name = "docx4-query"
-version = "0.5.0"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
 description = "Cost-based OOXML Query Optimizer with 64-bit Zone-Map & Bloom predicate pushdown, BitChunk64 math/shape/chart/SmartArt inverted postings, and EXPLAIN ANALYZE telemetry"
 
+[lints]
+workspace = true
+
 [dependencies]
-docx4-units = { path = "../docx4-units" }
-docx4-xml = { path = "../docx4-xml" }
-docx4-drawing = { path = "../docx4-drawing" }
-docx4-omml = { path = "../docx4-omml" }
-docx4-chart = { path = "../docx4-chart" }
-docx4-model = { path = "../docx4-model" }
-docx4-opc = { path = "../docx4-opc" }
+docx4-units = { workspace = true }
+docx4-xml = { workspace = true }
+docx4-drawing = { workspace = true }
+docx4-omml = { workspace = true }
+docx4-chart = { workspace = true }
+docx4-model = { workspace = true }
+docx4-opc = { workspace = true }

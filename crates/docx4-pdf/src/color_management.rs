@@ -178,7 +178,11 @@ fn build_icc_xyz_tag(x: f64, y: f64, z: f64) -> Vec<u8> {
 }
 
 /// Validates structural invariants of an ICC v2/v4 profile buffer.
-pub fn validate_icc_profile(icc: &[u8]) -> Result<usize, String> {
+pub fn validate_icc_profile(icc: &[u8]) -> Result<usize, crate::PdfError> {
+    validate_icc_profile_inner(icc).map_err(crate::PdfError::from)
+}
+
+fn validate_icc_profile_inner(icc: &[u8]) -> Result<usize, String> {
     if icc.len() < 132 {
         return Err(String::from("ICC profile shorter than 132-byte header"));
     }
@@ -528,7 +532,11 @@ pub struct ParsedIccProfileSummary {
 }
 
 /// Parses an ICC profile header, tag directory, `desc` ASCII string, and `wtpt` XYZ triple.
-pub fn parse_icc_profile_summary(icc: &[u8]) -> Result<ParsedIccProfileSummary, String> {
+pub fn parse_icc_profile_summary(icc: &[u8]) -> Result<ParsedIccProfileSummary, crate::PdfError> {
+    parse_icc_profile_summary_inner(icc).map_err(crate::PdfError::from)
+}
+
+fn parse_icc_profile_summary_inner(icc: &[u8]) -> Result<ParsedIccProfileSummary, String> {
     let tag_cnt = validate_icc_profile(icc)?;
     let profile_size = u32::from_be_bytes([icc[0], icc[1], icc[2], icc[3]]);
     let color_space = [icc[16], icc[17], icc[18], icc[19]];
@@ -582,7 +590,11 @@ fn parse_icc_xyz_slice(tag: &[u8]) -> Option<[f64; 3]> {
 }
 
 /// Compiles a PDF `/Indexed` RGB lookup palette color space (`[/Indexed /DeviceRGB hival <hex>]`).
-pub fn compile_indexed_rgb_colorspace(palette: &[[u8; 3]]) -> Result<Vec<u8>, String> {
+pub fn compile_indexed_rgb_colorspace(palette: &[[u8; 3]]) -> Result<Vec<u8>, crate::PdfError> {
+    compile_indexed_rgb_colorspace_inner(palette).map_err(crate::PdfError::from)
+}
+
+fn compile_indexed_rgb_colorspace_inner(palette: &[[u8; 3]]) -> Result<Vec<u8>, String> {
     if palette.is_empty() || palette.len() > 256 {
         return Err(String::from(
             "Indexed palette must contain 1..=256 RGB entries",

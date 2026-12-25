@@ -463,7 +463,7 @@ pub fn extract_verified_entry_bytes(
     let decoded = match desc.method {
         0 => slice.to_vec(),
         8 => zlib_ffi::inflate_raw_bounded(slice, max_uncompressed)
-            .map_err(OpcError::DecompressionFailed)?,
+            .map_err(|e| OpcError::DecompressionFailed(e.to_string()))?,
         other => return Err(OpcError::UnsupportedCompressionMethod(other)),
     };
     let actual_crc = crc32_ieee(&decoded);

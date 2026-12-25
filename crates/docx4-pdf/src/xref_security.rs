@@ -124,6 +124,16 @@ impl CompiledPdfSecurity {
         obj_id: u32,
         generation: u16,
         ciphertext: &[u8],
+    ) -> Result<Vec<u8>, crate::PdfError> {
+        self.decrypt_payload_inner(obj_id, generation, ciphertext)
+            .map_err(crate::PdfError::from)
+    }
+
+    fn decrypt_payload_inner(
+        &self,
+        obj_id: u32,
+        generation: u16,
+        ciphertext: &[u8],
     ) -> Result<Vec<u8>, String> {
         let key = self.object_key(obj_id, generation);
         match self.cipher {
@@ -134,7 +144,7 @@ impl CompiledPdfSecurity {
                 }
                 let mut iv = [0u8; 16];
                 iv.copy_from_slice(&ciphertext[..16]);
-                aes128_cbc_decrypt(&key, &iv, &ciphertext[16..])
+                aes128_cbc_decrypt(&key, &iv, &ciphertext[16..]).map_err(String::from)
             }
         }
     }
@@ -259,7 +269,14 @@ pub fn encode_png_up_predictor(raw: &[u8], row_width: usize) -> Vec<u8> {
 }
 
 /// Decodes PNG predictor (`/Predictor 10..15`, including Up 12) filtered rows back to raw bytes.
-pub fn decode_png_predictor_rows(filtered: &[u8], row_width: usize) -> Result<Vec<u8>, String> {
+pub fn decode_png_predictor_rows(
+    filtered: &[u8],
+    row_width: usize,
+) -> Result<Vec<u8>, crate::PdfError> {
+    decode_png_predictor_rows_inner(filtered, row_width).map_err(crate::PdfError::from)
+}
+
+fn decode_png_predictor_rows_inner(filtered: &[u8], row_width: usize) -> Result<Vec<u8>, String> {
     if row_width == 0 {
         return Err(String::from("PNG predictor row_width cannot be 0"));
     }
@@ -313,6 +330,27 @@ fn paeth_byte(a: u8, b: u8, c: u8) -> u8 {
 /// Builds a PDF 1.5+ `/Type /XRef` stream encoded with PNG Up Predictor (`/Predictor 12`).
 #[allow(clippy::too_many_arguments)]
 pub fn build_predictor12_xref_stream(
+    entries: &[XrefEntry],
+    root_id: u32,
+    info_id: Option<u32>,
+    encrypt_id: Option<u32>,
+    prev_xref_offset: Option<usize>,
+    doc_id: [u8; 16],
+    compress: bool,
+) -> Result<Vec<u8>, crate::PdfError> {
+    build_predictor12_xref_stream_inner(
+        entries,
+        root_id,
+        info_id,
+        encrypt_id,
+        prev_xref_offset,
+        doc_id,
+        compress,
+    )
+    .map_err(crate::PdfError::from)
+}
+
+fn build_predictor12_xref_stream_inner(
     entries: &[XrefEntry],
     root_id: u32,
     info_id: Option<u32>,
@@ -409,7 +447,14 @@ fn encode_xref_row(out: &mut Vec<u8>, e: XrefEntry) {
 }
 
 /// Decodes `/W [w0 w1 w2]` cross-reference stream rows into `XrefEntry` records.
-pub fn decode_xref_stream_entries(raw: &[u8], w: [usize; 3]) -> Result<Vec<XrefEntry>, String> {
+pub fn decode_xref_stream_entries(
+    raw: &[u8],
+    w: [usize; 3],
+) -> Result<Vec<XrefEntry>, crate::PdfError> {
+    decode_xref_stream_entries_inner(raw, w).map_err(crate::PdfError::from)
+}
+
+fn decode_xref_stream_entries_inner(raw: &[u8], w: [usize; 3]) -> Result<Vec<XrefEntry>, String> {
     let row_len = w[0] + w[1] + w[2];
     if row_len == 0 || !raw.len().is_multiple_of(row_len) {
         return Err(String::from("malformed /XRef stream row alignment"));
@@ -461,6 +506,14 @@ pub fn unpack_object_stream(
     payload: &[u8],
     n: usize,
     first: usize,
+) -> Result<Vec<(u32, Vec<u8>)>, crate::PdfError> {
+    unpack_object_stream_inner(payload, n, first).map_err(crate::PdfError::from)
+}
+
+fn unpack_object_stream_inner(
+    payload: &[u8],
+    n: usize,
+    first: usize,
 ) -> Result<Vec<(u32, Vec<u8>)>, String> {
     if first > payload.len() {
         return Err(String::from("/ObjStm /First exceeds payload length"));
@@ -493,6 +546,18 @@ pub fn unpack_object_stream(
 
 /// Writes a full PDF 1.7 document using compressed `/ObjStm` batches and a `/Type /XRef` stream.
 pub fn finalize_pdf_with_compressed_xref(
+    objects: &[Vec<u8>],
+    root_id: u32,
+    info_id: Option<u32>,
+    encrypt_id: Option<u32>,
+    doc_id: [u8; 16],
+    compress: bool,
+) -> Result<Vec<u8>, crate::PdfError> {
+    finalize_pdf_with_compressed_xref_inner(objects, root_id, info_id, encrypt_id, doc_id, compress)
+        .map_err(crate::PdfError::from)
+}
+
+fn finalize_pdf_with_compressed_xref_inner(
     objects: &[Vec<u8>],
     root_id: u32,
     info_id: Option<u32>,
@@ -813,6 +878,14 @@ pub fn aes128_cbc_encrypt(key: &[u8; 16], iv: &[u8; 16], plaintext: &[u8]) -> Ve
 
 /// Pure-Rust FIPS-197 AES-128-CBC decryption with PKCS#7 unpadding verification.
 pub fn aes128_cbc_decrypt(
+    key: &[u8; 16],
+    iv: &[u8; 16],
+    ciphertext: &[u8],
+) -> Result<Vec<u8>, crate::PdfError> {
+    aes128_cbc_decrypt_inner(key, iv, ciphertext).map_err(crate::PdfError::from)
+}
+
+fn aes128_cbc_decrypt_inner(
     key: &[u8; 16],
     iv: &[u8; 16],
     ciphertext: &[u8],

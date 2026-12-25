@@ -21,6 +21,57 @@ pub mod rtf_enhanced;
 pub mod sheet_datasource;
 pub mod txt_encoding;
 
+/// Typed error returned by multi-format document import, export, and conversion APIs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum FormatError {
+    Codec(String),
+}
+
+impl FormatError {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Codec(s) => s.as_str(),
+        }
+    }
+
+    pub fn contains(&self, pat: &str) -> bool {
+        self.as_str().contains(pat)
+    }
+}
+
+impl std::fmt::Display for FormatError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.as_str())
+    }
+}
+
+impl std::error::Error for FormatError {}
+
+impl From<FormatError> for String {
+    fn from(e: FormatError) -> Self {
+        e.to_string()
+    }
+}
+
+impl From<String> for FormatError {
+    fn from(s: String) -> Self {
+        Self::Codec(s)
+    }
+}
+
+impl From<&str> for FormatError {
+    fn from(s: &str) -> Self {
+        Self::Codec(s.to_string())
+    }
+}
+
+impl From<docx4_omml::MathMlError> for FormatError {
+    fn from(e: docx4_omml::MathMlError) -> Self {
+        Self::Codec(e.to_string())
+    }
+}
+
 use docx4_crypto::{decrypt_office_package, is_encrypted_office_package};
 use docx4_docbin::convert_doc_to_docx_bytes;
 use docx4_opc::{
@@ -209,6 +260,15 @@ pub fn import_to_docx_bytes(
     input_bytes: &[u8],
     explicit_format: Option<DocumentFormat>,
     password: Option<&str>,
+) -> Result<Vec<u8>, crate::FormatError> {
+    import_to_docx_bytes_inner(input_bytes, explicit_format, password)
+        .map_err(crate::FormatError::from)
+}
+
+fn import_to_docx_bytes_inner(
+    input_bytes: &[u8],
+    explicit_format: Option<DocumentFormat>,
+    password: Option<&str>,
 ) -> Result<Vec<u8>, String> {
     let fmt = explicit_format.unwrap_or_else(|| sniff_document_format(input_bytes));
     match fmt {
@@ -227,15 +287,19 @@ pub fn import_to_docx_bytes(
             .map_err(|e| format!("WordML 2003 import error: {:?}", e)),
         DocumentFormat::LegacyDoc => convert_doc_to_docx_bytes(input_bytes, password)
             .map_err(|e| format!("Legacy .doc import error: {:?}", e)),
-        DocumentFormat::Odt => import_odt_bytes_to_docx(input_bytes, password),
-        DocumentFormat::Fodt => import_fodt_xml_to_docx(input_bytes),
-        DocumentFormat::Rtf => import_rtf_bytes_to_docx(input_bytes),
-        DocumentFormat::Html => import_html_bytes_to_docx(input_bytes),
-        DocumentFormat::Mht => import_mht_bytes_to_docx(input_bytes),
-        DocumentFormat::Markdown => import_markdown_bytes_to_docx(input_bytes),
-        DocumentFormat::Latex => import_latex_bytes_to_docx(input_bytes),
-        DocumentFormat::MathMl => import_mathml_bytes_to_docx(input_bytes),
-        DocumentFormat::PlainText => import_txt_bytes_to_docx(input_bytes),
+        DocumentFormat::Odt => {
+            import_odt_bytes_to_docx(input_bytes, password).map_err(String::from)
+        }
+        DocumentFormat::Fodt => import_fodt_xml_to_docx(input_bytes).map_err(String::from),
+        DocumentFormat::Rtf => import_rtf_bytes_to_docx(input_bytes).map_err(String::from),
+        DocumentFormat::Html => import_html_bytes_to_docx(input_bytes).map_err(String::from),
+        DocumentFormat::Mht => import_mht_bytes_to_docx(input_bytes).map_err(String::from),
+        DocumentFormat::Markdown => {
+            import_markdown_bytes_to_docx(input_bytes).map_err(String::from)
+        }
+        DocumentFormat::Latex => import_latex_bytes_to_docx(input_bytes).map_err(String::from),
+        DocumentFormat::MathMl => import_mathml_bytes_to_docx(input_bytes).map_err(String::from),
+        DocumentFormat::PlainText => import_txt_bytes_to_docx(input_bytes).map_err(String::from),
         DocumentFormat::Csv => sheet_to_docx_bytes(&parse_delimited_sheet(input_bytes, ',', "CSV")),
         DocumentFormat::Tsv => {
             sheet_to_docx_bytes(&parse_delimited_sheet(input_bytes, '\t', "TSV"))
@@ -257,6 +321,15 @@ pub fn export_from_docx_bytes(
     docx_bytes: &[u8],
     target_format: DocumentFormat,
     password: Option<&str>,
+) -> Result<Vec<u8>, crate::FormatError> {
+    export_from_docx_bytes_inner(docx_bytes, target_format, password)
+        .map_err(crate::FormatError::from)
+}
+
+fn export_from_docx_bytes_inner(
+    docx_bytes: &[u8],
+    target_format: DocumentFormat,
+    password: Option<&str>,
 ) -> Result<Vec<u8>, String> {
     match target_format {
         DocumentFormat::Docx => Ok(docx_bytes.to_vec()),
@@ -266,19 +339,21 @@ pub fn export_from_docx_bytes(
             .map_err(|e| format!("WordML 2003 export error: {:?}", e)),
         DocumentFormat::Odt => {
             if let Some(pw) = password {
-                export_docx_to_encrypted_odt_bytes(docx_bytes, pw)
+                export_docx_to_encrypted_odt_bytes(docx_bytes, pw).map_err(String::from)
             } else {
-                export_docx_to_odt_bytes(docx_bytes)
+                export_docx_to_odt_bytes(docx_bytes).map_err(String::from)
             }
         }
-        DocumentFormat::Fodt => export_docx_to_fodt_xml(docx_bytes),
-        DocumentFormat::Rtf => export_docx_to_rtf_bytes(docx_bytes),
-        DocumentFormat::Html => export_docx_to_html_bytes(docx_bytes),
-        DocumentFormat::Mht => export_docx_to_mht_bytes(docx_bytes),
-        DocumentFormat::Markdown => export_docx_to_markdown_bytes(docx_bytes),
-        DocumentFormat::Latex => export_docx_to_latex_bytes(docx_bytes),
-        DocumentFormat::MathMl => export_docx_to_mathml_bytes(docx_bytes),
-        DocumentFormat::PlainText => export_docx_to_txt_bytes(docx_bytes, TextEncoding::Utf8),
+        DocumentFormat::Fodt => export_docx_to_fodt_xml(docx_bytes).map_err(String::from),
+        DocumentFormat::Rtf => export_docx_to_rtf_bytes(docx_bytes).map_err(String::from),
+        DocumentFormat::Html => export_docx_to_html_bytes(docx_bytes).map_err(String::from),
+        DocumentFormat::Mht => export_docx_to_mht_bytes(docx_bytes).map_err(String::from),
+        DocumentFormat::Markdown => export_docx_to_markdown_bytes(docx_bytes).map_err(String::from),
+        DocumentFormat::Latex => export_docx_to_latex_bytes(docx_bytes).map_err(String::from),
+        DocumentFormat::MathMl => export_docx_to_mathml_bytes(docx_bytes).map_err(String::from),
+        DocumentFormat::PlainText => {
+            export_docx_to_txt_bytes(docx_bytes, TextEncoding::Utf8).map_err(String::from)
+        }
         DocumentFormat::Csv => {
             let sheet = first_table_as_sheet(docx_bytes)?;
             Ok(serialize_delimited_sheet(&sheet, ','))
@@ -307,9 +382,26 @@ pub fn convert_document_bytes(
     target_format: DocumentFormat,
     in_password: Option<&str>,
     out_password: Option<&str>,
+) -> Result<Vec<u8>, crate::FormatError> {
+    convert_document_bytes_inner(
+        input_bytes,
+        source_format,
+        target_format,
+        in_password,
+        out_password,
+    )
+    .map_err(crate::FormatError::from)
+}
+
+fn convert_document_bytes_inner(
+    input_bytes: &[u8],
+    source_format: Option<DocumentFormat>,
+    target_format: DocumentFormat,
+    in_password: Option<&str>,
+    out_password: Option<&str>,
 ) -> Result<Vec<u8>, String> {
     let docx = import_to_docx_bytes(input_bytes, source_format, in_password)?;
-    export_from_docx_bytes(&docx, target_format, out_password)
+    export_from_docx_bytes(&docx, target_format, out_password).map_err(String::from)
 }
 
 fn sheet_to_docx_bytes(sheet: &TabularSheet) -> Result<Vec<u8>, String> {
@@ -362,7 +454,7 @@ fn sheet_to_docx_bytes(sheet: &TabularSheet) -> Result<Vec<u8>, String> {
         header_rows: usize::from(!sheet.headers.is_empty()),
         source_lines: None,
     });
-    ir_to_docx_bytes(&ir)
+    ir_to_docx_bytes(&ir).map_err(String::from)
 }
 
 fn first_table_as_sheet(docx_bytes: &[u8]) -> Result<TabularSheet, String> {

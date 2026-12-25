@@ -1,14 +1,19 @@
 [package]
 name = "docx4-mcp"
-version = "0.6.0"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Dual-root confined Model Context Protocol JSON-RPC server for headless document automation"
+
+[lints]
+workspace = true
 
 [dependencies]
-docx4-crypto = { path = "../docx4-crypto" }
-docx4-formats = { path = "../docx4-formats" }
-docx4-layout = { path = "../docx4-layout" }
-docx4-render = { path = "../docx4-render" }
-docx4-pdf = { path = "../docx4-pdf" }
-docx4-validate = { path = "../docx4-validate" }
-docx4-engine = { path = "../docx4-engine" }
+docx4-crypto = { workspace = true }
+docx4-formats = { workspace = true }
+docx4-layout = { workspace = true }
+docx4-render = { workspace = true }
+docx4-pdf = { workspace = true }
+docx4-validate = { workspace = true }
+docx4-engine = { workspace = true }

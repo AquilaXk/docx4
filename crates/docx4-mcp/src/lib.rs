@@ -6,6 +6,51 @@ pub mod json_codec;
 pub mod security;
 pub mod tool_schemas_inspector;
 
+/// Typed error returned by the MCP JSON-RPC server and dual-root confinement layer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum McpError {
+    Server(String),
+}
+
+impl McpError {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Server(s) => s.as_str(),
+        }
+    }
+
+    pub fn contains(&self, pat: &str) -> bool {
+        self.as_str().contains(pat)
+    }
+}
+
+impl std::fmt::Display for McpError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.as_str())
+    }
+}
+
+impl std::error::Error for McpError {}
+
+impl From<McpError> for String {
+    fn from(e: McpError) -> Self {
+        e.to_string()
+    }
+}
+
+impl From<String> for McpError {
+    fn from(s: String) -> Self {
+        Self::Server(s)
+    }
+}
+
+impl From<&str> for McpError {
+    fn from(s: &str) -> Self {
+        Self::Server(s.to_string())
+    }
+}
+
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
@@ -120,6 +165,15 @@ impl McpServer {
     pub fn serve_stdio<R: BufRead, W: Write>(
         &mut self,
         reader: R,
+        writer: W,
+    ) -> Result<usize, crate::McpError> {
+        self.serve_stdio_inner(reader, writer)
+            .map_err(crate::McpError::from)
+    }
+
+    fn serve_stdio_inner<R: BufRead, W: Write>(
+        &mut self,
+        reader: R,
         mut writer: W,
     ) -> Result<usize, String> {
         let mut processed = 0usize;
@@ -142,7 +196,12 @@ impl McpServer {
         Ok(processed)
     }
 
-    pub fn serve_tcp_once(&mut self, listener: &TcpListener) -> Result<(), String> {
+    pub fn serve_tcp_once(&mut self, listener: &TcpListener) -> Result<(), crate::McpError> {
+        self.serve_tcp_once_inner(listener)
+            .map_err(crate::McpError::from)
+    }
+
+    fn serve_tcp_once_inner(&mut self, listener: &TcpListener) -> Result<(), String> {
         let (stream, peer) = listener.accept().map_err(|e| e.to_string())?;
         if !peer.ip().is_loopback() {
             return Err(format!("Rejected non-loopback MCP client {}", peer));
@@ -256,7 +315,7 @@ impl McpServer {
                     Err(err_msg) => {
                         let mut item = JsonVal::obj();
                         item.insert("type", JsonVal::Str("text".to_string()));
-                        item.insert("text", JsonVal::Str(err_msg));
+                        item.insert("text", JsonVal::Str(err_msg.to_string()));
                         let mut wrap = JsonVal::obj();
                         wrap.insert("content", JsonVal::Arr(vec![item]));
                         wrap.insert("isError", JsonVal::Bool(true));
@@ -316,7 +375,16 @@ impl McpServer {
         }
     }
 
-    pub fn call_tool_19(&mut self, tool_name: &str, args: &JsonVal) -> Result<JsonVal, String> {
+    pub fn call_tool_19(
+        &mut self,
+        tool_name: &str,
+        args: &JsonVal,
+    ) -> Result<JsonVal, crate::McpError> {
+        self.call_tool_19_inner(tool_name, args)
+            .map_err(crate::McpError::from)
+    }
+
+    fn call_tool_19_inner(&mut self, tool_name: &str, args: &JsonVal) -> Result<JsonVal, String> {
         match tool_name {
             "list_commands" => {
                 let prefix_filter = args.get("prefix").and_then(JsonVal::as_str);

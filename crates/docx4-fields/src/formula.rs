@@ -8,6 +8,7 @@ pub const MAX_FORMULA_DEPTH: usize = 64;
 
 /// Typed formula evaluation errors rendered as standard Word field diagnostics.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FormulaError {
     SyntaxError(String),
     DivisionByZero,
@@ -19,6 +20,14 @@ pub enum FormulaError {
     UndefinedBookmark(String),
     DepthLimitExceeded,
 }
+
+impl std::fmt::Display for FormulaError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.to_word_error_text())
+    }
+}
+
+impl std::error::Error for FormulaError {}
 
 impl FormulaError {
     /// Formats the error as a Microsoft Word compatible field error banner.

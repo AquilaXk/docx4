@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use docx4_model::OpcPackageModelExt;
 use docx4_model::{
     parse_document_xml, serialize_document_xml, Block, Body, CellVAlign, FontSlots, InlineNode,
     Justification, Paragraph, ParagraphProps, Run, RunItem, RunProps, Table, TableCell, TableRow,
@@ -67,7 +68,11 @@ pub struct IntermediateDoc {
     pub media: Vec<(String, String, Vec<u8>)>,
 }
 
-pub fn docx_bytes_to_ir(docx_bytes: &[u8]) -> Result<IntermediateDoc, String> {
+pub fn docx_bytes_to_ir(docx_bytes: &[u8]) -> Result<IntermediateDoc, crate::FormatError> {
+    docx_bytes_to_ir_inner(docx_bytes).map_err(crate::FormatError::from)
+}
+
+fn docx_bytes_to_ir_inner(docx_bytes: &[u8]) -> Result<IntermediateDoc, String> {
     let lim = PackageLimits::word_reader_compatible();
     let pkg = OpcPackage::open(docx_bytes, &lim).map_err(|e| e.to_string())?;
     let wdoc = pkg
@@ -341,7 +346,11 @@ fn extract_para_spans(
     out
 }
 
-pub fn ir_to_docx_bytes(ir: &IntermediateDoc) -> Result<Vec<u8>, String> {
+pub fn ir_to_docx_bytes(ir: &IntermediateDoc) -> Result<Vec<u8>, crate::FormatError> {
+    ir_to_docx_bytes_inner(ir).map_err(crate::FormatError::from)
+}
+
+fn ir_to_docx_bytes_inner(ir: &IntermediateDoc) -> Result<Vec<u8>, String> {
     let mut blocks = Vec::new();
     let mut footnotes: Vec<(i32, String)> = Vec::new();
     let mut next_fn_id = 1i32;
@@ -747,6 +756,12 @@ fn default_numbering_xml() -> String {
 }
 
 pub fn unpack_zip_entries(
+    zip_bytes: &[u8],
+) -> Result<std::collections::BTreeMap<String, Vec<u8>>, crate::FormatError> {
+    unpack_zip_entries_inner(zip_bytes).map_err(crate::FormatError::from)
+}
+
+fn unpack_zip_entries_inner(
     zip_bytes: &[u8],
 ) -> Result<std::collections::BTreeMap<String, Vec<u8>>, String> {
     let raw =

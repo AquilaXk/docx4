@@ -3,9 +3,32 @@
 use crate::{FractionKind, LimitLocation, MathExpr, MathNode, MathRun, MathStyleVariant};
 use docx4_xml::{parse_xml_bytes, XmlElement, XmlLimits, XmlNode};
 
-pub fn parse_mathml_to_omml(mathml_xml: &str) -> Result<MathExpr, String> {
+/// Error returned when parsing Presentation MathML into Office Math (`m:oMath`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum MathMlError {
+    Parse(String),
+}
+
+impl std::fmt::Display for MathMlError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Parse(msg) => write!(f, "{}", msg),
+        }
+    }
+}
+
+impl std::error::Error for MathMlError {}
+
+impl From<MathMlError> for String {
+    fn from(e: MathMlError) -> Self {
+        e.to_string()
+    }
+}
+
+pub fn parse_mathml_to_omml(mathml_xml: &str) -> Result<MathExpr, MathMlError> {
     let doc = parse_xml_bytes(mathml_xml.as_bytes(), &XmlLimits::default())
-        .map_err(|e| format!("MathML parse error: {:?}", e))?;
+        .map_err(|e| MathMlError::Parse(format!("MathML parse error: {:?}", e)))?;
     Ok(parse_mathml_element(&doc.root))
 }
 

@@ -435,7 +435,13 @@ pub fn plan_package_repairs(rep: &ValidationReport) -> Vec<RepairPlanItem> {
     out
 }
 
-pub fn auto_repair_docx_bytes(bytes: &[u8]) -> Result<(Vec<u8>, Vec<String>), String> {
+pub fn auto_repair_docx_bytes(
+    bytes: &[u8],
+) -> Result<(Vec<u8>, Vec<String>), crate::repair_planner_engine::RepairError> {
+    auto_repair_docx_bytes_inner(bytes).map_err(crate::repair_planner_engine::RepairError::Failed)
+}
+
+fn auto_repair_docx_bytes_inner(bytes: &[u8]) -> Result<(Vec<u8>, Vec<String>), String> {
     let lim = PackageLimits::word_reader_compatible();
     let xml_lim = XmlLimits::default();
     let pkg = OpcPackage::open(bytes, &lim).map_err(|e| e.to_string())?;

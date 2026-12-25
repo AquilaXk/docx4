@@ -33,6 +33,7 @@ pub struct MacroReplayOutcome {
 
 /// Errors raised during macro definition, parsing, or Fail-Closed playback.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MacroError {
     StepLimitExceeded {
         limit: usize,
@@ -46,6 +47,24 @@ pub enum MacroError {
         error: EngineCommandError,
     },
 }
+
+impl std::fmt::Display for MacroError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::StepLimitExceeded { limit, actual } => {
+                write!(f, "macro step count {} exceeds limit {}", actual, limit)
+            }
+            Self::UnknownCommand(cmd) => write!(f, "unknown macro command: {}", cmd),
+            Self::NotFound(name) => write!(f, "macro not found: {}", name),
+            Self::InvalidSyntax(msg) => write!(f, "invalid macro syntax: {}", msg),
+            Self::PlaybackFailed { step_index, error } => {
+                write!(f, "macro playback failed at step {}: {}", step_index, error)
+            }
+        }
+    }
+}
+
+impl std::error::Error for MacroError {}
 
 /// Stateful macro recorder and named macro library.
 #[derive(Debug, Clone, Default)]

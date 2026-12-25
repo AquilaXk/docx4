@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'"
+    />
+    <title>docx4 Studio</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body data-theme="light" data-drag-over="false" data-toolbar="visible" data-statusbar="visible">
+    <header class="studio-toolbar" id="toolbar">
+      <div class="toolbar-group">
+        <strong class="brand-mark">docx4 Studio</strong>
+        <button id="btn-blank" type="button">New Blank</button>
+        <label class="file-btn" for="file-open">Open .docx / .doc</label>
+        <input id="file-open" type="file" accept=".docx,.doc" hidden />
+        <label class="file-btn" for="file-font">Load Font (.ttf/.otf)</label>
+        <input id="file-font" type="file" accept=".ttf,.otf,.ttc" multiple hidden />
+      </div>
+
+      <div class="toolbar-group">
+        <button id="btn-undo" type="button">Undo</button>
+        <button id="btn-redo" type="button">Redo</button>
+        <button id="btn-bold" type="button">Bold</button>
+        <button id="btn-italic" type="button">Italic</button>
+        <input id="input-text" type="text" placeholder="Append paragraph text..." aria-label="Paragraph text" />
+        <button id="btn-append" type="button">Append</button>
+      </div>
+
+      <div class="toolbar-group">
+        <button id="btn-prev" type="button">Prev</button>
+        <span id="page-indicator">Page 0 / 0</span>
+        <button id="btn-next" type="button">Next</button>
+        <select id="select-zoom" aria-label="Zoom">
+          <option value="0.75">75%</option>
+          <option value="1" selected>100%</option>
+          <option value="1.25">125%</option>
+          <option value="1.5">150%</option>
+        </select>
+        <select id="select-renderer" aria-label="Renderer">
+          <option value="canvas2d" selected>Canvas2D</option>
+          <option value="webgpu">WebGPU</option>
+        </select>
+      </div>
+
+      <div class="toolbar-group">
+        <button id="btn-export-docx" type="button">Export DOCX</button>
+        <button id="btn-export-pdf" type="button">Export PDF</button>
+        <button id="btn-export-html" type="button">Export HTML</button>
+        <button id="btn-export-md" type="button">Export MD</button>
+      </div>
+    </header>
+
+    <main class="studio-viewport" id="viewport">
+      <div class="page-stage" id="page-stage">
+        <canvas id="page-canvas" class="page-canvas" aria-label="Rendered document page"></canvas>
+      </div>
+    </main>
+
+    <footer class="studio-statusbar" id="statusbar">
+      <span id="status-message">Initializing docx4 WebAssembly runtime...</span>
+      <span id="status-meta">Backend: pending | Fonts: 0 | Rev: 0</span>
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

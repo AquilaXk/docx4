@@ -10,8 +10,9 @@
 //!   compressed streams until queried or rendered)
 
 pub mod cfb_container;
-pub mod deflate_pure;
-pub use deflate_pure as zlib_ffi;
+pub use docx4_flate as deflate_pure;
+pub use docx4_flate as zlib_ffi;
+pub use docx4_flate::{crc32_bitwise_baseline, crc32_ieee, FlateError};
 pub mod customxml_digitalsig;
 pub mod diagnostics;
 pub mod docprops_core_app;
@@ -25,74 +26,7 @@ pub mod zip64_preflight;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use docx4_model::{CommentsStory, DocumentSettings, HeaderFooterStory, NotesStory, WordDocument};
 use docx4_xml::{XmlDocument, XmlElement, XmlError, XmlLimits, XmlNode};
-
-/// Compile-time 4-way Slicing (`[[u32; 256]; 4]`) IEEE 802.3 CRC-32 lookup tables.
-const CRC32_SLICE4: [[u32; 256]; 4] = {
-    let mut tabs = [[0u32; 256]; 4];
-    let mut i = 0usize;
-    while i < 256 {
-        let mut c = i as u32;
-        let mut k = 0;
-        while k < 8 {
-            if (c & 1) != 0 {
-                c = (c >> 1) ^ 0xEDB8_8320;
-            } else {
-                c >>= 1;
-            }
-            k += 1;
-        }
-        tabs[0][i] = c;
-        i += 1;
-    }
-    let mut t = 1usize;
-    while t < 4 {
-        let mut j = 0usize;
-        while j < 256 {
-            let prev = tabs[t - 1][j];
-            tabs[t][j] = (prev >> 8) ^ tabs[0][(prev & 0xFF) as usize];
-            j += 1;
-        }
-        t += 1;
-    }
-    tabs
-};
-
-/// High-throughput Slicing-by-4 IEEE 802.3 CRC-32 processing 32 bits per iteration.
-#[inline]
-pub fn crc32_ieee(bytes: &[u8]) -> u32 {
-    let mut crc = 0xFFFF_FFFFu32;
-    let (chunks, rem) = bytes.as_chunks::<4>();
-    for &chunk in chunks {
-        let word = u32::from_le_bytes(chunk) ^ crc;
-        crc = CRC32_SLICE4[3][(word & 0xFF) as usize]
-            ^ CRC32_SLICE4[2][((word >> 8) & 0xFF) as usize]
-            ^ CRC32_SLICE4[1][((word >> 16) & 0xFF) as usize]
-            ^ CRC32_SLICE4[0][((word >> 24) & 0xFF) as usize];
-    }
-    for &b in rem {
-        crc = (crc >> 8) ^ CRC32_SLICE4[0][((crc ^ (b as u32)) & 0xFF) as usize];
-    }
-    !crc
-}
-
-/// Reference bit-by-bit CRC-32 kept for equivalence testing and microbenchmark baseline comparison.
-pub fn crc32_bitwise_baseline(bytes: &[u8]) -> u32 {
-    let mut crc = 0xFFFF_FFFFu32;
-    for &b in bytes {
-        let mut x = (crc ^ (b as u32)) & 0xFF;
-        for _ in 0..8 {
-            x = if (x & 1) != 0 {
-                (x >> 1) ^ 0xEDB8_8320
-            } else {
-                x >> 1
-            };
-        }
-        crc = (crc >> 8) ^ x;
-    }
-    !crc
-}
 
 #[derive(Debug, Clone)]
 pub struct PackageLimits {
@@ -513,7 +447,7 @@ impl OpcPackage {
                     let stream_cap = part_cap.min(remaining_total).min(ratio_cap);
                     let out = zlib_ffi::inflate_raw_bounded(&raw.compressed, stream_cap).map_err(
                         |msg| {
-                            if msg == "exceeded_cap" {
+                            if msg.as_str() == "exceeded_cap" {
                                 if ratio_cap <= part_cap && ratio_cap <= remaining_total {
                                     OpcError::CompressionRatioBomb {
                                         part: norm_name.clone(),
@@ -696,61 +630,6 @@ impl OpcPackage {
         "word/document.xml".to_string()
     }
 
-    /// Lazy Projection-Pushdown readers: parse secondary stories ONLY when requested!
-    pub fn load_main_document(&self, limits: &XmlLimits) -> Result<WordDocument, OpcError> {
-        let main_part = self.main_document_part_name();
-        let bytes = self
-            .part_bytes(&main_part)
-            .ok_or_else(|| OpcError::DecompressionFailed(format!("missing {}", main_part)))?;
-        Ok(docx4_model::parse_document_xml(bytes, limits)?)
-    }
-
-    pub fn load_settings(&self, limits: &XmlLimits) -> Result<Option<DocumentSettings>, OpcError> {
-        match self.part_bytes("word/settings.xml") {
-            Some(b) => Ok(Some(DocumentSettings::parse_settings_xml(b, limits)?)),
-            None => Ok(None),
-        }
-    }
-
-    pub fn load_header_or_footer_by_rel(
-        &self,
-        rel_id: &str,
-        limits: &XmlLimits,
-    ) -> Result<Option<(String, HeaderFooterStory)>, OpcError> {
-        let main_part = self.main_document_part_name();
-        let main_rels = rels_path_for_part(&main_part);
-        let base_dir = source_dir_for_rels(&main_rels);
-        let store = match self.rels.get(&main_rels) {
-            Some(s) => s,
-            None => return Ok(None),
-        };
-        let target_path = match store.resolve_target_for_id(&base_dir, rel_id) {
-            Some(p) => p,
-            None => return Ok(None),
-        };
-        match self.part_bytes(&target_path) {
-            Some(b) => Ok(Some((
-                target_path,
-                HeaderFooterStory::parse_xml(b, limits)?,
-            ))),
-            None => Ok(None),
-        }
-    }
-
-    pub fn load_footnotes(&self, limits: &XmlLimits) -> Result<Option<NotesStory>, OpcError> {
-        match self.part_bytes("word/footnotes.xml") {
-            Some(b) => Ok(Some(NotesStory::parse_xml(b, limits)?)),
-            None => Ok(None),
-        }
-    }
-
-    pub fn load_endnotes(&self, limits: &XmlLimits) -> Result<Option<NotesStory>, OpcError> {
-        match self.part_bytes("word/endnotes.xml") {
-            Some(b) => Ok(Some(NotesStory::parse_xml(b, limits)?)),
-            None => Ok(None),
-        }
-    }
-
     pub fn resolve_media_bytes_for_part(&self, owner_part: &str, rel_id: &str) -> Option<&[u8]> {
         let rels_name = rels_path_for_part(owner_part);
         let base_dir = source_dir_for_rels(&rels_name);
@@ -762,13 +641,6 @@ impl OpcPackage {
     pub fn inspect_raw_zip_entry_names(zip_bytes: &[u8]) -> Result<Vec<String>, OpcError> {
         let raw = zip_codec::read_zip_archive(zip_bytes, &PackageLimits::word_reader_compatible())?;
         Ok(raw.into_iter().map(|e| e.name).collect())
-    }
-
-    pub fn load_comments(&self, limits: &XmlLimits) -> Result<Option<CommentsStory>, OpcError> {
-        match self.part_bytes("word/comments.xml") {
-            Some(b) => Ok(Some(CommentsStory::parse_xml(b, limits)?)),
-            None => Ok(None),
-        }
     }
 
     pub fn audit_relationships(&self) -> Result<(), OpcError> {
@@ -1020,7 +892,7 @@ fn validate_relationship_security(
     Ok(())
 }
 
-fn source_dir_for_rels(rels_path: &str) -> String {
+pub fn source_dir_for_rels(rels_path: &str) -> String {
     if rels_path == "_rels/.rels" {
         return String::new();
     }
@@ -1030,7 +902,7 @@ fn source_dir_for_rels(rels_path: &str) -> String {
     String::new()
 }
 
-fn rels_path_for_part(part_path: &str) -> String {
+pub fn rels_path_for_part(part_path: &str) -> String {
     match part_path.rfind('/') {
         Some(idx) => format!("{}/_rels/{}.rels", &part_path[..idx], &part_path[idx + 1..]),
         None => format!("_rels/{}.rels", part_path),

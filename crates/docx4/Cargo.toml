@@ -1,36 +1,49 @@
 [package]
 name = "docx4"
-version = "0.6.0"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
 description = "Ergonomic DX-friendly unified facade, fluent builder, cost-based BitChunk64 query API, DrawingML/SmartArt, ChartML, Office Math (m:oMath), sub-ms incremental relayout, interactive IME/OT session, 150-DPI PNG renderer, and PDF 1.7 exporter"
+
+[lints]
+workspace = true
 
 [[bin]]
 name = "docx4-corpus"
 path = "src/bin/docx4-corpus.rs"
+doc = false
+
+[[bench]]
+name = "docx4_bench"
+harness = false
 
 [dependencies]
-docx4-units = { path = "../docx4-units" }
-docx4-xml = { path = "../docx4-xml" }
-docx4-opc = { path = "../docx4-opc" }
-docx4-numbering = { path = "../docx4-numbering" }
-docx4-fields = { path = "../docx4-fields" }
-docx4-image = { path = "../docx4-image" }
-docx4-validate = { path = "../docx4-validate" }
-docx4-drawing = { path = "../docx4-drawing" }
-docx4-omml = { path = "../docx4-omml" }
-docx4-chart = { path = "../docx4-chart" }
-docx4-model = { path = "../docx4-model" }
-docx4-style = { path = "../docx4-style" }
-docx4-ttf = { path = "../docx4-ttf" }
-docx4-query = { path = "../docx4-query" }
-docx4-layout = { path = "../docx4-layout" }
-docx4-render = { path = "../docx4-render" }
-docx4-pdf = { path = "../docx4-pdf" }
-docx4-collab = { path = "../docx4-collab" }
-docx4-session = { path = "../docx4-session" }
-docx4-crypto = { path = "../docx4-crypto" }
-docx4-docbin = { path = "../docx4-docbin" }
-docx4-metafile = { path = "../docx4-metafile" }
-docx4-shaping = { path = "../docx4-shaping" }
-docx4-proof = { path = "../docx4-proof" }
+docx4-units = { workspace = true }
+docx4-xml = { workspace = true }
+docx4-opc = { workspace = true }
+docx4-numbering = { workspace = true }
+docx4-fields = { workspace = true }
+docx4-image = { workspace = true }
+docx4-validate = { workspace = true }
+docx4-drawing = { workspace = true }
+docx4-omml = { workspace = true }
+docx4-chart = { workspace = true }
+docx4-model = { workspace = true }
+docx4-style = { workspace = true }
+docx4-ttf = { workspace = true }
+docx4-query = { workspace = true }
+docx4-layout = { workspace = true }
+docx4-render = { workspace = true }
+docx4-pdf = { workspace = true }
+docx4-collab = { workspace = true }
+docx4-session = { workspace = true }
+docx4-crypto = { workspace = true }
+docx4-docbin = { workspace = true }
+docx4-metafile = { workspace = true }
+docx4-shaping = { workspace = true }
+docx4-proof = { workspace = true }
+docx4-engine = { workspace = true }
+docx4-formats = { workspace = true }
+docx4-mcp = { workspace = true }
+docx4-zotero = { workspace = true }

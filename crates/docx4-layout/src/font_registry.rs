@@ -1,0 +1,567 @@
+#![allow(unused_imports)]
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! TrueType / OpenType font registry (`host-fonts-v1` + OS defaults) and deterministic metrics oracle.
+
+use crate::line_break_hash::*;
+use crate::*;
+use docx4_ttf::TrueTypeFont;
+use docx4_units::{HalfPt, Twip};
+#[allow(unused_imports)]
+use std::collections::{BTreeMap, HashMap};
+use std::hash::{Hash, Hasher};
+#[allow(unused_imports)]
+use std::path::Path;
+#[cfg(not(target_arch = "wasm32"))]
+use std::path::PathBuf;
+
+#[derive(Clone, Default)]
+pub struct TrueTypeFontRegistry {
+    pub latin_regular: Option<TrueTypeFont>,
+    pub latin_bold: Option<TrueTypeFont>,
+    pub latin_italic: Option<TrueTypeFont>,
+    pub latin_bold_italic: Option<TrueTypeFont>,
+    pub east_asia_regular: Option<TrueTypeFont>,
+    pub east_asia_bold: Option<TrueTypeFont>,
+    pub named: BTreeMap<String, TrueTypeFont>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn external_font_search_dirs() -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    for env_key in ["DOCX4_FONT_DIR", "EASYOFFICE_FONT_DIR"] {
+        if let Ok(val) = std::env::var(env_key) {
+            if !val.trim().is_empty() {
+                dirs.push(PathBuf::from(val));
+            }
+        }
+    }
+    dirs.push(PathBuf::from("assets/fonts"));
+    dirs.push(PathBuf::from("../../assets/fonts"));
+    dirs.push(PathBuf::from("/usr/share/fonts/truetype/crosextra"));
+    dirs.push(PathBuf::from("/usr/share/fonts/truetype/liberation2"));
+    dirs.push(PathBuf::from("/usr/share/fonts/truetype/liberation"));
+    dirs.push(PathBuf::from("/usr/share/fonts/opentype/noto"));
+    dirs.push(PathBuf::from("/usr/share/fonts/truetype/noto"));
+    dirs.push(PathBuf::from(
+        "/Applications/LibreOffice.app/Contents/Resources/fonts/truetype",
+    ));
+    dirs
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn runtime_font_candidates(
+    extra_dir: Option<&Path>,
+    filename: &str,
+    fallbacks: &[&str],
+) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    if let Some(d) = extra_dir {
+        out.push(d.join(filename));
+    }
+    for d in external_font_search_dirs() {
+        out.push(d.join(filename));
+    }
+    for &fb in fallbacks {
+        out.push(PathBuf::from(fb));
+    }
+    out
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn load_first_ttf(paths: &[PathBuf]) -> Option<TrueTypeFont> {
+    for p in paths {
+        if let Ok(b) = std::fs::read(p) {
+            if let Ok(f) = TrueTypeFont::parse(b, 0) {
+                return Some(f);
+            }
+        }
+    }
+    None
+}
+
+impl TrueTypeFontRegistry {
+    pub fn from_font_dir(dir: &Path) -> Self {
+        Self::load_with_optional_dir(Some(dir))
+    }
+
+    pub fn load_system_word_compatible_defaults() -> Self {
+        Self::load_with_optional_dir(None)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn load_with_optional_dir(_extra_dir: Option<&Path>) -> Self {
+        Self::default()
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn load_with_optional_dir(extra_dir: Option<&Path>) -> Self {
+        let mut reg = Self {
+            latin_regular: load_first_ttf(&runtime_font_candidates(
+                extra_dir,
+                "Carlito-Regular.ttf",
+                &[
+                    "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                    "/System/Library/Fonts/Supplemental/Arial.ttf",
+                    "/System/Library/Fonts/Helvetica.ttc",
+                ],
+            )),
+            latin_bold: load_first_ttf(&runtime_font_candidates(
+                extra_dir,
+                "Carlito-Bold.ttf",
+                &[
+                    "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+                ],
+            )),
+            latin_italic: load_first_ttf(&runtime_font_candidates(
+                extra_dir,
+                "Carlito-Italic.ttf",
+                &[
+                    "/usr/share/fonts/truetype/liberation2/LiberationSans-Italic.ttf",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf",
+                    "/System/Library/Fonts/Supplemental/Arial Italic.ttf",
+                ],
+            )),
+            latin_bold_italic: load_first_ttf(&runtime_font_candidates(
+                extra_dir,
+                "Carlito-BoldItalic.ttf",
+                &[
+                    "/usr/share/fonts/truetype/liberation2/LiberationSans-BoldItalic.ttf",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans-BoldOblique.ttf",
+                    "/System/Library/Fonts/Supplemental/Arial Bold Italic.ttf",
+                ],
+            )),
+            ..Self::default()
+        };
+        let extra_named: [(&str, &str, &[&str]); 12] = [
+            (
+                "__serif_reg",
+                "LiberationSerif-Regular.ttf",
+                &[
+                    "/System/Library/Fonts/Supplemental/Times New Roman.ttf",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+                ],
+            ),
+            (
+                "__serif_bold",
+                "LiberationSerif-Bold.ttf",
+                &[
+                    "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+                ],
+            ),
+            (
+                "__serif_italic",
+                "LiberationSerif-Italic.ttf",
+                &[
+                    "/System/Library/Fonts/Supplemental/Times New Roman Italic.ttf",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf",
+                ],
+            ),
+            (
+                "__serif_bold_italic",
+                "LiberationSerif-BoldItalic.ttf",
+                &[
+                    "/System/Library/Fonts/Supplemental/Times New Roman Bold Italic.ttf",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSerif-BoldItalic.ttf",
+                ],
+            ),
+            (
+                "__cambria_reg",
+                "Caladea-Regular.ttf",
+                &[
+                    "/System/Library/Fonts/Supplemental/Georgia.ttf",
+                    "/System/Library/Fonts/Supplemental/Times New Roman.ttf",
+                ],
+            ),
+            (
+                "__cambria_bold",
+                "Caladea-Bold.ttf",
+                &[
+                    "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
+                    "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
+                ],
+            ),
+            (
+                "__cambria_italic",
+                "Caladea-Italic.ttf",
+                &[
+                    "/System/Library/Fonts/Supplemental/Georgia Italic.ttf",
+                    "/System/Library/Fonts/Supplemental/Times New Roman Italic.ttf",
+                ],
+            ),
+            (
+                "__cambria_bold_italic",
+                "Caladea-BoldItalic.ttf",
+                &[
+                    "/System/Library/Fonts/Supplemental/Georgia Bold Italic.ttf",
+                    "/System/Library/Fonts/Supplemental/Times New Roman Bold Italic.ttf",
+                ],
+            ),
+            (
+                "__sans_reg",
+                "LiberationSans-Regular.ttf",
+                &["/System/Library/Fonts/Supplemental/Arial.ttf"],
+            ),
+            (
+                "__sans_bold",
+                "LiberationSans-Bold.ttf",
+                &["/System/Library/Fonts/Supplemental/Arial Bold.ttf"],
+            ),
+            (
+                "__mono_reg",
+                "LiberationMono-Regular.ttf",
+                &[
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+                    "/System/Library/Fonts/Supplemental/Courier New.ttf",
+                ],
+            ),
+            (
+                "__mono_bold",
+                "LiberationMono-Bold.ttf",
+                &[
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+                    "/System/Library/Fonts/Supplemental/Courier New Bold.ttf",
+                ],
+            ),
+        ];
+        for (slot_key, primary_file, fallbacks) in extra_named {
+            if let Some(f) =
+                load_first_ttf(&runtime_font_candidates(extra_dir, primary_file, fallbacks))
+            {
+                reg.named.insert(slot_key.to_string(), f);
+            }
+        }
+        let mut cjk_reg_cands: Vec<(PathBuf, usize)> = Vec::new();
+        let mut cjk_bold_cands: Vec<(PathBuf, usize)> = Vec::new();
+        let mut search_roots = Vec::new();
+        if let Some(d) = extra_dir {
+            search_roots.push(d.to_path_buf());
+        }
+        search_roots.extend(external_font_search_dirs());
+        for d in &search_roots {
+            cjk_reg_cands.push((d.join("NotoSansKR-Regular.ttf"), 0));
+            cjk_reg_cands.push((d.join("NotoSansKR-Regular.otf"), 0));
+            cjk_reg_cands.push((d.join("NotoSansCJK-Regular.ttc"), 1));
+            cjk_bold_cands.push((d.join("NotoSansKR-Bold.ttf"), 0));
+            cjk_bold_cands.push((d.join("NotoSansKR-Bold.otf"), 0));
+            cjk_bold_cands.push((d.join("NotoSansCJK-Bold.ttc"), 1));
+        }
+        cjk_reg_cands.push((
+            PathBuf::from("/System/Library/Fonts/AppleSDGothicNeo.ttc"),
+            0,
+        ));
+        cjk_bold_cands.push((
+            PathBuf::from("/System/Library/Fonts/AppleSDGothicNeo.ttc"),
+            2,
+        ));
+
+        for (p, idx) in cjk_reg_cands {
+            if let Ok(b) = std::fs::read(&p) {
+                if let Ok(f) = TrueTypeFont::parse(b, idx) {
+                    reg.east_asia_regular = Some(f);
+                    break;
+                }
+            }
+        }
+        for (p, idx) in cjk_bold_cands {
+            if let Ok(b) = std::fs::read(&p) {
+                if let Ok(f) = TrueTypeFont::parse(b, idx) {
+                    reg.east_asia_bold = Some(f);
+                    break;
+                }
+            }
+        }
+        reg
+    }
+
+    pub fn register_font_bytes(
+        &mut self,
+        family: &str,
+        bytes: Vec<u8>,
+        collection_index: usize,
+    ) -> Result<(), docx4_ttf::TtfError> {
+        let parsed = TrueTypeFont::parse(bytes, collection_index)?;
+        let low = family.to_ascii_lowercase();
+        if low == "latin-regular" {
+            self.latin_regular = Some(parsed);
+        } else if low == "latin-bold" {
+            self.latin_bold = Some(parsed);
+        } else if low == "latin-italic" {
+            self.latin_italic = Some(parsed);
+        } else if low == "latin-bold-italic" {
+            self.latin_bold_italic = Some(parsed);
+        } else if low == "east-asia-regular" || low == "noto sans kr" {
+            if self.east_asia_regular.is_none() {
+                self.east_asia_regular = Some(parsed.clone());
+            }
+            self.named.insert(family.to_string(), parsed);
+        } else if low == "east-asia-bold" {
+            self.east_asia_bold = Some(parsed);
+        } else {
+            if self.latin_regular.is_none() {
+                self.latin_regular = Some(parsed.clone());
+            }
+            self.named.insert(family.to_string(), parsed);
+        }
+        Ok(())
+    }
+
+    pub fn select_font(&self, family: &str, bold: bool, sample_ch: char) -> Option<&TrueTypeFont> {
+        self.select_font_styled(family, bold, false, sample_ch).0
+    }
+
+    pub fn select_font_styled(
+        &self,
+        family: &str,
+        bold: bool,
+        italic: bool,
+        sample_ch: char,
+    ) -> (Option<&TrueTypeFont>, bool) {
+        if let Some(f) = self.named.get(family) {
+            if f.glyph_id(sample_ch) != 0 {
+                return (Some(f), italic);
+            }
+        }
+        let needs_ea = is_fullwidth_cjk_or_hangul(sample_ch) || (sample_ch as u32) > 0x04FF;
+        if needs_ea {
+            if bold {
+                if let Some(eab) = &self.east_asia_bold {
+                    if eab.glyph_id(sample_ch) != 0 {
+                        return (Some(eab), italic);
+                    }
+                }
+            }
+            if let Some(ea) = &self.east_asia_regular {
+                if ea.glyph_id(sample_ch) != 0 {
+                    return (Some(ea), italic);
+                }
+            }
+        }
+        if let Some(found) = self.select_named_family_variant(family, bold, italic, sample_ch) {
+            return found;
+        }
+        if bold && italic {
+            if let Some(lbi) = &self.latin_bold_italic {
+                if lbi.glyph_id(sample_ch) != 0 || sample_ch == ' ' {
+                    return (Some(lbi), false);
+                }
+            }
+        }
+        if italic {
+            if let Some(li) = &self.latin_italic {
+                if li.glyph_id(sample_ch) != 0 || sample_ch == ' ' {
+                    return (Some(li), false);
+                }
+            }
+        }
+        if bold {
+            if let Some(lb) = &self.latin_bold {
+                if lb.glyph_id(sample_ch) != 0 || sample_ch == ' ' {
+                    return (Some(lb), italic);
+                }
+            }
+        }
+        if let Some(lr) = &self.latin_regular {
+            if lr.glyph_id(sample_ch) != 0 || sample_ch == ' ' {
+                return (Some(lr), italic);
+            }
+        }
+        (
+            self.east_asia_regular
+                .as_ref()
+                .or(self.latin_regular.as_ref()),
+            italic,
+        )
+    }
+
+    fn select_named_family_variant(
+        &self,
+        family: &str,
+        bold: bool,
+        italic: bool,
+        sample_ch: char,
+    ) -> Option<(Option<&TrueTypeFont>, bool)> {
+        let low = family.to_ascii_lowercase();
+        let prefix = if low.contains("cambria") || low.contains("caladea") {
+            Some("__cambria")
+        } else if low.contains("times")
+            || low.contains("serif")
+            || low.contains("georgia")
+            || low.contains("garamond")
+            || low.contains("palatino")
+            || low.contains("century")
+        {
+            Some("__serif")
+        } else if low.contains("courier")
+            || low.contains("consolas")
+            || low.contains("mono")
+            || low.contains("menlo")
+        {
+            Some("__mono")
+        } else if low.contains("arial")
+            || low.contains("helvetica")
+            || low.contains("liberation sans")
+        {
+            Some("__sans")
+        } else {
+            None
+        }?;
+        let try_slot = |suffix: &str, synth_it: bool| -> Option<(Option<&TrueTypeFont>, bool)> {
+            let key = format!("{}_{}", prefix, suffix);
+            let f = self.named.get(&key)?;
+            if f.glyph_id(sample_ch) != 0 || sample_ch == ' ' {
+                Some((Some(f), synth_it))
+            } else {
+                None
+            }
+        };
+        if bold && italic {
+            if let Some(hit) = try_slot("bold_italic", false) {
+                return Some(hit);
+            }
+        }
+        if italic {
+            if let Some(hit) = try_slot("italic", false) {
+                return Some(hit);
+            }
+        }
+        if bold {
+            if let Some(hit) = try_slot("bold", italic) {
+                return Some(hit);
+            }
+        }
+        try_slot("reg", italic)
+    }
+}
+
+impl FontMetricsProvider for TrueTypeFontRegistry {
+    fn vertical_metrics(&self, font_family: &str, bold: bool) -> OpenTypeVerticalMetrics {
+        let low = font_family.to_ascii_lowercase();
+        let is_ea = low.contains("cjk")
+            || low.contains("gothic")
+            || low.contains("malgun")
+            || low.contains("batang")
+            || low.contains("gulim")
+            || low.contains("dotum")
+            || low.contains("nanum")
+            || low.contains("pingfang")
+            || low.contains("mincho")
+            || low.contains("meiryo")
+            || low.contains("simsun")
+            || low.contains("yahei")
+            || font_family.contains("맑은")
+            || font_family.contains("돋움")
+            || font_family.contains("바탕")
+            || font_family.contains("굴림");
+        let probe_ch = if is_ea { '가' } else { 'A' };
+        if let Some(f) = self.select_font(font_family, bold, probe_ch) {
+            OpenTypeVerticalMetrics {
+                units_per_em: f.units_per_em,
+                use_typo_metrics: f.use_typo_metrics,
+                s_typo_ascender: f.s_typo_ascender,
+                s_typo_descender: f.s_typo_descender,
+                s_typo_line_gap: f.s_typo_line_gap,
+                us_win_ascent: f.us_win_ascent,
+                us_win_descent: f.us_win_descent,
+            }
+        } else {
+            crate::typography_engine::calibrated_vertical_metrics_for_family(font_family)
+        }
+    }
+
+    fn char_advance_twip(&self, font_family: &str, bold: bool, ch: char, size_hps: HalfPt) -> Twip {
+        self.char_advance_styled_twip(font_family, bold, false, ch, size_hps)
+    }
+
+    fn char_advance_styled_twip(
+        &self,
+        font_family: &str,
+        bold: bool,
+        italic: bool,
+        ch: char,
+        size_hps: HalfPt,
+    ) -> Twip {
+        if let Some(f) = self.select_font_styled(font_family, bold, italic, ch).0 {
+            f.char_advance_twip(ch, size_hps)
+        } else {
+            crate::typography_engine::calibrated_fallback_advance_twip(
+                font_family,
+                bold,
+                ch,
+                size_hps,
+            )
+        }
+    }
+
+    fn resolve_ttf(&self, font_family: &str, bold: bool, ch: char) -> Option<&TrueTypeFont> {
+        self.select_font(font_family, bold, ch)
+    }
+
+    fn resolve_ttf_styled(
+        &self,
+        font_family: &str,
+        bold: bool,
+        italic: bool,
+        ch: char,
+    ) -> (Option<&TrueTypeFont>, bool) {
+        self.select_font_styled(font_family, bold, italic, ch)
+    }
+
+    fn metrics_fingerprint(&self) -> u64 {
+        let mut h = FxHasher64::new();
+        let mut tag_font = |slot: u8, f_opt: &Option<TrueTypeFont>| {
+            slot.hash(&mut h);
+            if let Some(f) = f_opt {
+                f.units_per_em.hash(&mut h);
+                f.s_typo_ascender.hash(&mut h);
+                f.s_typo_descender.hash(&mut h);
+                f.us_win_ascent.hash(&mut h);
+                f.us_win_descent.hash(&mut h);
+                f.num_glyphs.hash(&mut h);
+            }
+        };
+        tag_font(1, &self.latin_regular);
+        tag_font(2, &self.latin_bold);
+        tag_font(3, &self.latin_italic);
+        tag_font(4, &self.latin_bold_italic);
+        tag_font(5, &self.east_asia_regular);
+        tag_font(6, &self.east_asia_bold);
+        for (name, nf) in &self.named {
+            name.hash(&mut h);
+            nf.units_per_em.hash(&mut h);
+            nf.num_glyphs.hash(&mut h);
+        }
+        h.finish()
+    }
+}
+
+#[derive(Debug, Default, Clone)]
+pub struct DeterministicFontOracle;
+
+impl FontMetricsProvider for DeterministicFontOracle {
+    fn vertical_metrics(&self, _font_family: &str, _bold: bool) -> OpenTypeVerticalMetrics {
+        OpenTypeVerticalMetrics::default_calibri_like()
+    }
+
+    fn char_advance_twip(
+        &self,
+        _font_family: &str,
+        _bold: bool,
+        ch: char,
+        size_hps: HalfPt,
+    ) -> Twip {
+        let em_twip = size_hps.to_twip().0;
+        if ch == ' ' {
+            Twip((em_twip * 25) / 100)
+        } else if ch == '\t' {
+            Twip(720)
+        } else if is_fullwidth_cjk_or_hangul(ch) {
+            Twip(em_twip)
+        } else {
+            Twip((em_twip * 52) / 100)
+        }
+    }
+}

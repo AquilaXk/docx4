@@ -6,18 +6,30 @@ use docx4_model::Justification;
 use docx4_omml::{format_omml_to_mathml, parse_mathml_to_omml};
 use std::collections::BTreeMap;
 
-pub fn export_docx_to_html_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn export_docx_to_html_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_html_bytes_inner(docx_bytes).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_html_bytes_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let ir = docx_bytes_to_ir(docx_bytes)?;
     Ok(render_ir_to_html_string(&ir).into_bytes())
 }
 
-pub fn import_html_bytes_to_docx(html_bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let src = String::from_utf8_lossy(html_bytes);
-    let ir = parse_html_str_to_ir(&src);
-    ir_to_docx_bytes(&ir)
+pub fn import_html_bytes_to_docx(html_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    import_html_bytes_to_docx_inner(html_bytes).map_err(crate::FormatError::from)
 }
 
-pub fn export_docx_to_mht_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
+fn import_html_bytes_to_docx_inner(html_bytes: &[u8]) -> Result<Vec<u8>, String> {
+    let src = String::from_utf8_lossy(html_bytes);
+    let ir = parse_html_str_to_ir(&src);
+    ir_to_docx_bytes(&ir).map_err(String::from)
+}
+
+pub fn export_docx_to_mht_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_mht_bytes_inner(docx_bytes).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_mht_bytes_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let ir = docx_bytes_to_ir(docx_bytes)?;
     let html = render_ir_to_html_string(&ir);
     let boundary = "====_DOCX4_MHT_BOUNDARY_001_====";
@@ -39,7 +51,11 @@ pub fn export_docx_to_mht_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
     Ok(mht.into_bytes())
 }
 
-pub fn import_mht_bytes_to_docx(mht_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn import_mht_bytes_to_docx(mht_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    import_mht_bytes_to_docx_inner(mht_bytes).map_err(crate::FormatError::from)
+}
+
+fn import_mht_bytes_to_docx_inner(mht_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let parts = unpack_mht_parts(mht_bytes)?;
     let mut html_body: Option<String> = None;
     for p in &parts {
@@ -50,7 +66,7 @@ pub fn import_mht_bytes_to_docx(mht_bytes: &[u8]) -> Result<Vec<u8>, String> {
     }
     let html = html_body.ok_or_else(|| "MHT archive contains no text/html part".to_string())?;
     let ir = parse_html_str_to_ir(&html);
-    ir_to_docx_bytes(&ir)
+    ir_to_docx_bytes(&ir).map_err(String::from)
 }
 
 #[derive(Debug, Clone)]
@@ -61,7 +77,11 @@ pub struct MimePart {
     pub body: Vec<u8>,
 }
 
-pub fn unpack_mht_parts(mht_bytes: &[u8]) -> Result<Vec<MimePart>, String> {
+pub fn unpack_mht_parts(mht_bytes: &[u8]) -> Result<Vec<MimePart>, crate::FormatError> {
+    unpack_mht_parts_inner(mht_bytes).map_err(crate::FormatError::from)
+}
+
+fn unpack_mht_parts_inner(mht_bytes: &[u8]) -> Result<Vec<MimePart>, String> {
     let raw = String::from_utf8_lossy(mht_bytes);
     let (top_hdr, rest) = split_headers_and_body(&raw);
     let boundary = extract_boundary_token(&top_hdr)

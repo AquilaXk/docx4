@@ -12,6 +12,7 @@ fn black_box<T>(x: T) -> T {
 use std::time::Instant;
 
 use docx4::prelude::*;
+use docx4::OpcPackageModelExt;
 use docx4::{
     caret_visual_rect, hit_test_page_linear_baseline, Block, CaretAffinity, CaretPos,
     HitProbeOverlay, InlineNode, MultiStoryContext, PagePixelRenderer, Paragraph, Run, RunItem,

@@ -1,10 +1,15 @@
 [package]
 name = "docx4-zotero"
-version = "0.6.0"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Loopback Zotero v3 citation wire protocol bridge and CSL processor"
+
+[lints]
+workspace = true
 
 [dependencies]
-docx4-xml = { path = "../docx4-xml" }
-docx4-model = { path = "../docx4-model" }
-docx4-engine = { path = "../docx4-engine" }
+docx4-xml = { workspace = true }
+docx4-model = { workspace = true }
+docx4-engine = { workspace = true }

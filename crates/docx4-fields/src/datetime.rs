@@ -1,6 +1,22 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Pure-Rust civil date/time model and ECMA-376 §17.16.4.1 `\@` date/time format picture parser and formatter.
 
+use std::sync::atomic::{AtomicI64, Ordering};
+
+const HOST_CLOCK_UNSET: i64 = i64::MIN;
+static HOST_CLOCK_UNIX_SECS: AtomicI64 = AtomicI64::new(HOST_CLOCK_UNSET);
+
+/// Sets a host-provided Unix epoch timestamp (UTC seconds) for `DATE`/`TIME` field evaluation.
+/// On `wasm32-unknown-unknown` (where `SystemTime::now()` panics), hosts call this before layout/render.
+pub fn set_host_clock_unix_secs(secs: i64) {
+    HOST_CLOCK_UNIX_SECS.store(secs, Ordering::Relaxed);
+}
+
+/// Clears any previously injected host clock override.
+pub fn clear_host_clock_unix_secs() {
+    HOST_CLOCK_UNIX_SECS.store(HOST_CLOCK_UNSET, Ordering::Relaxed);
+}
+
 /// Civil calendar date and wall-clock time used for `DATE`, `TIME`, `CREATEDATE`, `SAVEDATE`, and `PRINTDATE`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct FieldDateTime {
@@ -56,12 +72,19 @@ impl FieldDateTime {
         }
     }
 
-    /// Returns the current system UTC civil date/time.
+    /// Returns the current system UTC civil date/time (or host-injected clock on `wasm32`).
     pub fn now_utc() -> Self {
+        let override_secs = HOST_CLOCK_UNIX_SECS.load(Ordering::Relaxed);
+        if override_secs != HOST_CLOCK_UNSET {
+            return Self::from_unix_secs(override_secs);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
         let secs = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs() as i64)
             .unwrap_or(1_767_225_600);
+        #[cfg(target_arch = "wasm32")]
+        let secs = 1_767_225_600i64;
         Self::from_unix_secs(secs)
     }
 

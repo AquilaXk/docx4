@@ -138,7 +138,8 @@ pub use recognizer_cli_report::{
     render_batch_dossiers_tsv, render_dossier_json, triage_document_buffer,
 };
 pub use repair_planner_engine::{
-    execute_surgical_package_repair, repair_improves_or_preserves_tier, SurgicalRepairPolicy,
+    execute_surgical_package_repair, repair_improves_or_preserves_tier, RepairError,
+    SurgicalRepairPolicy,
 };
 pub use report_formatter_rich::{
     format_compact_terminal_summary, format_github_actions_annotations,

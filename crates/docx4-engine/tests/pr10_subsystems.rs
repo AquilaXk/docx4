@@ -11,6 +11,7 @@ use docx4_engine::{
     TocSwitches, WildcardPattern,
 };
 use docx4_formats::{import_to_docx_bytes, DocumentFormat, TabularSheet};
+use docx4_model::OpcPackageModelExt;
 use docx4_model::{Block, InlineNode, Paragraph, Run, RunItem, RunProps};
 use docx4_opc::{OpcPackage, PackageLimits};
 

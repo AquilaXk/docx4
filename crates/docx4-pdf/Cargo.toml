@@ -1,17 +1,21 @@
 [package]
 name = "docx4-pdf"
-version = "0.5.0"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
 description = "Clean-room pure-Rust PDF 1.7 vector, image, and selectable Unicode ToUnicode CMap exporter for docx4"
 
+[lints]
+workspace = true
+
 [dependencies]
-docx4-units = { path = "../docx4-units" }
-docx4-opc = { path = "../docx4-opc" }
-docx4-image = { path = "../docx4-image" }
-docx4-ttf = { path = "../docx4-ttf" }
-docx4-layout = { path = "../docx4-layout" }
+docx4-units = { workspace = true }
+docx4-opc = { workspace = true }
+docx4-image = { workspace = true }
+docx4-ttf = { workspace = true }
+docx4-layout = { workspace = true }
 
 [dev-dependencies]
-docx4-model = { path = "../docx4-model" }
-docx4-style = { path = "../docx4-style" }
+docx4-model = { workspace = true }
+docx4-style = { workspace = true }

@@ -49,7 +49,11 @@ fn xml_escape(s: &str) -> String {
 }
 
 /// Converts a parsed `DocBinDocument` into a validated OOXML `.docx` ZIP byte buffer.
-pub fn build_docx_bytes_from_docbin(doc: &DocBinDocument) -> Result<Vec<u8>, String> {
+pub fn build_docx_bytes_from_docbin(doc: &DocBinDocument) -> Result<Vec<u8>, crate::DocBinError> {
+    build_docx_bytes_from_docbin_inner(doc).map_err(crate::DocBinError::Bridge)
+}
+
+fn build_docx_bytes_from_docbin_inner(doc: &DocBinDocument) -> Result<Vec<u8>, String> {
     let mut entries: Vec<ZipOutEntry> = Vec::new();
     let mut doc_rels = vec![
         (

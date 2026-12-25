@@ -1,3 +1,4 @@
+use docx4_model::OpcPackageModelExt;
 use std::collections::BTreeMap;
 
 use docx4_opc::{

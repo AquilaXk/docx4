@@ -11,7 +11,11 @@ use docx4_omml::{format_omml_to_mathml, parse_mathml_element};
 use docx4_xml::{parse_xml_bytes, serialize_element, XmlElement, XmlLimits, XmlNode};
 use std::collections::BTreeMap;
 
-pub fn export_docx_to_odt_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn export_docx_to_odt_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_odt_bytes_inner(docx_bytes).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_odt_bytes_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let ir = docx_bytes_to_ir(docx_bytes)?;
     ir_to_odt_zip(&ir, None)
 }
@@ -19,12 +23,23 @@ pub fn export_docx_to_odt_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
 pub fn export_docx_to_encrypted_odt_bytes(
     docx_bytes: &[u8],
     password: &str,
+) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_encrypted_odt_bytes_inner(docx_bytes, password).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_encrypted_odt_bytes_inner(
+    docx_bytes: &[u8],
+    password: &str,
 ) -> Result<Vec<u8>, String> {
     let ir = docx_bytes_to_ir(docx_bytes)?;
     ir_to_odt_zip(&ir, Some(password))
 }
 
-pub fn export_docx_to_fodt_xml(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn export_docx_to_fodt_xml(docx_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_fodt_xml_inner(docx_bytes).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_fodt_xml_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let ir = docx_bytes_to_ir(docx_bytes)?;
     let (styles_inner, body_el) = build_odf_styles_and_body(&ir);
     let mut root = XmlElement::new("office:document");
@@ -45,6 +60,13 @@ pub fn export_docx_to_fodt_xml(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 pub fn import_odt_bytes_to_docx(
+    odt_bytes: &[u8],
+    password: Option<&str>,
+) -> Result<Vec<u8>, crate::FormatError> {
+    import_odt_bytes_to_docx_inner(odt_bytes, password).map_err(crate::FormatError::from)
+}
+
+fn import_odt_bytes_to_docx_inner(
     odt_bytes: &[u8],
     password: Option<&str>,
 ) -> Result<Vec<u8>, String> {
@@ -85,16 +107,20 @@ pub fn import_odt_bytes_to_docx(
         }
     }
     extract_odf_text_blocks(&doc.root, &style_flags, &mut ir);
-    ir_to_docx_bytes(&ir)
+    ir_to_docx_bytes(&ir).map_err(String::from)
 }
 
-pub fn import_fodt_xml_to_docx(fodt_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn import_fodt_xml_to_docx(fodt_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    import_fodt_xml_to_docx_inner(fodt_bytes).map_err(crate::FormatError::from)
+}
+
+fn import_fodt_xml_to_docx_inner(fodt_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let doc = parse_xml_bytes(fodt_bytes, &XmlLimits::default())
         .map_err(|e| format!("FODT XML error: {:?}", e))?;
     let style_flags = parse_odf_auto_styles(&doc.root, None);
     let mut ir = IntermediateDoc::default();
     extract_odf_text_blocks(&doc.root, &style_flags, &mut ir);
-    ir_to_docx_bytes(&ir)
+    ir_to_docx_bytes(&ir).map_err(String::from)
 }
 
 fn odf_common_namespaces() -> [(&'static str, &'static str); 9] {

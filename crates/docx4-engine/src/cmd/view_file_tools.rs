@@ -24,7 +24,7 @@ pub fn dispatch_workspace_command(
             let ttl = args.get("title").and_then(CmdVal::as_str);
             let id = ws
                 .create_new_tab(ttl)
-                .map_err(EngineCommandError::ExecutionFailed)?;
+                .map_err(|e| EngineCommandError::ExecutionFailed(e.to_string()))?;
             Ok(Some(
                 CmdResult::success(cmd_id, "Created new document")
                     .with_kv("doc_id", CmdVal::Str(id)),
@@ -43,7 +43,7 @@ pub fn dispatch_workspace_command(
         "document.switchActive" | "view.switchWindows" => {
             if let Some(target_id) = args.get("docId").and_then(CmdVal::as_str) {
                 ws.switch_to_doc_id(target_id)
-                    .map_err(EngineCommandError::ExecutionFailed)?;
+                    .map_err(|e| EngineCommandError::ExecutionFailed(e.to_string()))?;
             } else if ws.tabs.len() > 1 {
                 ws.active_idx = (ws.active_idx + 1) % ws.tabs.len();
             }
@@ -218,7 +218,7 @@ fn dispatch_file(
             .or_else(|| tab.state.open_password.clone());
         let bytes = tab
             .sync_and_export(fmt, pw.as_deref())
-            .map_err(EngineCommandError::ExecutionFailed)?;
+            .map_err(|e| EngineCommandError::ExecutionFailed(e.to_string()))?;
         let len = bytes.len();
         tab.state.last_saved_bytes = Some(bytes);
         tab.state.last_saved_format = Some(cmd_id.to_string());

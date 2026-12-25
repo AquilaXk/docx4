@@ -39,7 +39,14 @@ impl DualRootConfinement {
         }
     }
 
-    pub fn new(read_root: Option<&Path>, write_root: Option<&Path>) -> Result<Self, String> {
+    pub fn new(
+        read_root: Option<&Path>,
+        write_root: Option<&Path>,
+    ) -> Result<Self, crate::McpError> {
+        Self::new_inner(read_root, write_root).map_err(crate::McpError::from)
+    }
+
+    fn new_inner(read_root: Option<&Path>, write_root: Option<&Path>) -> Result<Self, String> {
         let rr = match read_root {
             Some(p) => {
                 fs::create_dir_all(p).map_err(|e| format!("read_root mkdir: {}", e))?;
@@ -60,7 +67,12 @@ impl DualRootConfinement {
         })
     }
 
-    pub fn resolve_read_path(&self, requested: &str) -> Result<PathBuf, String> {
+    pub fn resolve_read_path(&self, requested: &str) -> Result<PathBuf, crate::McpError> {
+        self.resolve_read_path_inner(requested)
+            .map_err(crate::McpError::from)
+    }
+
+    fn resolve_read_path_inner(&self, requested: &str) -> Result<PathBuf, String> {
         let req_path = Path::new(requested);
         if let Some(root) = &self.read_root {
             let candidate = if req_path.is_absolute() {
@@ -83,7 +95,12 @@ impl DualRootConfinement {
         }
     }
 
-    pub fn resolve_write_path(&self, requested: &str) -> Result<PathBuf, String> {
+    pub fn resolve_write_path(&self, requested: &str) -> Result<PathBuf, crate::McpError> {
+        self.resolve_write_path_inner(requested)
+            .map_err(crate::McpError::from)
+    }
+
+    fn resolve_write_path_inner(&self, requested: &str) -> Result<PathBuf, String> {
         let req_path = Path::new(requested);
         let file_name = req_path
             .file_name()
@@ -134,7 +151,16 @@ impl DualRootConfinement {
         }
     }
 
-    pub fn atomic_write_bytes(&self, requested: &str, data: &[u8]) -> Result<PathBuf, String> {
+    pub fn atomic_write_bytes(
+        &self,
+        requested: &str,
+        data: &[u8],
+    ) -> Result<PathBuf, crate::McpError> {
+        self.atomic_write_bytes_inner(requested, data)
+            .map_err(crate::McpError::from)
+    }
+
+    fn atomic_write_bytes_inner(&self, requested: &str, data: &[u8]) -> Result<PathBuf, String> {
         let target = self.resolve_write_path(requested)?;
         let parent = target
             .parent()

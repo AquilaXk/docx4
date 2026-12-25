@@ -78,7 +78,11 @@ impl Mesh3d {
     }
 }
 
-pub fn parse_model3d_bytes(bytes: &[u8]) -> Result<Mesh3d, String> {
+pub fn parse_model3d_bytes(bytes: &[u8]) -> Result<Mesh3d, crate::EngineError> {
+    parse_model3d_bytes_inner(bytes).map_err(crate::EngineError::from)
+}
+
+fn parse_model3d_bytes_inner(bytes: &[u8]) -> Result<Mesh3d, String> {
     if bytes.len() >= 12 && &bytes[0..4] == b"glTF" {
         return parse_glb_mesh(bytes);
     }

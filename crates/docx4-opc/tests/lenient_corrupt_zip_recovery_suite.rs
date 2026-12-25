@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use docx4_model::OpcPackageModelExt;
 use docx4_opc::{
     lenient_recover::{open_package_lenient, RecoveryIssueKind},
     zip64_preflight::build_deterministic_zip64_archive,

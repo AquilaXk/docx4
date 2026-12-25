@@ -185,7 +185,7 @@ fn decode_objstm_body(body: &[u8], dict_str: &str) -> Result<Vec<(u32, Vec<u8>)>
     let first =
         extract_uint_after_key(dict_str, "/First").ok_or_else(|| String::from("missing /First"))?;
     let raw = decode_stream_bytes(body, dict_str)?;
-    unpack_object_stream(&raw, n, first)
+    unpack_object_stream(&raw, n, first).map_err(String::from)
 }
 
 fn decode_stream_bytes(body: &[u8], dict_str: &str) -> Result<Vec<u8>, String> {
@@ -201,7 +201,7 @@ fn decode_stream_bytes(body: &[u8], dict_str: &str) -> Result<Vec<u8>, String> {
     };
     if dict_str.contains("/Predictor 12") {
         let cols = extract_uint_after_key(dict_str, "/Columns").unwrap_or(7);
-        decode_png_predictor_rows(&inflated, cols)
+        decode_png_predictor_rows(&inflated, cols).map_err(String::from)
     } else {
         Ok(inflated)
     }
@@ -378,7 +378,9 @@ fn audit_output_intents(
     if let Some(prof_id) = extract_ref_after_key(&oi_str, "/DestOutputProfile") {
         if let Some(prof_body) = objects.get(&prof_id) {
             let p_dict = extract_dict_prefix(prof_body);
-            match decode_stream_bytes(prof_body, &p_dict).and_then(|b| validate_icc_profile(&b)) {
+            match decode_stream_bytes(prof_body, &p_dict)
+                .and_then(|b| validate_icc_profile(&b).map_err(String::from))
+            {
                 Ok(tag_cnt) => report.valid_icc_profile_tags = Some(tag_cnt),
                 Err(e) => push_err(
                     &mut report.findings,

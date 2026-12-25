@@ -94,6 +94,15 @@ impl WildcardPattern {
         pattern: &str,
         use_wildcards: bool,
         case_sensitive: bool,
+    ) -> Result<Self, crate::EngineError> {
+        Self::compile_inner(pattern, use_wildcards, case_sensitive)
+            .map_err(crate::EngineError::from)
+    }
+
+    fn compile_inner(
+        pattern: &str,
+        use_wildcards: bool,
+        case_sensitive: bool,
     ) -> Result<Self, String> {
         let mut steps = Vec::new();
         let mut group_idx = 0usize;
@@ -659,6 +668,16 @@ pub fn find_all_in_document(
     pattern: &str,
     use_wildcards: bool,
     case_sensitive: bool,
+) -> Result<Vec<WildcardMatch>, crate::EngineError> {
+    find_all_in_document_inner(doc, pattern, use_wildcards, case_sensitive)
+        .map_err(crate::EngineError::from)
+}
+
+fn find_all_in_document_inner(
+    doc: &WordDocument,
+    pattern: &str,
+    use_wildcards: bool,
+    case_sensitive: bool,
 ) -> Result<Vec<WildcardMatch>, String> {
     let compiled = WildcardPattern::compile(pattern, use_wildcards, case_sensitive)?;
     let mut candidate_blocks: Option<Vec<usize>> = None;
@@ -699,6 +718,17 @@ pub fn find_all_in_document(
 }
 
 pub fn replace_all_in_document(
+    doc: &mut WordDocument,
+    pattern: &str,
+    replacement: &str,
+    use_wildcards: bool,
+    case_sensitive: bool,
+) -> Result<usize, crate::EngineError> {
+    replace_all_in_document_inner(doc, pattern, replacement, use_wildcards, case_sensitive)
+        .map_err(crate::EngineError::from)
+}
+
+fn replace_all_in_document_inner(
     doc: &mut WordDocument,
     pattern: &str,
     replacement: &str,
@@ -929,7 +959,11 @@ pub struct RecoveryJournal {
 }
 
 impl RecoveryJournal {
-    pub fn open(dir: impl AsRef<Path>) -> Result<Self, String> {
+    pub fn open(dir: impl AsRef<Path>) -> Result<Self, crate::EngineError> {
+        Self::open_inner(dir).map_err(crate::EngineError::from)
+    }
+
+    fn open_inner(dir: impl AsRef<Path>) -> Result<Self, String> {
         let dir_path = dir.as_ref().to_path_buf();
         fs::create_dir_all(&dir_path).map_err(|e| format!("recovery mkdir error: {}", e))?;
         let jpath = dir_path.join("recovery.journal");
@@ -948,7 +982,16 @@ impl RecoveryJournal {
         })
     }
 
-    pub fn append_checkpoint(&mut self, doc_id: &str, docx_bytes: &[u8]) -> Result<u64, String> {
+    pub fn append_checkpoint(
+        &mut self,
+        doc_id: &str,
+        docx_bytes: &[u8],
+    ) -> Result<u64, crate::EngineError> {
+        self.append_checkpoint_inner(doc_id, docx_bytes)
+            .map_err(crate::EngineError::from)
+    }
+
+    fn append_checkpoint_inner(&mut self, doc_id: &str, docx_bytes: &[u8]) -> Result<u64, String> {
         let frame = encode_frame(self.next_seq, doc_id, docx_bytes);
         if self.total_bytes.saturating_add(frame.len()) > MAX_RECOVERY_JOURNAL_BYTES {
             return Err("Recovery journal 300 MiB cap exceeded".to_string());
@@ -973,7 +1016,11 @@ impl RecoveryJournal {
         Ok(assigned)
     }
 
-    pub fn recover_all(&self) -> Result<Vec<RecoveryRecord>, String> {
+    pub fn recover_all(&self) -> Result<Vec<RecoveryRecord>, crate::EngineError> {
+        self.recover_all_inner().map_err(crate::EngineError::from)
+    }
+
+    fn recover_all_inner(&self) -> Result<Vec<RecoveryRecord>, String> {
         if !self.journal_path.exists() {
             return Ok(Vec::new());
         }
@@ -982,7 +1029,11 @@ impl RecoveryJournal {
         Ok(decode_frames(&raw))
     }
 
-    pub fn clear(&mut self) -> Result<(), String> {
+    pub fn clear(&mut self) -> Result<(), crate::EngineError> {
+        self.clear_inner().map_err(crate::EngineError::from)
+    }
+
+    fn clear_inner(&mut self) -> Result<(), String> {
         if self.journal_path.exists() {
             fs::remove_file(&self.journal_path).map_err(|e| e.to_string())?;
         }

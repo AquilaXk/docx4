@@ -4,9 +4,10 @@
 
 #![forbid(unsafe_code)]
 
+use docx4_model::OpcPackageModelExt;
 pub mod bookmarks_fields_shapes;
 pub mod bridge;
-pub mod cfb;
+pub use docx4_cfb as cfb;
 pub mod codepage_cjk;
 pub mod codepage_sbcs;
 pub mod crypto_rc4;
@@ -57,6 +58,7 @@ use docx4_xml::XmlLimits;
 
 /// Error returned when parsing, decrypting, or converting a legacy `[MS-DOC]` binary file.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum DocBinError {
     Cfb(CfbError),
     Fib(FibError),
@@ -64,6 +66,31 @@ pub enum DocBinError {
     InvalidPasswordVerifier,
     PieceTable(&'static str),
     Bridge(String),
+}
+
+impl std::fmt::Display for DocBinError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Cfb(e) => write!(f, "CFB error: {}", e),
+            Self::Fib(e) => write!(f, "FIB error: {}", e),
+            Self::EncryptedPasswordRequired => {
+                write!(f, "encrypted Word binary document requires password")
+            }
+            Self::InvalidPasswordVerifier => write!(f, "invalid Word binary password verifier"),
+            Self::PieceTable(msg) => write!(f, "piece table error: {}", msg),
+            Self::Bridge(msg) => write!(f, "docbin bridge error: {}", msg),
+        }
+    }
+}
+
+impl std::error::Error for DocBinError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Cfb(e) => Some(e),
+            Self::Fib(e) => Some(e),
+            _ => None,
+        }
+    }
 }
 
 impl From<CfbError> for DocBinError {
@@ -130,7 +157,7 @@ impl DocBinDocument {
 
     /// Converts this binary document into a validated `.docx` ZIP byte buffer.
     pub fn to_docx_bytes(&self) -> Result<Vec<u8>, DocBinError> {
-        build_docx_bytes_from_docbin(self).map_err(DocBinError::Bridge)
+        build_docx_bytes_from_docbin(self)
     }
 
     /// Converts this binary document into a `docx4_model::WordDocument` AST.

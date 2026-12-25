@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
+#[cfg(not(target_arch = "wasm32"))]
 use std::thread;
 
 use docx4_layout::{DrawCmd, FontMetricsProvider, PageDisplayList, TrueTypeFontRegistry};
@@ -22,56 +23,65 @@ pub fn render_page_parallel_tiles(
 ) -> RgbaPixmap {
     let width_px = page.width_twip.to_px_i32(dpi).max(1) as u32;
     let height_px = page.height_twip.to_px_i32(dpi).max(1) as u32;
-    let workers = tile_count.clamp(1, (height_px as usize).clamp(1, 32));
-    if workers <= 1 {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (width_px, height_px, tile_count);
         let mut single = PagePixelRenderer::new();
         return single.render_page(page, dpi, fonts);
     }
-
-    let rows_per_band = (height_px as usize).div_ceil(workers);
-    let mut bands: Vec<(u32, u32)> = Vec::with_capacity(workers);
-    let mut y_cur = 0u32;
-    while y_cur < height_px {
-        let h = (rows_per_band as u32).min(height_px - y_cur);
-        bands.push((y_cur, h));
-        y_cur += h;
-    }
-
-    let shared_glyph_cache = SharedTileGlyphMap::default();
-    let shared_colr_cache = SharedColrCpalMap::default();
-    let cache_ref = &shared_glyph_cache;
-    let colr_ref = &shared_colr_cache;
-    let band_outputs: Vec<Vec<u8>> = thread::scope(|scope| {
-        let mut handles = Vec::with_capacity(bands.len());
-        for &(band_y0, band_h) in &bands {
-            handles.push(scope.spawn(move || {
-                render_horizontal_band(
-                    cache_ref,
-                    colr_ref,
-                    page,
-                    dpi,
-                    fonts,
-                    width_px,
-                    band_y0 as i32,
-                    band_h,
-                )
-            }));
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let workers = tile_count.clamp(1, (height_px as usize).clamp(1, 32));
+        if workers <= 1 {
+            let mut single = PagePixelRenderer::new();
+            return single.render_page(page, dpi, fonts);
         }
-        let mut collected = Vec::with_capacity(handles.len());
-        for h in handles {
-            collected.push(h.join().unwrap_or_default());
-        }
-        collected
-    });
 
-    let mut pixels = Vec::with_capacity((width_px as usize) * (height_px as usize) * 4);
-    for b in band_outputs {
-        pixels.extend_from_slice(&b);
-    }
-    RgbaPixmap {
-        width: width_px,
-        height: height_px,
-        pixels,
+        let rows_per_band = (height_px as usize).div_ceil(workers);
+        let mut bands: Vec<(u32, u32)> = Vec::with_capacity(workers);
+        let mut y_cur = 0u32;
+        while y_cur < height_px {
+            let h = (rows_per_band as u32).min(height_px - y_cur);
+            bands.push((y_cur, h));
+            y_cur += h;
+        }
+
+        let shared_glyph_cache = SharedTileGlyphMap::default();
+        let shared_colr_cache = SharedColrCpalMap::default();
+        let cache_ref = &shared_glyph_cache;
+        let colr_ref = &shared_colr_cache;
+        let band_outputs: Vec<Vec<u8>> = thread::scope(|scope| {
+            let mut handles = Vec::with_capacity(bands.len());
+            for &(band_y0, band_h) in &bands {
+                handles.push(scope.spawn(move || {
+                    render_horizontal_band(
+                        cache_ref,
+                        colr_ref,
+                        page,
+                        dpi,
+                        fonts,
+                        width_px,
+                        band_y0 as i32,
+                        band_h,
+                    )
+                }));
+            }
+            let mut collected = Vec::with_capacity(handles.len());
+            for h in handles {
+                collected.push(h.join().unwrap_or_default());
+            }
+            collected
+        });
+
+        let mut pixels = Vec::with_capacity((width_px as usize) * (height_px as usize) * 4);
+        for b in band_outputs {
+            pixels.extend_from_slice(&b);
+        }
+        RgbaPixmap {
+            width: width_px,
+            height: height_px,
+            pixels,
+        }
     }
 }
 
@@ -84,37 +94,49 @@ pub fn render_pages_parallel(
     if pages.is_empty() {
         return Vec::new();
     }
-    let workers = worker_threads.clamp(1, 32);
-    if pages.len() == 1 {
-        return vec![render_page_parallel_tiles(&pages[0], dpi, fonts, workers)];
-    }
-
-    if pages.len() < workers {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = worker_threads;
+        let mut local = PagePixelRenderer::new();
         return pages
             .iter()
-            .map(|p| render_page_parallel_tiles(p, dpi, fonts, workers))
+            .map(|p| local.render_page(p, dpi, fonts))
             .collect();
     }
-    let chunk_sz = pages.len().div_ceil(workers);
-    thread::scope(|scope| {
-        let mut handles = Vec::new();
-        for chunk in pages.chunks(chunk_sz.max(1)) {
-            handles.push(scope.spawn(move || {
-                let mut local = PagePixelRenderer::new();
-                chunk
-                    .iter()
-                    .map(|p| local.render_page(p, dpi, fonts))
-                    .collect::<Vec<_>>()
-            }));
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let workers = worker_threads.clamp(1, 32);
+        if pages.len() == 1 {
+            return vec![render_page_parallel_tiles(&pages[0], dpi, fonts, workers)];
         }
-        let mut out = Vec::with_capacity(pages.len());
-        for h in handles {
-            if let Ok(part) = h.join() {
-                out.extend(part);
+
+        if pages.len() < workers {
+            return pages
+                .iter()
+                .map(|p| render_page_parallel_tiles(p, dpi, fonts, workers))
+                .collect();
+        }
+        let chunk_sz = pages.len().div_ceil(workers);
+        thread::scope(|scope| {
+            let mut handles = Vec::new();
+            for chunk in pages.chunks(chunk_sz.max(1)) {
+                handles.push(scope.spawn(move || {
+                    let mut local = PagePixelRenderer::new();
+                    chunk
+                        .iter()
+                        .map(|p| local.render_page(p, dpi, fonts))
+                        .collect::<Vec<_>>()
+                }));
             }
-        }
-        out
-    })
+            let mut out = Vec::with_capacity(pages.len());
+            for h in handles {
+                if let Ok(part) = h.join() {
+                    out.extend(part);
+                }
+            }
+            out
+        })
+    }
 }
 
 const SHARED_TILE_GLYPH_CACHE_CAP: usize = 8192;
@@ -160,6 +182,17 @@ pub fn render_page_parallel_tiles_with_metafiles(
     dpi: u32,
     fonts: &TrueTypeFontRegistry,
     tile_count: usize,
+) -> Result<RgbaPixmap, crate::RenderError> {
+    render_page_parallel_tiles_with_metafiles_inner(page, metafiles, dpi, fonts, tile_count)
+        .map_err(crate::RenderError::from)
+}
+
+fn render_page_parallel_tiles_with_metafiles_inner(
+    page: &PageDisplayList,
+    metafiles: &[PlacedMetafile],
+    dpi: u32,
+    fonts: &TrueTypeFontRegistry,
+    tile_count: usize,
 ) -> Result<RgbaPixmap, String> {
     let mut pixmap = render_page_parallel_tiles(page, dpi, fonts, tile_count);
     for mf in metafiles {
@@ -196,28 +229,45 @@ pub fn render_dirty_tiles_with_bitboard(
     let g_ref = &shared_glyph_cache;
     let c_ref = &shared_colr_cache;
 
-    let rendered_bands: Vec<(u32, u32, Vec<u8>)> = if bands.len() <= 1 || worker_threads <= 1 {
-        bands
-            .iter()
-            .map(|&(y0, bh)| {
-                let buf =
-                    render_horizontal_band(g_ref, c_ref, page, dpi, fonts, width_px, y0 as i32, bh);
-                (y0, bh, buf)
-            })
-            .collect()
-    } else {
-        thread::scope(|scope| {
-            let mut handles = Vec::with_capacity(bands.len());
-            for &(y0, bh) in &bands {
-                handles.push(scope.spawn(move || {
+    let rendered_bands: Vec<(u32, u32, Vec<u8>)> = {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = worker_threads;
+            bands
+                .iter()
+                .map(|&(y0, bh)| {
                     let buf = render_horizontal_band(
                         g_ref, c_ref, page, dpi, fonts, width_px, y0 as i32, bh,
                     );
                     (y0, bh, buf)
-                }));
-            }
-            handles.into_iter().filter_map(|h| h.join().ok()).collect()
-        })
+                })
+                .collect()
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if bands.len() <= 1 || worker_threads <= 1 {
+            bands
+                .iter()
+                .map(|&(y0, bh)| {
+                    let buf = render_horizontal_band(
+                        g_ref, c_ref, page, dpi, fonts, width_px, y0 as i32, bh,
+                    );
+                    (y0, bh, buf)
+                })
+                .collect()
+        } else {
+            thread::scope(|scope| {
+                let mut handles = Vec::with_capacity(bands.len());
+                for &(y0, bh) in &bands {
+                    handles.push(scope.spawn(move || {
+                        let buf = render_horizontal_band(
+                            g_ref, c_ref, page, dpi, fonts, width_px, y0 as i32, bh,
+                        );
+                        (y0, bh, buf)
+                    }));
+                }
+                handles.into_iter().filter_map(|h| h.join().ok()).collect()
+            })
+        }
     };
 
     let mut out = prev_pixmap.clone();
@@ -659,6 +709,18 @@ pub fn paint_colr_glyph_layers(
 }
 
 pub fn paint_metafile_picture(
+    pixmap: &mut RgbaPixmap,
+    dst_x: i32,
+    dst_y: i32,
+    dst_w: u32,
+    dst_h: u32,
+    pic: &MetafilePicture,
+) -> Result<(), crate::RenderError> {
+    paint_metafile_picture_inner(pixmap, dst_x, dst_y, dst_w, dst_h, pic)
+        .map_err(crate::RenderError::from)
+}
+
+fn paint_metafile_picture_inner(
     pixmap: &mut RgbaPixmap,
     dst_x: i32,
     dst_y: i32,

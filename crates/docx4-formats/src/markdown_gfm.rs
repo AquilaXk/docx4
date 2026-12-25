@@ -5,15 +5,23 @@ use docx4_model::Justification;
 use docx4_omml::{format_omml_to_latex, parse_latex_math_to_omml};
 use std::collections::BTreeMap;
 
-pub fn export_docx_to_markdown_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn export_docx_to_markdown_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_markdown_bytes_inner(docx_bytes).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_markdown_bytes_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let ir = docx_bytes_to_ir(docx_bytes)?;
     Ok(render_ir_to_markdown(&ir).into_bytes())
 }
 
-pub fn import_markdown_bytes_to_docx(md_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn import_markdown_bytes_to_docx(md_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    import_markdown_bytes_to_docx_inner(md_bytes).map_err(crate::FormatError::from)
+}
+
+fn import_markdown_bytes_to_docx_inner(md_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let src = String::from_utf8_lossy(md_bytes);
     let ir = parse_markdown_with_source_lines(&src);
-    ir_to_docx_bytes(&ir)
+    ir_to_docx_bytes(&ir).map_err(String::from)
 }
 
 pub fn render_ir_to_markdown(ir: &IntermediateDoc) -> String {

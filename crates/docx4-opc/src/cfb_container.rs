@@ -11,6 +11,7 @@ const NOSTREAM: u32 = 0xFFFF_FFFF;
 const MINI_STREAM_CUTOFF: usize = 4096;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CfbContainerError {
     InvalidMagic,
     UnsupportedMajorVersion(u16),
@@ -18,6 +19,20 @@ pub enum CfbContainerError {
     ChainCycleDetected,
     DirectoryCorruption,
 }
+
+impl std::fmt::Display for CfbContainerError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidMagic => write!(f, "invalid CFB magic header"),
+            Self::UnsupportedMajorVersion(v) => write!(f, "unsupported CFB major version {}", v),
+            Self::TruncatedSector => write!(f, "truncated CFB sector"),
+            Self::ChainCycleDetected => write!(f, "CFB FAT chain cycle detected"),
+            Self::DirectoryCorruption => write!(f, "corrupted CFB directory entry"),
+        }
+    }
+}
+
+impl std::error::Error for CfbContainerError {}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CfbCompoundArchive {

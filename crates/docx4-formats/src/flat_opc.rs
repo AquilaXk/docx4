@@ -37,6 +37,7 @@ impl Default for FlatOpcLimits {
 
 /// Error returned when parsing or serializing a Flat OPC XML package fails.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FlatOpcError {
     InputTooLarge {
         bytes: usize,
@@ -91,6 +92,8 @@ impl std::fmt::Display for FlatOpcError {
         }
     }
 }
+
+impl std::error::Error for FlatOpcError {}
 
 /// Payload variant of a single `pkg:part` inside a Flat OPC XML package.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -398,7 +401,8 @@ pub fn docx_bytes_to_flat_opc_package(
             limit: limits.max_input_bytes,
         });
     }
-    let entries = unpack_zip_entries(docx_bytes).map_err(FlatOpcError::ZipBridge)?;
+    let entries =
+        unpack_zip_entries(docx_bytes).map_err(|e| FlatOpcError::ZipBridge(e.to_string()))?;
     let opc = OpcPackage::open(docx_bytes, &PackageLimits::word_reader_compatible())
         .map_err(|e| FlatOpcError::ZipBridge(format!("{:?}", e)))?;
     let xml_lim = XmlLimits {
@@ -552,7 +556,7 @@ pub fn ir_to_flat_opc_xml(
     ir: &IntermediateDoc,
     limits: FlatOpcLimits,
 ) -> Result<Vec<u8>, FlatOpcError> {
-    let docx = ir_to_docx_bytes(ir).map_err(FlatOpcError::ZipBridge)?;
+    let docx = ir_to_docx_bytes(ir).map_err(|e| FlatOpcError::ZipBridge(e.to_string()))?;
     docx_bytes_to_flat_opc_xml(&docx, limits)
 }
 
@@ -562,7 +566,7 @@ pub fn flat_opc_xml_to_ir(
     limits: FlatOpcLimits,
 ) -> Result<IntermediateDoc, FlatOpcError> {
     let docx = flat_opc_xml_to_docx_bytes(flat_opc_bytes, limits)?;
-    docx_bytes_to_ir(&docx).map_err(FlatOpcError::ZipBridge)
+    docx_bytes_to_ir(&docx).map_err(|e| FlatOpcError::ZipBridge(e.to_string()))
 }
 
 fn escape_attr(s: &str) -> String {

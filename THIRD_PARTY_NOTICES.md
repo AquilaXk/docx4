@@ -9,13 +9,13 @@ The following permissively licensed third-party assets and black-box test corpus
    - **License**: SIL Open Font License 1.1 (`OFL-1.1`) — full license text in `assets/fonts/OFL-Carlito.txt`
    - **Origin**: Google / Łukasz Dziedzic (metric-compatible sans-serif font family)
 
-## Black-Box Test Corpus (`tests/corpus/`, 369 SHA-256-verified fixtures)
+## Black-Box Test Corpus (`tests/corpus/`, 453 SHA-256-verified fixtures: 280 `.docx` + 173 `.doc`)
 
 All fixtures are pinned by exact SHA-256 digest in `tests/corpus/MANIFEST.sha256.tsv`:
 
-1. **Apache POI (`tests/corpus/poi_word_samples/` — 51 `.docx`, `tests/corpus/apache_poi_doc/` — 169 `.doc`)**
+1. **Apache POI (`tests/corpus/poi_word_samples/` — 131 `.docx`, `tests/corpus/apache_poi_doc/` — 173 `.doc`/`.DOC`)**
    - **Upstream**: `https://github.com/apache/poi`
-   - **Pinned Commit (`.doc` binary corpus)**: `ae74620de8a828f4ec1466773bfb52202a3bc433`
+   - **Pinned Commit (`test-data/document/` complete `.docx` & `.doc` corpus)**: `ae74620de8a828f4ec1466773bfb52202a3bc433`
    - **License**: `Apache-2.0`
    - **Copyright**: Copyright The Apache Software Foundation
 

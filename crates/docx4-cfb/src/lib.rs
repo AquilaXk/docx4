@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+//! Clean-room pure-Rust `[MS-CFB]` OLE2 Compound File Binary container reader and writer.
+
+#![forbid(unsafe_code)]
+
 //! `[MS-CFB]` Compound File Binary (OLE2) container reader and writer (`512B` v3 & `4096B` v4 sectors,
 //! DIFAT, FAT, MiniFAT, directory red-black tree traversal, cycle/bomb bounds, case-insensitive lookup).
 
@@ -11,6 +15,7 @@ const MAX_DIR_TRAVERSAL_STEPS: usize = 32_768;
 
 /// Error returned when parsing or reading an OLE2 Compound File Binary container.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CfbError {
     InvalidMagic,
     TruncatedContainer,
@@ -21,6 +26,41 @@ pub enum CfbError {
     DirectoryBomb { entries: usize, limit: usize },
     StreamNotFound(String),
 }
+
+impl std::fmt::Display for CfbError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidMagic => write!(f, "invalid OLE2 CFB magic header"),
+            Self::TruncatedContainer => write!(f, "truncated CFB container"),
+            Self::UnsupportedSectorShift(s) => write!(f, "unsupported CFB sector shift {}", s),
+            Self::FatChainCycle {
+                start_sector,
+                steps,
+            } => write!(
+                f,
+                "FAT chain cycle starting at sector {} after {} steps",
+                start_sector, steps
+            ),
+            Self::SectorOutOfBounds {
+                sector,
+                max_sectors,
+            } => write!(
+                f,
+                "CFB sector {} out of bounds (max {})",
+                sector, max_sectors
+            ),
+            Self::StreamTooLarge { bytes, limit } => {
+                write!(f, "CFB stream size {} exceeds limit {}", bytes, limit)
+            }
+            Self::DirectoryBomb { entries, limit } => {
+                write!(f, "CFB directory count {} exceeds limit {}", entries, limit)
+            }
+            Self::StreamNotFound(name) => write!(f, "CFB stream not found: {}", name),
+        }
+    }
+}
+
+impl std::error::Error for CfbError {}
 
 /// Fail-Closed security bounds for `[MS-CFB]` container loading and stream extraction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

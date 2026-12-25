@@ -58,7 +58,7 @@ impl Docx {
                 rewrite_opc_package_conformance(bytes, false).map_err(|m| DocxDiagnostic {
                     code: "E_STRICT_NORMALIZE",
                     part: None,
-                    message: m,
+                    message: m.to_string(),
                     hint: "Check Strict OOXML namespace declarations.",
                 })?;
             return Self::open_bytes_with_limits(&normalized, &limits);
@@ -123,7 +123,7 @@ impl Docx {
         rewrite_opc_package_conformance(&trans, true).map_err(|m| DocxDiagnostic {
             code: "E_STRICT_SAVE",
             part: None,
-            message: m,
+            message: m.to_string(),
             hint: "Check XML conformance serialization.",
         })
     }
@@ -132,7 +132,7 @@ impl Docx {
         let zip = flat_opc_xml_to_docx_zip(xml_bytes).map_err(|m| DocxDiagnostic {
             code: "E_FLAT_OPC_OPEN",
             part: None,
-            message: m,
+            message: m.to_string(),
             hint: "Ensure root element is <pkg:package> with valid pkg:part children.",
         })?;
         Self::open_reader_lenient(&zip)
@@ -143,7 +143,7 @@ impl Docx {
         docx_zip_to_flat_opc_xml(&zip).map_err(|m| DocxDiagnostic {
             code: "E_FLAT_OPC_SAVE",
             part: None,
-            message: m,
+            message: m.to_string(),
             hint: "Check package XML parts before Flat OPC export.",
         })
     }
@@ -152,7 +152,7 @@ impl Docx {
         let zip = wordml_2003_xml_to_docx_zip(xml_bytes).map_err(|m| DocxDiagnostic {
             code: "E_WORDML_2003_OPEN",
             part: None,
-            message: m,
+            message: m.to_string(),
             hint: "Ensure root element is <w:wordDocument> in Word 2003 WordML namespace.",
         })?;
         Self::open_reader_lenient(&zip)
@@ -163,7 +163,7 @@ impl Docx {
         docx_zip_to_wordml_2003_xml(&zip).map_err(|m| DocxDiagnostic {
             code: "E_WORDML_2003_SAVE",
             part: None,
-            message: m,
+            message: m.to_string(),
             hint: "Check document body serialization for WordML 2003 export.",
         })
     }

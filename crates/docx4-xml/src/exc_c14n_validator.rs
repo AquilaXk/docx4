@@ -467,6 +467,14 @@ pub struct XsdValidationError {
     pub message: String,
 }
 
+impl std::fmt::Display for XsdValidationError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.element_path, self.message)
+    }
+}
+
+impl std::error::Error for XsdValidationError {}
+
 /// Structural XML Schema validator supporting sequence/choice/all models, cardinality, and facets.
 #[derive(Debug, Clone, Default)]
 pub struct XsdSchemaValidator {

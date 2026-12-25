@@ -36,6 +36,7 @@ impl Default for HtmlLimits {
 
 /// Error returned when HTML5/CSS parsing violates structure or Fail-Closed security bounds.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum HtmlError {
     InputTooLarge { bytes: usize, limit: usize },
     MaxNestingExceeded { depth: usize, limit: usize },
@@ -65,6 +66,8 @@ impl std::fmt::Display for HtmlError {
         }
     }
 }
+
+impl std::error::Error for HtmlError {}
 
 /// CSS selector specificity triple `(id_count, class_attr_count, tag_count)`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
@@ -580,7 +583,14 @@ pub fn validate_html_structure_limits(html: &str, limits: HtmlLimits) -> Result<
 }
 
 /// Imports HTML5 bytes with Fail-Closed limits, CSS cascade, data-URI image extraction, and definition lists.
-pub fn import_html_with_limits(html_bytes: &[u8], limits: HtmlLimits) -> Result<Vec<u8>, String> {
+pub fn import_html_with_limits(
+    html_bytes: &[u8],
+    limits: HtmlLimits,
+) -> Result<Vec<u8>, crate::FormatError> {
+    import_html_with_limits_inner(html_bytes, limits).map_err(crate::FormatError::from)
+}
+
+fn import_html_with_limits_inner(html_bytes: &[u8], limits: HtmlLimits) -> Result<Vec<u8>, String> {
     if html_bytes.len() > limits.max_input_bytes {
         return Err(HtmlError::InputTooLarge {
             bytes: html_bytes.len(),
@@ -593,7 +603,7 @@ pub fn import_html_with_limits(html_bytes: &[u8], limits: HtmlLimits) -> Result<
     let mut ir = crate::html_mht::parse_html_str_to_ir(&src);
     extract_html_data_uri_images(&src, limits, &mut ir).map_err(|e| e.to_string())?;
     extract_html_definition_lists(&src, &mut ir);
-    ir_to_docx_bytes(&ir)
+    ir_to_docx_bytes(&ir).map_err(String::from)
 }
 
 fn extract_html_data_uri_images(
@@ -674,7 +684,11 @@ pub fn export_ir_to_html5_enhanced(ir: &IntermediateDoc, embed_images_as_data_ur
 }
 
 /// Exports `.docx` bytes into enhanced semantic HTML5 with inline CSS and Base64 data-URI images.
-pub fn export_docx_to_html5_enhanced(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn export_docx_to_html5_enhanced(docx_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_html5_enhanced_inner(docx_bytes).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_html5_enhanced_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let ir = docx_bytes_to_ir(docx_bytes)?;
     Ok(export_ir_to_html5_enhanced(&ir, true).into_bytes())
 }

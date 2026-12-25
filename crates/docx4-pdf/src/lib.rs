@@ -27,6 +27,51 @@ pub mod vector_graphics;
 pub mod viewer_prefs;
 pub mod xref_security;
 
+/// Typed error returned by PDF 1.7 export, subsetting, security, and inspection APIs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum PdfError {
+    Export(String),
+}
+
+impl PdfError {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Export(s) => s.as_str(),
+        }
+    }
+
+    pub fn contains(&self, pat: &str) -> bool {
+        self.as_str().contains(pat)
+    }
+}
+
+impl std::fmt::Display for PdfError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.as_str())
+    }
+}
+
+impl std::error::Error for PdfError {}
+
+impl From<PdfError> for String {
+    fn from(e: PdfError) -> Self {
+        e.to_string()
+    }
+}
+
+impl From<String> for PdfError {
+    fn from(s: String) -> Self {
+        Self::Export(s)
+    }
+}
+
+impl From<&str> for PdfError {
+    fn from(s: &str) -> Self {
+        Self::Export(s.to_string())
+    }
+}
+
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 use std::sync::Arc;
@@ -261,7 +306,8 @@ impl PdfObjectBuilder {
                 encrypt_id,
                 id16,
                 compress,
-            );
+            )
+            .map_err(String::from);
         }
         Ok(self.finish_classic(root_id, info_id, encrypt_id, doc_id))
     }
@@ -330,6 +376,14 @@ pub fn export_arc_pages_to_pdf(
     pages: &[Arc<PageDisplayList>],
     fonts: &TrueTypeFontRegistry,
     opts: &PdfExportOptions,
+) -> Result<Vec<u8>, crate::PdfError> {
+    export_arc_pages_to_pdf_inner(pages, fonts, opts).map_err(crate::PdfError::from)
+}
+
+fn export_arc_pages_to_pdf_inner(
+    pages: &[Arc<PageDisplayList>],
+    fonts: &TrueTypeFontRegistry,
+    opts: &PdfExportOptions,
 ) -> Result<Vec<u8>, String> {
     let refs: Vec<&PageDisplayList> = pages.iter().map(|p| p.as_ref()).collect();
     Ok(export_page_refs_with_report(&refs, fonts, opts)?.pdf_bytes)
@@ -339,12 +393,28 @@ pub fn export_pages_to_pdf(
     pages: &[PageDisplayList],
     fonts: &TrueTypeFontRegistry,
     opts: &PdfExportOptions,
+) -> Result<Vec<u8>, crate::PdfError> {
+    export_pages_to_pdf_inner(pages, fonts, opts).map_err(crate::PdfError::from)
+}
+
+fn export_pages_to_pdf_inner(
+    pages: &[PageDisplayList],
+    fonts: &TrueTypeFontRegistry,
+    opts: &PdfExportOptions,
 ) -> Result<Vec<u8>, String> {
     let refs: Vec<&PageDisplayList> = pages.iter().collect();
     Ok(export_page_refs_with_report(&refs, fonts, opts)?.pdf_bytes)
 }
 
 pub fn export_pages_to_pdf_with_report(
+    pages: &[PageDisplayList],
+    fonts: &TrueTypeFontRegistry,
+    opts: &PdfExportOptions,
+) -> Result<PdfExportReport, crate::PdfError> {
+    export_pages_to_pdf_with_report_inner(pages, fonts, opts).map_err(crate::PdfError::from)
+}
+
+fn export_pages_to_pdf_with_report_inner(
     pages: &[PageDisplayList],
     fonts: &TrueTypeFontRegistry,
     opts: &PdfExportOptions,
@@ -1598,8 +1668,14 @@ fn append_rounded_rect_path(out: &mut String, x: f64, y: f64, w: f64, h: f64, r:
 /// Inspects an exported PDF byte stream and returns its structural summary.
 pub fn inspect_and_verify_exported_pdf(
     pdf_bytes: &[u8],
+) -> Result<crate::pdf_inspector::ParsedPdfSummary, crate::PdfError> {
+    inspect_and_verify_exported_pdf_inner(pdf_bytes).map_err(crate::PdfError::from)
+}
+
+fn inspect_and_verify_exported_pdf_inner(
+    pdf_bytes: &[u8],
 ) -> Result<crate::pdf_inspector::ParsedPdfSummary, String> {
-    crate::pdf_inspector::inspect_pdf_bytes(pdf_bytes)
+    crate::pdf_inspector::inspect_pdf_bytes(pdf_bytes).map_err(String::from)
 }
 
 /// Validates an exported PDF byte stream against PDF/UA-1 or PDF/A-2 conformance rules.

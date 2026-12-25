@@ -548,7 +548,11 @@ pub fn assemble_sfnt_binary(sfnt_version: [u8; 4], tables: &[([u8; 4], Vec<u8>)]
     out
 }
 
-pub fn verify_sfnt_checksums(sfnt_bytes: &[u8]) -> Result<usize, String> {
+pub fn verify_sfnt_checksums(sfnt_bytes: &[u8]) -> Result<usize, crate::PdfError> {
+    verify_sfnt_checksums_inner(sfnt_bytes).map_err(crate::PdfError::from)
+}
+
+fn verify_sfnt_checksums_inner(sfnt_bytes: &[u8]) -> Result<usize, String> {
     if sfnt_bytes.len() < 12 {
         return Err(String::from("SFNT buffer shorter than 12 bytes"));
     }

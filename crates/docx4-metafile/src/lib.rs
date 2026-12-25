@@ -330,6 +330,7 @@ impl Default for MetafileLimits {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MetafileError {
     UnrecognizedFormat,
     TruncatedRecord,
@@ -339,6 +340,36 @@ pub enum MetafileError {
     PointLimitExceeded { count: usize, max: usize },
     BudgetRefusal(Refusal),
     ImageError(ImageDecodeError),
+}
+
+impl std::fmt::Display for MetafileError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::UnrecognizedFormat => write!(f, "unrecognized metafile format"),
+            Self::TruncatedRecord => write!(f, "truncated metafile record"),
+            Self::MalformedHeader(msg) => write!(f, "malformed metafile header: {}", msg),
+            Self::RecordLimitExceeded { count, max } => {
+                write!(f, "metafile record count {} exceeds limit {}", count, max)
+            }
+            Self::CommandLimitExceeded { count, max } => {
+                write!(f, "metafile command count {} exceeds limit {}", count, max)
+            }
+            Self::PointLimitExceeded { count, max } => {
+                write!(f, "metafile point count {} exceeds limit {}", count, max)
+            }
+            Self::BudgetRefusal(r) => write!(f, "metafile budget refusal: {:?}", r),
+            Self::ImageError(e) => write!(f, "embedded metafile image error: {}", e),
+        }
+    }
+}
+
+impl std::error::Error for MetafileError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::ImageError(e) => Some(e),
+            _ => None,
+        }
+    }
 }
 
 impl From<Refusal> for MetafileError {

@@ -15,6 +15,41 @@ pub const ZOTERO_DEFAULT_PORT: u16 = 23116;
 pub const ZOTERO_PROTOCOL_VERSION: u32 = 3;
 pub const ZOTERO_PREF_CHUNK_CHARS: usize = 255;
 
+/// Typed error returned by the Zotero v3 loopback protocol bridge.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ZoteroError {
+    Protocol(String),
+}
+
+impl std::fmt::Display for ZoteroError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Protocol(msg) => write!(f, "{}", msg),
+        }
+    }
+}
+
+impl std::error::Error for ZoteroError {}
+
+impl From<ZoteroError> for String {
+    fn from(e: ZoteroError) -> Self {
+        e.to_string()
+    }
+}
+
+impl From<String> for ZoteroError {
+    fn from(s: String) -> Self {
+        Self::Protocol(s)
+    }
+}
+
+impl From<&str> for ZoteroError {
+    fn from(s: &str) -> Self {
+        Self::Protocol(s.to_string())
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ZoteroCommandKind {
     AddEditCitation,
@@ -95,7 +130,11 @@ pub fn encode_zotero_frame(frame: &ZoteroWireFrame) -> Vec<u8> {
     out
 }
 
-pub fn decode_zotero_frame(bytes: &[u8]) -> Result<ZoteroWireFrame, String> {
+pub fn decode_zotero_frame(bytes: &[u8]) -> Result<ZoteroWireFrame, ZoteroError> {
+    decode_zotero_frame_inner(bytes).map_err(ZoteroError::Protocol)
+}
+
+fn decode_zotero_frame_inner(bytes: &[u8]) -> Result<ZoteroWireFrame, String> {
     if bytes.len() < 8 {
         return Err("Zotero frame header < 8 bytes".to_string());
     }
@@ -154,7 +193,11 @@ pub fn encode_zotero_response(resp: &ZoteroWireResponse) -> Vec<u8> {
     out
 }
 
-pub fn decode_zotero_response(bytes: &[u8]) -> Result<ZoteroWireResponse, String> {
+pub fn decode_zotero_response(bytes: &[u8]) -> Result<ZoteroWireResponse, ZoteroError> {
+    decode_zotero_response_inner(bytes).map_err(ZoteroError::Protocol)
+}
+
+fn decode_zotero_response_inner(bytes: &[u8]) -> Result<ZoteroWireResponse, String> {
     if bytes.len() < 8 {
         return Err("Zotero response header < 8 bytes".to_string());
     }
@@ -365,10 +408,15 @@ pub fn serve_zotero_once_on_listener(
     listener: &TcpListener,
     bridge: &mut ZoteroIntegrationBridge,
     ws: &mut EngineWorkspace,
-) -> Result<ZoteroWireResponse, String> {
-    let (mut stream, peer) = listener.accept().map_err(|e| e.to_string())?;
+) -> Result<ZoteroWireResponse, ZoteroError> {
+    let (mut stream, peer) = listener
+        .accept()
+        .map_err(|e| ZoteroError::Protocol(e.to_string()))?;
     if !is_strict_loopback(peer.ip()) {
-        return Err(format!("Rejected non-loopback Zotero peer {}", peer));
+        return Err(ZoteroError::Protocol(format!(
+            "Rejected non-loopback Zotero peer {}",
+            peer
+        )));
     }
     handle_zotero_stream(&mut stream, bridge, ws)
 }
@@ -376,19 +424,27 @@ pub fn serve_zotero_once_on_listener(
 pub fn send_zotero_client_frame(
     addr: &str,
     frame: &ZoteroWireFrame,
-) -> Result<ZoteroWireResponse, String> {
-    let mut stream = TcpStream::connect(addr).map_err(|e| e.to_string())?;
+) -> Result<ZoteroWireResponse, ZoteroError> {
+    let mut stream = TcpStream::connect(addr).map_err(|e| ZoteroError::Protocol(e.to_string()))?;
     let wire = encode_zotero_frame(frame);
-    stream.write_all(&wire).map_err(|e| e.to_string())?;
-    stream.flush().map_err(|e| e.to_string())?;
+    stream
+        .write_all(&wire)
+        .map_err(|e| ZoteroError::Protocol(e.to_string()))?;
+    stream
+        .flush()
+        .map_err(|e| ZoteroError::Protocol(e.to_string()))?;
 
     let mut hdr = [0u8; 8];
-    stream.read_exact(&mut hdr).map_err(|e| e.to_string())?;
+    stream
+        .read_exact(&mut hdr)
+        .map_err(|e| ZoteroError::Protocol(e.to_string()))?;
     let len = u32::from_be_bytes([hdr[4], hdr[5], hdr[6], hdr[7]]) as usize;
     let mut full = Vec::with_capacity(8 + len);
     full.extend_from_slice(&hdr);
     let mut body = vec![0u8; len];
-    stream.read_exact(&mut body).map_err(|e| e.to_string())?;
+    stream
+        .read_exact(&mut body)
+        .map_err(|e| ZoteroError::Protocol(e.to_string()))?;
     full.extend_from_slice(&body);
     decode_zotero_response(&full)
 }
@@ -398,24 +454,34 @@ pub fn handle_zotero_rw<R: Read, W: Write>(
     writer: &mut W,
     bridge: &mut ZoteroIntegrationBridge,
     ws: &mut EngineWorkspace,
-) -> Result<ZoteroWireResponse, String> {
+) -> Result<ZoteroWireResponse, ZoteroError> {
     let mut hdr = [0u8; 8];
-    reader.read_exact(&mut hdr).map_err(|e| e.to_string())?;
+    reader
+        .read_exact(&mut hdr)
+        .map_err(|e| ZoteroError::Protocol(e.to_string()))?;
     let len = u32::from_be_bytes([hdr[4], hdr[5], hdr[6], hdr[7]]) as usize;
     if len > 16 * 1024 * 1024 {
-        return Err("Zotero frame exceeds 16 MiB cap".to_string());
+        return Err(ZoteroError::Protocol(
+            "Zotero frame exceeds 16 MiB cap".to_string(),
+        ));
     }
     let mut full = Vec::with_capacity(8 + len);
     full.extend_from_slice(&hdr);
     let mut body = vec![0u8; len];
-    reader.read_exact(&mut body).map_err(|e| e.to_string())?;
+    reader
+        .read_exact(&mut body)
+        .map_err(|e| ZoteroError::Protocol(e.to_string()))?;
     full.extend_from_slice(&body);
 
     let frame = decode_zotero_frame(&full)?;
     let resp = bridge.apply_frame(ws, &frame);
     let out = encode_zotero_response(&resp);
-    writer.write_all(&out).map_err(|e| e.to_string())?;
-    writer.flush().map_err(|e| e.to_string())?;
+    writer
+        .write_all(&out)
+        .map_err(|e| ZoteroError::Protocol(e.to_string()))?;
+    writer
+        .flush()
+        .map_err(|e| ZoteroError::Protocol(e.to_string()))?;
     Ok(resp)
 }
 
@@ -423,8 +489,10 @@ fn handle_zotero_stream(
     stream: &mut TcpStream,
     bridge: &mut ZoteroIntegrationBridge,
     ws: &mut EngineWorkspace,
-) -> Result<ZoteroWireResponse, String> {
-    let mut reader = stream.try_clone().map_err(|e| e.to_string())?;
+) -> Result<ZoteroWireResponse, ZoteroError> {
+    let mut reader = stream
+        .try_clone()
+        .map_err(|e| ZoteroError::Protocol(e.to_string()))?;
     handle_zotero_rw(&mut reader, stream, bridge, ws)
 }
 

@@ -20,7 +20,11 @@ pub struct JpegStreamInfo {
     pub is_progressive: bool,
 }
 
-pub fn probe_jpeg_stream(bytes: &[u8]) -> Result<JpegStreamInfo, String> {
+pub fn probe_jpeg_stream(bytes: &[u8]) -> Result<JpegStreamInfo, crate::PdfError> {
+    probe_jpeg_stream_inner(bytes).map_err(crate::PdfError::from)
+}
+
+fn probe_jpeg_stream_inner(bytes: &[u8]) -> Result<JpegStreamInfo, String> {
     if bytes.len() < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8 {
         return Err(String::from("missing JPEG SOI marker 0xFFD8"));
     }

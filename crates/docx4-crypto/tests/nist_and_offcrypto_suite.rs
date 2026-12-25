@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![forbid(unsafe_code)]
 
+use docx4_cfb::build_cfb_v3_container;
 use docx4_crypto::{
     aes_gcm_decrypt, aes_gcm_encrypt, decrypt_agile_streams, decrypt_office_package,
     decrypt_standard_streams, encrypt_agile_package, encrypt_office_package_agile_default,
@@ -8,7 +9,6 @@ use docx4_crypto::{
     sha1_digest, sha256_digest, sha384_digest, sha512_digest, AesCipher, AgileEncryptParams,
     CryptoError,
 };
-use docx4_docbin::cfb::build_cfb_v3_container;
 
 fn hex_to_vec(h: &str) -> Vec<u8> {
     let clean: Vec<u8> = h.bytes().filter(|b| b.is_ascii_hexdigit()).collect();

@@ -1,0 +1,399 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Secondary WordprocessingML stories (`settings`, `header`/`footer`, `footnotes`/`endnotes`, `comments`).
+
+use crate::*;
+use docx4_xml::{NamespaceRegistry, XmlDocument, XmlElement, XmlError, XmlLimits, XmlNode};
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum StoryKind {
+    MainDocument,
+    Header,
+    Footer,
+    Footnotes,
+    Endnotes,
+    Comments,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum HeaderFooterSlot {
+    Default,
+    First,
+    Even,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeaderFooterRef {
+    pub is_footer: bool,
+    pub slot: HeaderFooterSlot,
+    pub rel_id: String,
+}
+
+/// Parsed `word/settings.xml` preserving compatibilityMode (11/12/14/15; rejecting invalid 13),
+/// document grid/table switches, and all residual `CT_Settings` children for lossless round-trip.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocumentSettings {
+    pub declaration: Option<String>,
+    pub root_qname: String,
+    pub root_attrs: Vec<(String, String)>,
+    pub namespaces: NamespaceRegistry,
+    pub compatibility_mode: u16,
+    pub default_tab_stop: Twip,
+    pub even_and_odd_headers: bool,
+    pub adjust_line_height_in_table: bool,
+    pub auto_space_de: bool,
+    pub auto_space_dn: bool,
+    pub theme_lang_latin: Option<String>,
+    pub theme_lang_east_asia: Option<String>,
+    pub theme_lang_bidi: Option<String>,
+    pub raw_root: XmlElement,
+}
+
+impl Default for DocumentSettings {
+    fn default() -> Self {
+        Self {
+            declaration: None,
+            root_qname: "w:settings".to_string(),
+            root_attrs: Vec::new(),
+            namespaces: NamespaceRegistry::default(),
+            compatibility_mode: 15,
+            default_tab_stop: Twip(720),
+            even_and_odd_headers: false,
+            adjust_line_height_in_table: false,
+            auto_space_de: true,
+            auto_space_dn: true,
+            theme_lang_latin: Some("en-US".to_string()),
+            theme_lang_east_asia: Some("ko-KR".to_string()),
+            theme_lang_bidi: None,
+            raw_root: XmlElement::new("w:settings"),
+        }
+    }
+}
+
+impl DocumentSettings {
+    pub fn parse_settings_xml(bytes: &[u8], limits: &XmlLimits) -> Result<Self, XmlError> {
+        let xml = docx4_xml::parse_xml_bytes(bytes, limits)?;
+        let mut s = Self {
+            declaration: xml.declaration,
+            root_qname: xml.root.qname.clone(),
+            root_attrs: xml.root.attrs.clone(),
+            namespaces: xml.root_namespaces,
+            raw_root: xml.root.clone(),
+            ..Self::default()
+        };
+        s.compatibility_mode = 12; // ECMA-376 default when compatibilityMode setting is absent
+
+        for c in xml.root.child_elements() {
+            match c.qname.as_str() {
+                "w:defaultTabStop" => {
+                    if let Some(v) = c.attr("w:val").and_then(|x| x.parse::<i32>().ok()) {
+                        s.default_tab_stop = Twip(v.max(20));
+                    }
+                }
+                "w:evenAndOddHeaders" => s.even_and_odd_headers = parse_on_off(c),
+                "w:adjustLineHeightInTable" => s.adjust_line_height_in_table = parse_on_off(c),
+                "w:autoSpaceDE" => s.auto_space_de = parse_on_off(c),
+                "w:autoSpaceDN" => s.auto_space_dn = parse_on_off(c),
+                "w:themeFontLang" => {
+                    s.theme_lang_latin = c.attr("w:val").map(str::to_string);
+                    s.theme_lang_east_asia = c.attr("w:eastAsia").map(str::to_string);
+                    s.theme_lang_bidi = c.attr("w:bidi").map(str::to_string);
+                }
+                "w:compat" => {
+                    for cs in c.child_elements() {
+                        if cs.qname == "w:compatSetting"
+                            && cs.attr("w:name") == Some("compatibilityMode")
+                        {
+                            if let Some(m) = cs.attr("w:val").and_then(|v| v.parse::<u16>().ok()) {
+                                if m == 13 {
+                                    return Err(XmlError::MalformedSyntax(
+                                        "invalid compatibilityMode 13 rejected per [MS-DOCX]",
+                                    ));
+                                }
+                                s.compatibility_mode = m;
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(s)
+    }
+
+    pub fn serialize_settings_xml(&self) -> Vec<u8> {
+        docx4_xml::serialize_xml_document(&XmlDocument {
+            declaration: self.declaration.clone(),
+            root_namespaces: self.namespaces.clone(),
+            root: self.raw_root.clone(),
+        })
+    }
+}
+
+/// Header or footer story (`word/header*.xml`, `word/footer*.xml`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeaderFooterStory {
+    pub declaration: Option<String>,
+    pub root_qname: String,
+    pub root_attrs: Vec<(String, String)>,
+    pub namespaces: NamespaceRegistry,
+    pub blocks: Vec<Block>,
+    pub summary_mask: BlockSummaryMask,
+}
+
+impl HeaderFooterStory {
+    pub fn parse_xml(bytes: &[u8], limits: &XmlLimits) -> Result<Self, XmlError> {
+        let xml = docx4_xml::parse_xml_bytes(bytes, limits)?;
+        let mut blocks = Vec::new();
+        let mut mask = BlockSummaryMask::new();
+        for c in xml.root.child_elements() {
+            let b = parse_block(c);
+            mask = mask.union(b.summary_mask());
+            blocks.push(b);
+        }
+        Ok(Self {
+            declaration: xml.declaration,
+            root_qname: xml.root.qname,
+            root_attrs: xml.root.attrs,
+            namespaces: xml.root_namespaces,
+            blocks,
+            summary_mask: mask,
+        })
+    }
+
+    pub fn serialize_xml(&self) -> Vec<u8> {
+        let mut root = XmlElement {
+            qname: self.root_qname.clone(),
+            attrs: self.root_attrs.clone(),
+            children: Vec::new(),
+        };
+        for b in &self.blocks {
+            root.children.push(XmlNode::Element(serialize_block(b)));
+        }
+        docx4_xml::serialize_xml_document(&XmlDocument {
+            declaration: self.declaration.clone(),
+            root_namespaces: self.namespaces.clone(),
+            root,
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NoteEntry {
+    pub id: i32,
+    pub note_type: Option<String>, // e.g., "separator", "continuationSeparator"
+    pub extra_attrs: Vec<(String, String)>,
+    pub blocks: Vec<Block>,
+    pub summary_mask: BlockSummaryMask,
+}
+
+/// Lossless `word/footnotes.xml` or `word/endnotes.xml` story part.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NotesStory {
+    pub declaration: Option<String>,
+    pub root_qname: String,
+    pub item_qname: String,
+    pub root_attrs: Vec<(String, String)>,
+    pub namespaces: NamespaceRegistry,
+    pub notes: BTreeMap<i32, NoteEntry>,
+    pub order: Vec<i32>,
+}
+
+impl NotesStory {
+    pub fn parse_xml(bytes: &[u8], limits: &XmlLimits) -> Result<Self, XmlError> {
+        let xml = docx4_xml::parse_xml_bytes(bytes, limits)?;
+        let item_qname = if xml.root.local_name() == "endnotes" {
+            "w:endnote".to_string()
+        } else {
+            "w:footnote".to_string()
+        };
+        let mut notes = BTreeMap::new();
+        let mut order = Vec::new();
+
+        for c in xml.root.child_elements() {
+            if c.local_name() != "footnote" && c.local_name() != "endnote" {
+                continue;
+            }
+            let id = c
+                .attr("w:id")
+                .and_then(|v| v.parse::<i32>().ok())
+                .unwrap_or(0);
+            let note_type = c.attr("w:type").map(str::to_string);
+            let extra_attrs: Vec<(String, String)> = c
+                .attrs
+                .iter()
+                .filter(|(k, _)| k != "w:id" && k != "w:type")
+                .cloned()
+                .collect();
+            let mut blocks = Vec::new();
+            let mut mask = BlockSummaryMask::new();
+            for bc in c.child_elements() {
+                let b = parse_block(bc);
+                mask = mask.union(b.summary_mask());
+                blocks.push(b);
+            }
+            order.push(id);
+            notes.insert(
+                id,
+                NoteEntry {
+                    id,
+                    note_type,
+                    extra_attrs,
+                    blocks,
+                    summary_mask: mask,
+                },
+            );
+        }
+
+        Ok(Self {
+            declaration: xml.declaration,
+            root_qname: xml.root.qname,
+            item_qname,
+            root_attrs: xml.root.attrs,
+            namespaces: xml.root_namespaces,
+            notes,
+            order,
+        })
+    }
+
+    pub fn serialize_xml(&self) -> Vec<u8> {
+        let mut root = XmlElement {
+            qname: self.root_qname.clone(),
+            attrs: self.root_attrs.clone(),
+            children: Vec::new(),
+        };
+        for id in &self.order {
+            if let Some(entry) = self.notes.get(id) {
+                let mut el = XmlElement::new(self.item_qname.clone());
+                if let Some(nt) = &entry.note_type {
+                    el.set_attr("w:type", nt);
+                }
+                el.set_attr("w:id", entry.id.to_string());
+                for (k, v) in &entry.extra_attrs {
+                    el.set_attr(k, v);
+                }
+                for b in &entry.blocks {
+                    el.children.push(XmlNode::Element(serialize_block(b)));
+                }
+                root.children.push(XmlNode::Element(el));
+            }
+        }
+        docx4_xml::serialize_xml_document(&XmlDocument {
+            declaration: self.declaration.clone(),
+            root_namespaces: self.namespaces.clone(),
+            root,
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommentEntry {
+    pub id: String,
+    pub author: String,
+    pub date: Option<String>,
+    pub initials: Option<String>,
+    pub extra_attrs: Vec<(String, String)>,
+    pub blocks: Vec<Block>,
+    pub summary_mask: BlockSummaryMask,
+}
+
+/// Lossless `word/comments.xml` story part.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommentsStory {
+    pub declaration: Option<String>,
+    pub root_qname: String,
+    pub root_attrs: Vec<(String, String)>,
+    pub namespaces: NamespaceRegistry,
+    pub comments: BTreeMap<String, CommentEntry>,
+    pub order: Vec<String>,
+}
+
+impl CommentsStory {
+    pub fn parse_xml(bytes: &[u8], limits: &XmlLimits) -> Result<Self, XmlError> {
+        let xml = docx4_xml::parse_xml_bytes(bytes, limits)?;
+        let mut comments = BTreeMap::new();
+        let mut order = Vec::new();
+
+        for c in xml.root.child_elements() {
+            if c.local_name() != "comment" {
+                continue;
+            }
+            let id = c.attr("w:id").unwrap_or("0").to_string();
+            let author = c.attr("w:author").unwrap_or("").to_string();
+            let date = c.attr("w:date").map(str::to_string);
+            let initials = c.attr("w:initials").map(str::to_string);
+            let extra_attrs = c
+                .attrs
+                .iter()
+                .filter(|(k, _)| {
+                    !matches!(k.as_str(), "w:id" | "w:author" | "w:date" | "w:initials")
+                })
+                .cloned()
+                .collect();
+            let mut blocks = Vec::new();
+            let mut mask = BlockSummaryMask::new();
+            mask.insert_flag(BlockSummaryMask::HAS_COMMENT);
+            mask.insert_bloom_token(&author);
+            for bc in c.child_elements() {
+                let b = parse_block(bc);
+                mask = mask.union(b.summary_mask());
+                blocks.push(b);
+            }
+            order.push(id.clone());
+            comments.insert(
+                id.clone(),
+                CommentEntry {
+                    id,
+                    author,
+                    date,
+                    initials,
+                    extra_attrs,
+                    blocks,
+                    summary_mask: mask,
+                },
+            );
+        }
+
+        Ok(Self {
+            declaration: xml.declaration,
+            root_qname: xml.root.qname,
+            root_attrs: xml.root.attrs,
+            namespaces: xml.root_namespaces,
+            comments,
+            order,
+        })
+    }
+
+    pub fn serialize_xml(&self) -> Vec<u8> {
+        let mut root = XmlElement {
+            qname: self.root_qname.clone(),
+            attrs: self.root_attrs.clone(),
+            children: Vec::new(),
+        };
+        for id in &self.order {
+            if let Some(cm) = self.comments.get(id) {
+                let mut el = XmlElement::new("w:comment");
+                el.set_attr("w:id", &cm.id);
+                el.set_attr("w:author", &cm.author);
+                if let Some(d) = &cm.date {
+                    el.set_attr("w:date", d);
+                }
+                if let Some(ini) = &cm.initials {
+                    el.set_attr("w:initials", ini);
+                }
+                for (k, v) in &cm.extra_attrs {
+                    el.set_attr(k, v);
+                }
+                for b in &cm.blocks {
+                    el.children.push(XmlNode::Element(serialize_block(b)));
+                }
+                root.children.push(XmlNode::Element(el));
+            }
+        }
+        docx4_xml::serialize_xml_document(&XmlDocument {
+            declaration: self.declaration.clone(),
+            root_namespaces: self.namespaces.clone(),
+            root,
+        })
+    }
+}

@@ -14,6 +14,57 @@ pub mod gradients;
 pub mod path_rasterizer;
 pub mod tile_pool;
 
+/// Typed error returned by page rasterization, metafile painting, and PNG encoding.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum RenderError {
+    Raster(String),
+}
+
+impl RenderError {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Raster(s) => s.as_str(),
+        }
+    }
+
+    pub fn contains(&self, pat: &str) -> bool {
+        self.as_str().contains(pat)
+    }
+}
+
+impl std::fmt::Display for RenderError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.as_str())
+    }
+}
+
+impl std::error::Error for RenderError {}
+
+impl From<String> for RenderError {
+    fn from(s: String) -> Self {
+        Self::Raster(s)
+    }
+}
+
+impl From<&str> for RenderError {
+    fn from(s: &str) -> Self {
+        Self::Raster(s.to_string())
+    }
+}
+
+impl From<docx4_opc::FlateError> for RenderError {
+    fn from(e: docx4_opc::FlateError) -> Self {
+        Self::Raster(e.to_string())
+    }
+}
+
+impl From<RenderError> for String {
+    fn from(e: RenderError) -> Self {
+        e.to_string()
+    }
+}
+
 pub use blur_effects::{
     apply_drop_shadow, apply_inner_shadow, apply_outer_glow, apply_soft_edges,
     apply_vertical_reflection, box_blur_3pass_alpha, box_blur_3pass_rgba, gaussian_blur_alpha,
@@ -426,7 +477,11 @@ impl RgbaPixmap {
         }
     }
 
-    pub fn encode_png(&self) -> Result<Vec<u8>, String> {
+    pub fn encode_png(&self) -> Result<Vec<u8>, crate::RenderError> {
+        self.encode_png_inner().map_err(crate::RenderError::from)
+    }
+
+    fn encode_png_inner(&self) -> Result<Vec<u8>, String> {
         let row_bytes = (self.width as usize) * 4;
         let mut raw_scanlines = Vec::with_capacity((row_bytes + 1) * (self.height as usize));
         for y in 0..self.height as usize {
@@ -621,6 +676,17 @@ impl PagePixelRenderer {
 
     /// Renders `page` and composites all `metafiles` via `paint_metafile_picture`.
     pub fn render_page_with_metafiles(
+        &mut self,
+        page: &PageDisplayList,
+        metafiles: &[PlacedMetafile],
+        dpi: u32,
+        fonts: &TrueTypeFontRegistry,
+    ) -> Result<RgbaPixmap, crate::RenderError> {
+        self.render_page_with_metafiles_inner(page, metafiles, dpi, fonts)
+            .map_err(crate::RenderError::from)
+    }
+
+    fn render_page_with_metafiles_inner(
         &mut self,
         page: &PageDisplayList,
         metafiles: &[PlacedMetafile],

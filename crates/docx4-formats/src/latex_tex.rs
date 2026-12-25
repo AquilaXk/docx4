@@ -6,18 +6,30 @@ use docx4_omml::{
     format_omml_to_latex, format_omml_to_mathml, parse_latex_math_to_omml, parse_mathml_to_omml,
 };
 
-pub fn export_docx_to_latex_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn export_docx_to_latex_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_latex_bytes_inner(docx_bytes).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_latex_bytes_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let ir = docx_bytes_to_ir(docx_bytes)?;
     Ok(render_ir_to_latex(&ir).into_bytes())
 }
 
-pub fn import_latex_bytes_to_docx(tex_bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let src = String::from_utf8_lossy(tex_bytes);
-    let ir = parse_latex_doc_to_ir(&src);
-    ir_to_docx_bytes(&ir)
+pub fn import_latex_bytes_to_docx(tex_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    import_latex_bytes_to_docx_inner(tex_bytes).map_err(crate::FormatError::from)
 }
 
-pub fn export_docx_to_mathml_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
+fn import_latex_bytes_to_docx_inner(tex_bytes: &[u8]) -> Result<Vec<u8>, String> {
+    let src = String::from_utf8_lossy(tex_bytes);
+    let ir = parse_latex_doc_to_ir(&src);
+    ir_to_docx_bytes(&ir).map_err(String::from)
+}
+
+pub fn export_docx_to_mathml_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_mathml_bytes_inner(docx_bytes).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_mathml_bytes_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let ir = docx_bytes_to_ir(docx_bytes)?;
     let mut out = String::new();
     for blk in &ir.blocks {
@@ -40,15 +52,19 @@ pub fn export_docx_to_mathml_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, String>
     Ok(out.into_bytes())
 }
 
-pub fn import_mathml_bytes_to_docx(mml_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn import_mathml_bytes_to_docx(mml_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    import_mathml_bytes_to_docx_inner(mml_bytes).map_err(crate::FormatError::from)
+}
+
+fn import_mathml_bytes_to_docx_inner(mml_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let src = String::from_utf8_lossy(mml_bytes);
-    let expr = parse_mathml_to_omml(src.trim())?;
+    let expr = parse_mathml_to_omml(src.trim()).map_err(|e| e.to_string())?;
     let mut ir = IntermediateDoc::default();
     ir.blocks.push(IrBlock::DisplayMath {
         expr,
         source_lines: Some((1, 1)),
     });
-    ir_to_docx_bytes(&ir)
+    ir_to_docx_bytes(&ir).map_err(String::from)
 }
 
 pub fn render_ir_to_latex(ir: &IntermediateDoc) -> String {

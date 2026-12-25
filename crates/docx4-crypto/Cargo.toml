@@ -1,9 +1,14 @@
 [package]
 name = "docx4-crypto"
-version = "0.6.0"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Clean-room pure-Rust Office Agile/Standard encryption, SHA/AES/RSA/HMAC, and XMLDSig"
+
+[lints]
+workspace = true
 
 [dependencies]
-docx4-docbin = { path = "../docx4-docbin" }
-docx4-xml = { path = "../docx4-xml" }
+docx4-cfb = { workspace = true }
+docx4-xml = { workspace = true }

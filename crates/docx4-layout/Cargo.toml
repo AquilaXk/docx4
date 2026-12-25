@@ -1,21 +1,25 @@
 [package]
 name = "docx4-layout"
-version = "0.5.0"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
 description = "MS Word 1:1 fixed-point multi-story, multi-column, DrawingML/SmartArt, ChartML, Office Math (m:oMath), page-checkpointed sub-ms incremental relayout, and 64-band 2D hit-testing layout engine"
 
+[lints]
+workspace = true
+
 [dependencies]
-docx4-units = { path = "../docx4-units" }
-docx4-xml = { path = "../docx4-xml" }
-docx4-drawing = { path = "../docx4-drawing" }
-docx4-omml = { path = "../docx4-omml" }
-docx4-chart = { path = "../docx4-chart" }
-docx4-model = { path = "../docx4-model" }
-docx4-style = { path = "../docx4-style" }
-docx4-ttf = { path = "../docx4-ttf" }
-docx4-numbering = { path = "../docx4-numbering" }
-docx4-fields = { path = "../docx4-fields" }
-docx4-image = { path = "../docx4-image" }
-docx4-shaping = { path = "../docx4-shaping" }
-docx4-proof = { path = "../docx4-proof" }
+docx4-units = { workspace = true }
+docx4-xml = { workspace = true }
+docx4-drawing = { workspace = true }
+docx4-omml = { workspace = true }
+docx4-chart = { workspace = true }
+docx4-model = { workspace = true }
+docx4-style = { workspace = true }
+docx4-ttf = { workspace = true }
+docx4-numbering = { workspace = true }
+docx4-fields = { workspace = true }
+docx4-image = { workspace = true }
+docx4-shaping = { workspace = true }
+docx4-proof = { workspace = true }

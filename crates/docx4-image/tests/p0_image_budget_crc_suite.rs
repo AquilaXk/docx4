@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![forbid(unsafe_code)]
 
+use docx4_flate::{self as zlib_ffi, crc32_ieee};
 use docx4_image::budget::PixelBudget;
 use docx4_image::{DecodedImage, ImageDecodeError};
-use docx4_opc::{crc32_ieee, zlib_ffi};
 
 fn make_png_chunk(tag: &[u8; 4], data: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(12 + data.len());

@@ -4,10 +4,11 @@
 use docx4_units::{AabbTwip, DashPatternBits, HalfPt, PointTwip, Twip};
 use docx4_xml::XmlElement;
 
+use crate::axis_scale::{AxisOrientation, AxisScaleKind};
 use crate::trendline_stats::{compute_descriptive_stats, QuartileMethod, TrendlineFit};
 use crate::{
-    ChartPlotKind, ChartPrimitive, ChartSeries, ChartSpaceModel, ChartTextAlign, LegendPos,
-    MarkerSymbol, OFFICE_ACCENT_HEX,
+    scheme_accent_to_default_hex, ChartPlotKind, ChartPrimitive, ChartSeries, ChartSpaceModel,
+    ChartTextAlign, LegendPos, MarkerSymbol, OFFICE_ACCENT_HEX,
 };
 
 /// Orientation of OOXML `<c:errBars>`.
@@ -456,41 +457,26 @@ pub fn emit_trendline_callout(
     let box_w = (max_w + 220).min((plot_bounds.width().0 * 65) / 100);
     let box_h = (lines.len() as i32) * 220 + 150;
     let slot = select_callout_quadrant(plot_bounds, occupied_points, box_w, box_h, series_index);
-    emit_callout_frame_and_lines(slot, box_w, box_h, &lines, font_hps, accent_hex, prims);
+    let _ = accent_hex;
+    emit_callout_frame_and_lines(slot, &lines, font_hps, prims);
 }
 
 fn emit_callout_frame_and_lines(
     slot: AabbTwip,
-    box_w: i32,
-    box_h: i32,
     lines: &[&str],
     font_hps: HalfPt,
-    accent_hex: &str,
     prims: &mut Vec<ChartPrimitive>,
 ) {
-    prims.push(ChartPrimitive::FillRect {
-        x: slot.min_x,
-        y: slot.min_y,
-        w: Twip(box_w),
-        h: Twip(box_h),
-        fill_hex: "FFFFFF".to_string(),
-    });
-    prims.push(ChartPrimitive::StrokeRect {
-        x: slot.min_x,
-        y: slot.min_y,
-        w: Twip(box_w),
-        h: Twip(box_h),
-        stroke_twip: Twip(12),
-        stroke_hex: lighten_border_hex(accent_hex),
-    });
+    // Word and LibreOffice render default trendline equation labels borderless with
+    // transparent background directly over the plot area unless an explicit frame is set.
     for (idx, line) in lines.iter().enumerate() {
         prims.push(ChartPrimitive::Text {
-            x: Twip(slot.min_x.0 + 110),
-            baseline_y: Twip(slot.min_y.0 + 225 + (idx as i32) * 220),
+            x: Twip(slot.min_x.0 + 60),
+            baseline_y: Twip(slot.min_y.0 + 210 + (idx as i32) * 215),
             align: ChartTextAlign::Left,
             size_hps: font_hps,
-            bold: idx == 0,
-            color_hex: "333333".to_string(),
+            bold: false,
+            color_hex: "262626".to_string(),
             text: (*line).to_string(),
         });
     }
@@ -525,6 +511,21 @@ pub fn build_legend_entries(model: &ChartSpaceModel) -> Vec<LegendEntry> {
             is_trendline: false,
         });
         append_series_trendline_entries(s, &lbl, &col, &mut entries);
+    }
+    let is_horiz_bar = matches!(
+        model.plot_kind,
+        ChartPlotKind::BarClustered | ChartPlotKind::BarStacked
+    );
+    if is_horiz_bar {
+        let cat_orientation = model
+            .axes
+            .iter()
+            .find(|a| a.scale == AxisScaleKind::Category)
+            .map(|a| a.orientation)
+            .unwrap_or(AxisOrientation::MinMax);
+        if cat_orientation == AxisOrientation::MinMax {
+            entries.reverse();
+        }
     }
     entries
 }
@@ -837,6 +838,12 @@ fn resolve_series_legend_color(ser: &ChartSeries, s_idx: usize) -> String {
     ser.fill_hex
         .clone()
         .or_else(|| ser.stroke_hex.clone())
+        .or_else(|| {
+            ser.fill_scheme_clr
+                .as_deref()
+                .and_then(scheme_accent_to_default_hex)
+                .map(str::to_string)
+        })
         .unwrap_or_else(|| OFFICE_ACCENT_HEX[s_idx % OFFICE_ACCENT_HEX.len()].to_string())
 }
 
@@ -943,8 +950,8 @@ fn select_callout_quadrant(
     box_h: i32,
     series_index: usize,
 ) -> AabbTwip {
-    let margin_x = 140i32;
-    let margin_y = 110i32 + (series_index as i32) * (box_h + 60);
+    let margin_x = (plot.width().0 / 8).clamp(180, 960);
+    let margin_y = (plot.height().0 / 8).clamp(110, 360) + (series_index as i32) * (box_h + 60);
     let candidates = [
         AabbTwip::from_xywh(
             Twip(plot.min_x.0 + margin_x),
@@ -986,18 +993,6 @@ fn select_callout_quadrant(
         }
     }
     best_rect
-}
-
-fn lighten_border_hex(hex: &str) -> String {
-    let h = hex.trim_start_matches('#');
-    if h.len() < 6 {
-        return "BFBFBF".to_string();
-    }
-    let mix = |c: u8| -> u8 { ((c as f64) * 0.65 + 255.0 * 0.35).round().clamp(0.0, 255.0) as u8 };
-    let r = mix(u8::from_str_radix(&h[0..2], 16).unwrap_or(68));
-    let g = mix(u8::from_str_radix(&h[2..4], 16).unwrap_or(114));
-    let b = mix(u8::from_str_radix(&h[4..6], 16).unwrap_or(196));
-    format!("{:02X}{:02X}{:02X}", r, g, b)
 }
 
 fn extract_err_numeric_cache(el: &XmlElement) -> Vec<f64> {

@@ -95,7 +95,65 @@ pub fn zeroize_bytes(buf: &mut [u8]) {
     compiler_fence(Ordering::SeqCst);
 }
 
-#[cfg(unix)]
+use std::sync::Mutex;
+
+struct HostCsprngState {
+    key: [u8; 32],
+    counter: u64,
+}
+
+static HOST_CSPRNG: Mutex<Option<HostCsprngState>> = Mutex::new(None);
+
+/// Seeds the host-injected SHA-256 CTR DRBG with external CSPRNG entropy (e.g., Web Crypto `getRandomValues`).
+/// Rejects seeds shorter than 16 bytes or degenerate all-zero seeds (Fail-Closed).
+pub fn seed_host_csprng(seed: &[u8]) -> Result<(), CryptoError> {
+    if seed.len() < 16 || seed.iter().all(|&b| b == 0) {
+        return Err(CryptoError::CsprngUnavailable(
+            "host CSPRNG seed must be at least 16 non-zero bytes",
+        ));
+    }
+    let mut guard = HOST_CSPRNG.lock().unwrap_or_else(|e| e.into_inner());
+    let mut material = Vec::with_capacity(seed.len() + 32);
+    if let Some(prev) = guard.as_ref() {
+        material.extend_from_slice(&prev.key);
+    }
+    material.extend_from_slice(seed);
+    let key = sha256_digest(&material);
+    zeroize_bytes(&mut material);
+    *guard = Some(HostCsprngState { key, counter: 1 });
+    Ok(())
+}
+
+/// Generates cryptographically strong bytes from the host-injected SHA-256 CTR DRBG.
+pub fn fill_host_csprng(buf: &mut [u8]) -> Result<(), CryptoError> {
+    if buf.is_empty() {
+        return Ok(());
+    }
+    let mut guard = HOST_CSPRNG.lock().unwrap_or_else(|e| e.into_inner());
+    let state = guard.as_mut().ok_or(CryptoError::CsprngUnavailable(
+        "host CSPRNG not seeded; call seed_host_csprng() with >= 16 bytes of entropy",
+    ))?;
+    let mut offset = 0usize;
+    while offset < buf.len() {
+        let mut block_in = [0u8; 40];
+        block_in[..32].copy_from_slice(&state.key);
+        block_in[32..40].copy_from_slice(&state.counter.to_le_bytes());
+        state.counter = state.counter.wrapping_add(1);
+        let digest = sha256_digest(&block_in);
+        let take = (buf.len() - offset).min(digest.len());
+        buf[offset..offset + take].copy_from_slice(&digest[..take]);
+        offset += take;
+    }
+    // Forward-secret rekey after every request
+    let mut rekey_in = [0u8; 40];
+    rekey_in[..32].copy_from_slice(&state.key);
+    rekey_in[32..40].copy_from_slice(&state.counter.to_le_bytes());
+    state.key = sha256_digest(&rekey_in);
+    state.counter = state.counter.wrapping_add(1);
+    Ok(())
+}
+
+#[cfg(all(unix, not(target_arch = "wasm32")))]
 pub fn fill_os_csprng(buf: &mut [u8]) -> Result<(), CryptoError> {
     use std::io::Read;
     if buf.is_empty() {
@@ -113,11 +171,9 @@ pub fn fill_os_csprng(buf: &mut [u8]) -> Result<(), CryptoError> {
     Ok(())
 }
 
-#[cfg(not(unix))]
-pub fn fill_os_csprng(_buf: &mut [u8]) -> Result<(), CryptoError> {
-    Err(CryptoError::CsprngUnavailable(
-        "OS CSPRNG requires Unix /dev/urandom when external crates and FFI are disabled",
-    ))
+#[cfg(any(not(unix), target_arch = "wasm32"))]
+pub fn fill_os_csprng(buf: &mut [u8]) -> Result<(), CryptoError> {
+    fill_host_csprng(buf)
 }
 
 pub fn is_encrypted_office_package(bytes: &[u8]) -> bool {

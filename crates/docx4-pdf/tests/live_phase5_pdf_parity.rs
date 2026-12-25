@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Live Phase 5 reference PDF export & Poppler parity regression test.
 
+use docx4_model::OpcPackageModelExt;
 use std::path::PathBuf;
 use std::sync::Arc;
 

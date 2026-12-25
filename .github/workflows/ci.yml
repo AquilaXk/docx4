@@ -20,9 +20,9 @@ env:
 
 jobs:
   audit-and-lint:
-    name: Clean-Room Audit, Fmt & Clippy
+    name: Clean-Room Audit, Fmt, Clippy & Rustdoc
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
@@ -33,18 +33,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Verify Zero-3P Cargo.lock & Forbidden Unsafe Policy
-        run: |
-          python3 - <<'PY'
-          import pathlib, re, sys
-          lock = pathlib.Path("Cargo.lock").read_text(encoding="utf-8")
-          ext = re.findall(r'^source\s*=\s*"([^"]+)"', lock, flags=re.M)
-          if ext:
-              sys.exit(f"FAIL: external Cargo.lock dependencies found: {ext[:5]}")
-          print("OK: Cargo.lock contains 0 external dependencies")
-          PY
-
-      - name: Run Clean-Room & Genuine LOC Strict Audit
+      - name: Verify Zero-3P Cargo.lock & Clean-Room Strict Audit
         run: python3 scripts/audit_genuine_loc.py --strict
 
       - name: Check Formatting
@@ -52,6 +41,11 @@ jobs:
 
       - name: Clippy Strict
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Rustdoc Strict Gate
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+        run: cargo doc --workspace --no-deps --locked
 
   test:
     name: Test (${{ matrix.os }})
@@ -80,22 +74,35 @@ jobs:
           cargo build --release -p docx4-cli --bin docx4 --locked
           ./target/release/docx4 --help >/dev/null
 
-  wasm-check:
-    name: WASM Target Check (Core Crates)
+  wasm-and-npm:
+    name: WASM cdylib Build, Provenance & npm Test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - name: Install Rust + wasm32 target
+      - name: Install Rust + wasm32-unknown-unknown
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
 
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+
       - uses: Swatinem/rust-cache@v2
 
-      - name: Check Pure-Rust Core Crates on wasm32-unknown-unknown
+      - name: Build Native CLI (for 0-LSB Native vs WASM Parity) & WASM cdylib
         run: |
-          cargo check --target wasm32-unknown-unknown --locked \
-            -p docx4-units -p docx4-xml -p docx4-model -p docx4-style \
-            -p docx4-layout -p docx4-render -p docx4-pdf
+          cargo build --release -p docx4-cli --bin docx4 --locked
+          RUSTFLAGS="--remap-path-prefix=${{ github.workspace }}=/workspace" cargo build --release -p docx4-wasm --target wasm32-unknown-unknown --locked
+          cp target/wasm32-unknown-unknown/release/docx4_wasm.wasm web/docx4_wasm.wasm
+
+      - name: Verify Provenance, Build ESM+.d.ts, Run npm Tests & Pack Check
+        run: |
+          npm run build
+          node web/verify-provenance.mjs --generate
+          npm run verify:provenance
+          npm test
+          npm run pack:check

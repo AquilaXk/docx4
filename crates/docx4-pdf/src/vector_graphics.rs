@@ -467,6 +467,15 @@ pub fn compile_shading_and_tiling_resources(
     gradients: &[PdfGradientSpec],
     tilings: &[HatchTilingSpec],
     first_free_id: u32,
+) -> Result<CompiledShadingPatternBundle, crate::PdfError> {
+    compile_shading_and_tiling_resources_inner(gradients, tilings, first_free_id)
+        .map_err(crate::PdfError::from)
+}
+
+fn compile_shading_and_tiling_resources_inner(
+    gradients: &[PdfGradientSpec],
+    tilings: &[HatchTilingSpec],
+    first_free_id: u32,
 ) -> Result<CompiledShadingPatternBundle, String> {
     let mut bundle = CompiledShadingPatternBundle::default();
     let mut next_id = first_free_id;
@@ -544,6 +553,13 @@ pub struct GouraudMeshVertex {
 pub fn compile_gouraud_mesh_shading(
     vertices: &[GouraudMeshVertex],
     bbox: [f64; 4],
+) -> Result<Vec<u8>, crate::PdfError> {
+    compile_gouraud_mesh_shading_inner(vertices, bbox).map_err(crate::PdfError::from)
+}
+
+fn compile_gouraud_mesh_shading_inner(
+    vertices: &[GouraudMeshVertex],
+    bbox: [f64; 4],
 ) -> Result<Vec<u8>, String> {
     if vertices.len() < 3 {
         return Err(String::from(
@@ -585,6 +601,13 @@ pub struct CoonsPatchSpec {
 
 /// Compiles a PDF Type 6 Coons Patch Mesh stream object (`/ShadingType 6`).
 pub fn compile_coons_patch_shading(
+    patches: &[CoonsPatchSpec],
+    bbox: [f64; 4],
+) -> Result<Vec<u8>, crate::PdfError> {
+    compile_coons_patch_shading_inner(patches, bbox).map_err(crate::PdfError::from)
+}
+
+fn compile_coons_patch_shading_inner(
     patches: &[CoonsPatchSpec],
     bbox: [f64; 4],
 ) -> Result<Vec<u8>, String> {

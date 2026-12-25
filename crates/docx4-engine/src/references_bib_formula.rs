@@ -279,7 +279,11 @@ pub fn serialize_sources_xml(sources: &[BibSource]) -> Vec<u8> {
     out.into_bytes()
 }
 
-pub fn parse_sources_xml(xml_bytes: &[u8]) -> Result<Vec<BibSource>, String> {
+pub fn parse_sources_xml(xml_bytes: &[u8]) -> Result<Vec<BibSource>, crate::EngineError> {
+    parse_sources_xml_inner(xml_bytes).map_err(crate::EngineError::from)
+}
+
+fn parse_sources_xml_inner(xml_bytes: &[u8]) -> Result<Vec<BibSource>, String> {
     let doc = parse_xml_bytes(xml_bytes, &XmlLimits::default())
         .map_err(|e| format!("Sources.xml parse error: {:?}", e))?;
     let mut out = Vec::new();
@@ -561,6 +565,16 @@ pub fn evaluate_table_formula(
     row_idx: usize,
     col_idx: usize,
     raw_formula: &str,
+) -> Result<f64, crate::EngineError> {
+    evaluate_table_formula_inner(table, row_idx, col_idx, raw_formula)
+        .map_err(crate::EngineError::from)
+}
+
+fn evaluate_table_formula_inner(
+    table: &Table,
+    row_idx: usize,
+    col_idx: usize,
+    raw_formula: &str,
 ) -> Result<f64, String> {
     let expr = raw_formula.trim().trim_start_matches('=').trim();
     let upper = expr.to_ascii_uppercase();
@@ -623,8 +637,10 @@ pub fn evaluate_table_formula(
                     let cond = eval_formula_condition(table, row_idx, col_idx, parts[0])?;
                     if cond {
                         evaluate_table_formula(table, row_idx, col_idx, parts[1])
+                            .map_err(String::from)
                     } else {
                         evaluate_table_formula(table, row_idx, col_idx, parts[2])
+                            .map_err(String::from)
                     }
                 } else {
                     Err("IF requires 3 arguments".to_string())

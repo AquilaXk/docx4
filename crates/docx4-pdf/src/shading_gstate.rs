@@ -213,7 +213,13 @@ pub enum PdfGradientSpec {
     },
 }
 
-pub fn compile_interpolation_function(stops: &[GradientStopRgb]) -> Result<Vec<u8>, String> {
+pub fn compile_interpolation_function(
+    stops: &[GradientStopRgb],
+) -> Result<Vec<u8>, crate::PdfError> {
+    compile_interpolation_function_inner(stops).map_err(crate::PdfError::from)
+}
+
+fn compile_interpolation_function_inner(stops: &[GradientStopRgb]) -> Result<Vec<u8>, String> {
     if stops.len() < 2 {
         return Err(String::from("gradient requires at least 2 color stops"));
     }

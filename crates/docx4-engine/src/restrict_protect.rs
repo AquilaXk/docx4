@@ -58,6 +58,7 @@ impl Default for ProtectionPolicy {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ProtectionError {
     ReadOnlyBlocked { block_index: usize },
     CommentsOnlyBlocked,
@@ -66,6 +67,27 @@ pub enum ProtectionError {
     LockedStyleBlocked(String),
     InvalidUnlockPassword,
 }
+
+impl std::fmt::Display for ProtectionError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ReadOnlyBlocked { block_index } => {
+                write!(
+                    f,
+                    "read-only protection blocks edit at block {}",
+                    block_index
+                )
+            }
+            Self::CommentsOnlyBlocked => write!(f, "document is restricted to comments only"),
+            Self::TrackedChangesRequired => write!(f, "document requires tracked changes"),
+            Self::FormsOnlyBlocked => write!(f, "document is restricted to form fields only"),
+            Self::LockedStyleBlocked(s) => write!(f, "formatting restriction blocks style {}", s),
+            Self::InvalidUnlockPassword => write!(f, "invalid document protection password"),
+        }
+    }
+}
+
+impl std::error::Error for ProtectionError {}
 
 impl ProtectionPolicy {
     pub fn lock_with_password(&mut self, mode: ProtectionMode, password: &str) {

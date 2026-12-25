@@ -281,7 +281,11 @@ pub fn assemble_cid_cff_stream(
     out
 }
 
-pub fn verify_cff_header_and_indices(cff_bytes: &[u8]) -> Result<usize, String> {
+pub fn verify_cff_header_and_indices(cff_bytes: &[u8]) -> Result<usize, crate::PdfError> {
+    verify_cff_header_and_indices_inner(cff_bytes).map_err(crate::PdfError::from)
+}
+
+fn verify_cff_header_and_indices_inner(cff_bytes: &[u8]) -> Result<usize, String> {
     if cff_bytes.len() < 8 {
         return Err(String::from("CFF stream too short"));
     }

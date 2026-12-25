@@ -335,7 +335,13 @@ def main() -> int:
         if not lib_or_main.exists():
             lib_or_main = cdir / "src" / "main.rs"
         if lib_or_main.exists():
-            if "#![forbid(unsafe_code)]" not in lib_or_main.read_text(encoding="utf-8"):
+            root_txt = lib_or_main.read_text(encoding="utf-8")
+            has_forbid = "#![forbid(unsafe_code)]" in root_txt
+            is_wasm_cfg_forbid = (
+                cname == "docx4-wasm"
+                and '#![cfg_attr(not(target_arch = "wasm32"), forbid(unsafe_code))]' in root_txt
+            )
+            if not (has_forbid or is_wasm_cfg_forbid):
                 unsafe_violations.append(cname)
 
         # Check submodule wiring (excluding discarded `let _ =` probes)

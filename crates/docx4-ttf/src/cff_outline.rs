@@ -30,6 +30,7 @@ pub struct CffEvaluatedOutline {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CffOutlineError {
     TruncatedCharString,
     StackOverflow,
@@ -37,6 +38,20 @@ pub enum CffOutlineError {
     SubrDepthExceeded,
     InvalidSubrIndex,
 }
+
+impl std::fmt::Display for CffOutlineError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::TruncatedCharString => write!(f, "truncated CFF Type 2 charstring"),
+            Self::StackOverflow => write!(f, "CFF charstring operand stack overflow"),
+            Self::StackUnderflow => write!(f, "CFF charstring operand stack underflow"),
+            Self::SubrDepthExceeded => write!(f, "CFF subroutine call depth exceeded"),
+            Self::InvalidSubrIndex => write!(f, "invalid CFF subroutine index"),
+        }
+    }
+}
+
+impl std::error::Error for CffOutlineError {}
 
 const MAX_CFF_STACK: usize = 512;
 const MAX_SUBR_DEPTH: usize = 16;

@@ -85,43 +85,7 @@ fn fnv1a_64(bytes: &[u8]) -> u64 {
 }
 
 /// Extract plain text from a single `Paragraph`.
-pub fn paragraph_plain_text(p: &Paragraph) -> String {
-    let mut out = String::new();
-    for node in &p.inlines {
-        match node {
-            InlineNode::Run(r) => {
-                for it in &r.items {
-                    match it {
-                        RunItem::Text(t) => out.push_str(t),
-                        RunItem::Tab => out.push('\t'),
-                        RunItem::Break(_) => out.push('\n'),
-                        _ => {}
-                    }
-                }
-            }
-            InlineNode::Inserted { runs, .. } => {
-                for r in runs {
-                    for it in &r.items {
-                        if let RunItem::Text(t) = it {
-                            out.push_str(t);
-                        }
-                    }
-                }
-            }
-            InlineNode::MovedTo { runs, .. } => {
-                for r in runs {
-                    for it in &r.items {
-                        if let RunItem::Text(t) = it {
-                            out.push_str(t);
-                        }
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    out
-}
+pub use docx4_engine::compare_combine::paragraph_plain_text;
 
 /// Extract plain text representation of any `Block`.
 pub fn block_plain_text(b: &Block) -> String {

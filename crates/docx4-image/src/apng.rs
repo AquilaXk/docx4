@@ -3,7 +3,7 @@
 
 use crate::budget::PixelBudget;
 use crate::{DecodedImage, ImageDecodeError};
-use docx4_opc::{crc32_ieee, zlib_ffi};
+use docx4_flate::{self as zlib_ffi, crc32_ieee};
 
 const PNG_SIG: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 const MAX_APNG_FRAMES: u32 = 1024;
@@ -422,7 +422,7 @@ fn decode_subframe_rgba(
     let stride = ((width as usize) * bits_per_px).div_ceil(8);
     let expected = (stride + 1) * (height as usize);
     let inflated = zlib_ffi::inflate_zlib_bounded(zstream, expected.max(4096))
-        .map_err(ImageDecodeError::DecompressionError)?;
+        .map_err(|e| ImageDecodeError::DecompressionError(e.to_string()))?;
     if inflated.len() < expected {
         return Err(ImageDecodeError::TruncatedData);
     }
@@ -684,7 +684,7 @@ fn compress_rgba8_scanlines(img: &DecodedImage) -> Result<Vec<u8>, ImageDecodeEr
         raw.push(0u8);
         raw.extend_from_slice(&img.rgba[y * row_bytes..(y + 1) * row_bytes]);
     }
-    zlib_ffi::deflate_zlib(&raw, 6).map_err(ImageDecodeError::DecompressionError)
+    zlib_ffi::deflate_zlib(&raw, 6).map_err(|e| ImageDecodeError::DecompressionError(e.to_string()))
 }
 
 fn write_png_chunk(out: &mut Vec<u8>, tag: &[u8; 4], data: &[u8]) {

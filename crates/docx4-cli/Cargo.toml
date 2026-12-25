@@ -1,19 +1,24 @@
 [package]
 name = "docx4-cli"
-version = "0.6.0"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
 description = "11-subcommand headless CLI integrating docx4 core, formats, engine, validate, MCP, and Zotero"
+
+[lints]
+workspace = true
 
 [[bin]]
 name = "docx4"
 path = "src/main.rs"
+doc = false
 
 [dependencies]
-docx4 = { path = "../docx4" }
-docx4-formats = { path = "../docx4-formats" }
-docx4-engine = { path = "../docx4-engine" }
-docx4-mcp = { path = "../docx4-mcp" }
-docx4-zotero = { path = "../docx4-zotero" }
-docx4-render = { path = "../docx4-render" }
-docx4-validate = { path = "../docx4-validate" }
+docx4 = { workspace = true }
+docx4-formats = { workspace = true }
+docx4-engine = { workspace = true }
+docx4-mcp = { workspace = true }
+docx4-zotero = { workspace = true }
+docx4-render = { workspace = true }
+docx4-validate = { workspace = true }

@@ -28,7 +28,11 @@ pub struct ParsedPdfSummary {
     pub extracted_unicode_text: String,
 }
 
-pub fn inspect_pdf_bytes(pdf: &[u8]) -> Result<ParsedPdfSummary, String> {
+pub fn inspect_pdf_bytes(pdf: &[u8]) -> Result<ParsedPdfSummary, crate::PdfError> {
+    inspect_pdf_bytes_inner(pdf).map_err(crate::PdfError::from)
+}
+
+fn inspect_pdf_bytes_inner(pdf: &[u8]) -> Result<ParsedPdfSummary, String> {
     if pdf.len() < 32 || !pdf.starts_with(b"%PDF-") {
         return Err(String::from("missing %PDF- magic header"));
     }

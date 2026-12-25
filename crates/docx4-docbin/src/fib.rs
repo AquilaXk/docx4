@@ -195,10 +195,22 @@ pub struct WordFib {
 
 /// Error returned when parsing a Word File Information Block fails.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FibError {
     TruncatedFib,
     UnsupportedIdent(u16),
 }
+
+impl std::fmt::Display for FibError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::TruncatedFib => write!(f, "truncated Word File Information Block (FIB)"),
+            Self::UnsupportedIdent(id) => write!(f, "unsupported Word FIB identifier 0x{:04X}", id),
+        }
+    }
+}
+
+impl std::error::Error for FibError {}
 
 fn r_u16(b: &[u8], off: usize) -> Result<u16, FibError> {
     if off + 2 <= b.len() {

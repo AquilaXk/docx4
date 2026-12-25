@@ -1075,10 +1075,12 @@ fn format_coeff_compact(v: f64) -> String {
     if av < 1e-12 {
         return "0".to_string();
     }
-    if !(1e-3..1e5).contains(&av) {
+    if !(1e-4..1e5).contains(&av) {
         return format!("{:.4e}", v);
     }
-    let raw = if av < 0.01 {
+    let raw = if av < 0.001 {
+        format!("{:.6}", v)
+    } else if av < 0.01 {
         format!("{:.5}", v)
     } else if av < 1.0 {
         format!("{:.4}", v)

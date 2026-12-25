@@ -1,0 +1,26 @@
+[package]
+name = "docx4-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "WebAssembly cdylib ABI for docx4 with dynamic 64 MiB+ arena, multi-session editing, host-fonts-v1, and zero-copy RGBA8 rendering"
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+docx4 = { workspace = true }
+docx4-crypto = { workspace = true }
+docx4-docbin = { workspace = true }
+docx4-fields = { workspace = true }
+docx4-formats = { workspace = true }
+docx4-layout = { workspace = true }
+docx4-model = { workspace = true }
+docx4-pdf = { workspace = true }
+docx4-render = { workspace = true }
+docx4-ttf = { workspace = true }
+docx4-units = { workspace = true }

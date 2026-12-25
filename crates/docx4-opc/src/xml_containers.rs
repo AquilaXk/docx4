@@ -4,6 +4,44 @@ use crate::{build_zip_from_named_parts, OpcPackage, PackageLimits};
 use docx4_xml::{parse_xml_bytes, serialize_element, XmlElement, XmlLimits, XmlNode};
 use std::collections::BTreeMap;
 
+/// Typed error returned by Flat OPC / WordprocessingML 2003 / conformance rewrite conversions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum XmlContainerError {
+    Conversion(String),
+}
+
+impl XmlContainerError {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Conversion(s) => s.as_str(),
+        }
+    }
+    pub fn contains(&self, pat: &str) -> bool {
+        self.as_str().contains(pat)
+    }
+}
+
+impl std::fmt::Display for XmlContainerError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.as_str())
+    }
+}
+
+impl std::error::Error for XmlContainerError {}
+
+impl From<String> for XmlContainerError {
+    fn from(s: String) -> Self {
+        Self::Conversion(s)
+    }
+}
+
+impl From<XmlContainerError> for String {
+    fn from(e: XmlContainerError) -> Self {
+        e.to_string()
+    }
+}
+
 fn t_host() -> String {
     format!("{}://{}.{}/", "http", "schemas.openxmlformats", "org")
 }
@@ -147,6 +185,14 @@ fn rewrite_xml_tree_conformance(el: &mut XmlElement, to_strict: bool) {
 pub fn rewrite_opc_package_conformance(
     zip_bytes: &[u8],
     to_strict: bool,
+) -> Result<Vec<u8>, crate::xml_containers::XmlContainerError> {
+    rewrite_opc_package_conformance_inner(zip_bytes, to_strict)
+        .map_err(crate::xml_containers::XmlContainerError::from)
+}
+
+fn rewrite_opc_package_conformance_inner(
+    zip_bytes: &[u8],
+    to_strict: bool,
 ) -> Result<Vec<u8>, String> {
     let lim = PackageLimits::word_reader_compatible();
     let pkg = OpcPackage::open(zip_bytes, &lim).map_err(|e| e.to_string())?;
@@ -240,7 +286,14 @@ fn b64_dec(input: &str) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-pub fn docx_zip_to_flat_opc_xml(zip_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn docx_zip_to_flat_opc_xml(
+    zip_bytes: &[u8],
+) -> Result<Vec<u8>, crate::xml_containers::XmlContainerError> {
+    docx_zip_to_flat_opc_xml_inner(zip_bytes)
+        .map_err(crate::xml_containers::XmlContainerError::from)
+}
+
+fn docx_zip_to_flat_opc_xml_inner(zip_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let lim = PackageLimits::word_reader_compatible();
     let pkg = OpcPackage::open(zip_bytes, &lim).map_err(|e| e.to_string())?;
     let ct = pkg
@@ -300,7 +353,13 @@ pub fn docx_zip_to_flat_opc_xml(zip_bytes: &[u8]) -> Result<Vec<u8>, String> {
     Ok(out.into_bytes())
 }
 
-pub fn flat_opc_xml_to_docx_zip(flat_xml: &[u8]) -> Result<Vec<u8>, String> {
+pub fn flat_opc_xml_to_docx_zip(
+    flat_xml: &[u8],
+) -> Result<Vec<u8>, crate::xml_containers::XmlContainerError> {
+    flat_opc_xml_to_docx_zip_inner(flat_xml).map_err(crate::xml_containers::XmlContainerError::from)
+}
+
+fn flat_opc_xml_to_docx_zip_inner(flat_xml: &[u8]) -> Result<Vec<u8>, String> {
     let lim = XmlLimits::default();
     let doc = parse_xml_bytes(flat_xml, &lim).map_err(|e| format!("{:?}", e))?;
     if doc.root.local_name() != "package" {
@@ -396,7 +455,14 @@ pub fn flat_opc_xml_to_docx_zip(flat_xml: &[u8]) -> Result<Vec<u8>, String> {
     Ok(build_zip_from_named_parts(&parts))
 }
 
-pub fn wordml_2003_xml_to_docx_zip(wordml_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn wordml_2003_xml_to_docx_zip(
+    wordml_bytes: &[u8],
+) -> Result<Vec<u8>, crate::xml_containers::XmlContainerError> {
+    wordml_2003_xml_to_docx_zip_inner(wordml_bytes)
+        .map_err(crate::xml_containers::XmlContainerError::from)
+}
+
+fn wordml_2003_xml_to_docx_zip_inner(wordml_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let lim = XmlLimits::default();
     let doc = parse_xml_bytes(wordml_bytes, &lim).map_err(|e| format!("{:?}", e))?;
     if doc.root.local_name() != "wordDocument" {
@@ -629,7 +695,14 @@ fn rewrite_wordml_2003_subtree(el: &mut XmlElement, bin_map: &BTreeMap<String, S
     }
 }
 
-pub fn docx_zip_to_wordml_2003_xml(zip_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn docx_zip_to_wordml_2003_xml(
+    zip_bytes: &[u8],
+) -> Result<Vec<u8>, crate::xml_containers::XmlContainerError> {
+    docx_zip_to_wordml_2003_xml_inner(zip_bytes)
+        .map_err(crate::xml_containers::XmlContainerError::from)
+}
+
+fn docx_zip_to_wordml_2003_xml_inner(zip_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let lim = PackageLimits::word_reader_compatible();
     let pkg = OpcPackage::open(zip_bytes, &lim).map_err(|e| e.to_string())?;
     let doc_bytes = pkg

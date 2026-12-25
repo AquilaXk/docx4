@@ -1,0 +1,82 @@
+{
+  "name": "@consorsoffice/docx4-wasm",
+  "version": "0.7.0",
+  "description": "Clean-room Word (.docx / .doc) WebAssembly engine, zero-copy Canvas2D/WebGPU renderers, framework adapters, and ConsorsOffice embed protocol.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./bridge": {
+      "types": "./dist/bridge.d.ts",
+      "import": "./dist/bridge.js"
+    },
+    "./canvas2d": {
+      "types": "./dist/canvas2d.d.ts",
+      "import": "./dist/canvas2d.js"
+    },
+    "./webgpu": {
+      "types": "./dist/webgpu.d.ts",
+      "import": "./dist/webgpu.js"
+    },
+    "./embed/protocol": {
+      "types": "./dist/embed/protocol.d.ts",
+      "import": "./dist/embed/protocol.js"
+    },
+    "./embed/host-fonts": {
+      "types": "./dist/embed/host-fonts.d.ts",
+      "import": "./dist/embed/host-fonts.js"
+    },
+    "./adapters/react": {
+      "types": "./dist/adapters/react.d.ts",
+      "import": "./dist/adapters/react.js"
+    },
+    "./adapters/vue": {
+      "types": "./dist/adapters/vue.d.ts",
+      "import": "./dist/adapters/vue.js"
+    },
+    "./adapters/custom-element": {
+      "types": "./dist/adapters/custom-element.d.ts",
+      "import": "./dist/adapters/custom-element.js"
+    },
+    "./wasm": "./docx4_wasm.wasm",
+    "./provenance": "./PROVENANCE.json"
+  },
+  "files": [
+    "dist/",
+    "docx4_wasm.wasm",
+    "PROVENANCE.json",
+    "LICENSE",
+    "README.md",
+    "index.html",
+    "app.js",
+    "styles.css"
+  ],
+  "scripts": {
+    "dev": "node ./dev-server.mjs",
+    "build": "node ./scripts/build.mjs",
+    "test": "node --test ./tests/*.test.mjs",
+    "pack:check": "npm pack --dry-run --ignore-scripts",
+    "verify:provenance": "node ./verify-provenance.mjs"
+  },
+  "keywords": [
+    "docx",
+    "doc",
+    "ooxml",
+    "word",
+    "wasm",
+    "webassembly",
+    "canvas2d",
+    "webgpu",
+    "consorsoffice"
+  ]
+}

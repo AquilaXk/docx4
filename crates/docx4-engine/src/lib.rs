@@ -23,6 +23,51 @@ pub mod tab_state;
 pub mod table_engine;
 pub mod template_engine;
 
+/// Typed error returned by high-level `docx4-engine` workspace, recovery, and formula operations.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum EngineError {
+    Operation(String),
+}
+
+impl EngineError {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Operation(s) => s.as_str(),
+        }
+    }
+
+    pub fn contains(&self, pat: &str) -> bool {
+        self.as_str().contains(pat)
+    }
+}
+
+impl std::fmt::Display for EngineError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.as_str())
+    }
+}
+
+impl std::error::Error for EngineError {}
+
+impl From<EngineError> for String {
+    fn from(e: EngineError) -> Self {
+        e.to_string()
+    }
+}
+
+impl From<String> for EngineError {
+    fn from(s: String) -> Self {
+        Self::Operation(s)
+    }
+}
+
+impl From<&str> for EngineError {
+    fn from(s: &str) -> Self {
+        Self::Operation(s.to_string())
+    }
+}
+
 pub use accessibility::{
     parse_hex_rgb, relative_luminance, run_accessibility_audit, wcag_contrast_ratio,
     AccessibilityIssue, AccessibilityReport, AccessibilityRule, AccessibilitySeverity,

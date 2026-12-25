@@ -226,7 +226,11 @@ pub fn format_actual_text_bdc(actual: &str) -> String {
     )
 }
 
-pub fn parse_tounicode_cmap(cmap_bytes: &[u8]) -> Result<BTreeMap<u16, String>, String> {
+pub fn parse_tounicode_cmap(cmap_bytes: &[u8]) -> Result<BTreeMap<u16, String>, crate::PdfError> {
+    parse_tounicode_cmap_inner(cmap_bytes).map_err(crate::PdfError::from)
+}
+
+fn parse_tounicode_cmap_inner(cmap_bytes: &[u8]) -> Result<BTreeMap<u16, String>, String> {
     let text = std::str::from_utf8(cmap_bytes).map_err(|_| String::from("invalid UTF-8 CMap"))?;
     let mut out = BTreeMap::new();
     let mut in_bfchar = false;

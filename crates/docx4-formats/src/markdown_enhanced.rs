@@ -31,6 +31,7 @@ impl Default for MarkdownLimits {
 
 /// Error returned when Markdown input exceeds Fail-Closed resource bounds.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MarkdownError {
     InputTooLarge { bytes: usize, limit: usize },
     MaxBlocksExceeded { blocks: usize, limit: usize },
@@ -54,6 +55,8 @@ impl std::fmt::Display for MarkdownError {
         }
     }
 }
+
+impl std::error::Error for MarkdownError {}
 
 /// GFM table column alignment parsed from the delimiter row (`:---`, `:---:`, `---:`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1125,6 +1128,13 @@ fn render_gfm_row(out: &mut String, row: &[IrCell], footnotes: &mut Vec<String>)
 pub fn import_markdown_with_limits(
     md_bytes: &[u8],
     limits: MarkdownLimits,
+) -> Result<Vec<u8>, crate::FormatError> {
+    import_markdown_with_limits_inner(md_bytes, limits).map_err(crate::FormatError::from)
+}
+
+fn import_markdown_with_limits_inner(
+    md_bytes: &[u8],
+    limits: MarkdownLimits,
 ) -> Result<Vec<u8>, String> {
     if md_bytes.len() > limits.max_input_bytes {
         return Err(MarkdownError::InputTooLarge {
@@ -1135,11 +1145,15 @@ pub fn import_markdown_with_limits(
     }
     let src = String::from_utf8_lossy(md_bytes);
     let parsed = parse_gfm_enhanced(&src, limits).map_err(|e| e.to_string())?;
-    ir_to_docx_bytes(&parsed.ir)
+    ir_to_docx_bytes(&parsed.ir).map_err(String::from)
 }
 
 /// Exports `.docx` bytes directly into enhanced GFM Markdown bytes.
-pub fn export_docx_to_gfm_enhanced(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn export_docx_to_gfm_enhanced(docx_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_gfm_enhanced_inner(docx_bytes).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_gfm_enhanced_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let ir = docx_bytes_to_ir(docx_bytes)?;
     Ok(render_gfm_with_alignments(&ir, &[]).into_bytes())
 }

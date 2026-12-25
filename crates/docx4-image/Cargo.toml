@@ -1,8 +1,13 @@
 [package]
 name = "docx4-image"
-version = "0.2.0"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Clean-room pure-Rust PNG, APNG, JPEG, GIF, BMP, TIFF, WebP, ICO, TGA, and PNM decoder"
+
+[lints]
+workspace = true
 
 [dependencies]
-docx4-opc = { path = "../docx4-opc" }
+docx4-flate = { workspace = true }

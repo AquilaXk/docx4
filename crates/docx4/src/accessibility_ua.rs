@@ -51,29 +51,8 @@ impl AccessibilityReport {
     }
 }
 
-fn srgb_channel_linear(c: u8) -> f64 {
-    let v = (c as f64) / 255.0;
-    if v <= 0.03928 {
-        v / 12.92
-    } else {
-        ((v + 0.055) / 1.055).powf(2.4)
-    }
-}
-
-/// Compute WCAG 2.1 relative luminance for an sRGB triplet.
-pub fn relative_luminance(rgb: [u8; 3]) -> f64 {
-    0.2126 * srgb_channel_linear(rgb[0])
-        + 0.7152 * srgb_channel_linear(rgb[1])
-        + 0.0722 * srgb_channel_linear(rgb[2])
-}
-
-/// Compute WCAG 2.1 contrast ratio in `[1.0, 21.0]`.
-pub fn wcag_contrast_ratio(fg: [u8; 3], bg: [u8; 3]) -> f64 {
-    let l1 = relative_luminance(fg);
-    let l2 = relative_luminance(bg);
-    let (hi, lo) = if l1 >= l2 { (l1, l2) } else { (l2, l1) };
-    (hi + 0.05) / (lo + 0.05)
-}
+/// Compute WCAG 2.1 relative luminance and contrast ratio (delegated to `docx4_engine`).
+pub use docx4_engine::accessibility::{relative_luminance, wcag_contrast_ratio};
 
 fn parse_hex_rgb(hex: &str) -> Option<[u8; 3]> {
     let h = hex.trim().trim_start_matches('#');

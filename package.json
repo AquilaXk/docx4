@@ -1,0 +1,17 @@
+{
+  "name": "docx4-workspace",
+  "private": true,
+  "version": "0.7.0",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "npm --prefix web run dev",
+    "build": "npm --prefix web run build",
+    "test": "npm --prefix web test",
+    "pack:check": "npm --prefix web run pack:check",
+    "verify:provenance": "npm --prefix web run verify:provenance"
+  }
+}

@@ -24,6 +24,7 @@ impl Default for EscherLimits {
 
 /// Error returned when an Escher/OfficeArt stream violates structure or security bounds.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum EscherError {
     PayloadTooLarge {
         bytes: usize,
@@ -46,6 +47,36 @@ pub enum EscherError {
         available: usize,
     },
 }
+
+impl std::fmt::Display for EscherError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::PayloadTooLarge { bytes, limit } => {
+                write!(f, "Escher payload {} exceeds limit {}", bytes, limit)
+            }
+            Self::MaxDepthExceeded { depth, limit } => {
+                write!(f, "Escher nesting depth {} exceeds limit {}", depth, limit)
+            }
+            Self::MaxRecordsExceeded { records, limit } => {
+                write!(f, "Escher record count {} exceeds limit {}", records, limit)
+            }
+            Self::TruncatedRecordHeader { offset } => {
+                write!(f, "truncated Escher record header at offset {}", offset)
+            }
+            Self::RecordOutOfBounds {
+                offset,
+                length,
+                available,
+            } => write!(
+                f,
+                "Escher record at {} length {} exceeds available {}",
+                offset, length, available
+            ),
+        }
+    }
+}
+
+impl std::error::Error for EscherError {}
 
 /// Decoded 8-byte `[MS-ODRAW]` record header (`rh`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -4,25 +4,60 @@
 
 use crate::gsub::{r_u16, r_u32};
 
-pub fn parse_odttf_guid_key(guid_str: &str) -> Result<[u8; 16], String> {
+/// Error returned when decoding WOFF 1.0, `.odttf` embedded fonts, or raw deflate streams.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum WebFontError {
+    InvalidFormat(String),
+}
+
+impl std::fmt::Display for WebFontError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidFormat(msg) => write!(f, "{}", msg),
+        }
+    }
+}
+
+impl std::error::Error for WebFontError {}
+
+impl From<WebFontError> for String {
+    fn from(e: WebFontError) -> Self {
+        e.to_string()
+    }
+}
+
+impl From<String> for WebFontError {
+    fn from(s: String) -> Self {
+        Self::InvalidFormat(s)
+    }
+}
+
+impl From<&str> for WebFontError {
+    fn from(s: &str) -> Self {
+        Self::InvalidFormat(s.to_string())
+    }
+}
+
+pub fn parse_odttf_guid_key(guid_str: &str) -> Result<[u8; 16], WebFontError> {
     let hex_only: Vec<u8> = guid_str.bytes().filter(|b| b.is_ascii_hexdigit()).collect();
     if hex_only.len() != 32 {
-        return Err(String::from(
+        return Err(WebFontError::from(
             "ODTTF fontKey GUID must contain 32 hex digits",
         ));
     }
     let mut key = [0u8; 16];
     for i in 0..16 {
         let s = std::str::from_utf8(&hex_only[i * 2..i * 2 + 2])
-            .map_err(|_| String::from("invalid GUID ASCII"))?;
-        key[15 - i] = u8::from_str_radix(s, 16).map_err(|_| String::from("bad GUID hex"))?;
+            .map_err(|_| WebFontError::from("invalid GUID ASCII"))?;
+        key[15 - i] = u8::from_str_radix(s, 16).map_err(|_| WebFontError::from("bad GUID hex"))?;
     }
     Ok(key)
 }
 
-pub fn xor_odttf_font_bytes(odttf_or_sfnt: &[u8], guid_str: &str) -> Result<Vec<u8>, String> {
+pub fn xor_odttf_font_bytes(odttf_or_sfnt: &[u8], guid_str: &str) -> Result<Vec<u8>, WebFontError> {
     if odttf_or_sfnt.len() < 32 {
-        return Err(String::from("ODTTF buffer shorter than 32 bytes"));
+        return Err(WebFontError::from("ODTTF buffer shorter than 32 bytes"));
     }
     let key = parse_odttf_guid_key(guid_str)?;
     let mut out = odttf_or_sfnt.to_vec();
@@ -33,7 +68,11 @@ pub fn xor_odttf_font_bytes(odttf_or_sfnt: &[u8], guid_str: &str) -> Result<Vec<
     Ok(out)
 }
 
-pub fn decode_woff1_to_sfnt(woff: &[u8]) -> Result<Vec<u8>, String> {
+pub fn decode_woff1_to_sfnt(woff: &[u8]) -> Result<Vec<u8>, WebFontError> {
+    decode_woff1_to_sfnt_inner(woff).map_err(WebFontError::InvalidFormat)
+}
+
+fn decode_woff1_to_sfnt_inner(woff: &[u8]) -> Result<Vec<u8>, String> {
     if woff.len() < 44 || &woff[0..4] != b"wOFF" {
         return Err(String::from("invalid WOFF 1.0 magic signature"));
     }
@@ -68,7 +107,7 @@ pub fn decode_woff1_to_sfnt(woff: &[u8]) -> Result<Vec<u8>, String> {
         let raw_tbl = if comp_len == orig_len {
             slice.to_vec()
         } else {
-            let inflated = pure_inflate_zlib(slice, orig_len)?;
+            let inflated = pure_inflate_zlib_inner(slice, orig_len)?;
             if inflated.len() != orig_len {
                 return Err(String::from("WOFF inflated table length mismatch"));
             }
@@ -117,7 +156,11 @@ pub fn decode_woff1_to_sfnt(woff: &[u8]) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-pub fn encode_sfnt_to_woff1_uncompressed(sfnt: &[u8]) -> Result<Vec<u8>, String> {
+pub fn encode_sfnt_to_woff1_uncompressed(sfnt: &[u8]) -> Result<Vec<u8>, WebFontError> {
+    encode_sfnt_to_woff1_uncompressed_inner(sfnt).map_err(WebFontError::InvalidFormat)
+}
+
+fn encode_sfnt_to_woff1_uncompressed_inner(sfnt: &[u8]) -> Result<Vec<u8>, String> {
     if sfnt.len() < 12 {
         return Err(String::from("SFNT too short for WOFF1 encoding"));
     }
@@ -178,7 +221,11 @@ pub fn encode_sfnt_to_woff1_uncompressed(sfnt: &[u8]) -> Result<Vec<u8>, String>
     Ok(out)
 }
 
-pub fn pure_inflate_zlib(zlib_bytes: &[u8], max_out: usize) -> Result<Vec<u8>, String> {
+pub fn pure_inflate_zlib(zlib_bytes: &[u8], max_out: usize) -> Result<Vec<u8>, WebFontError> {
+    pure_inflate_zlib_inner(zlib_bytes, max_out).map_err(WebFontError::InvalidFormat)
+}
+
+fn pure_inflate_zlib_inner(zlib_bytes: &[u8], max_out: usize) -> Result<Vec<u8>, String> {
     if zlib_bytes.len() < 6 {
         return Err(String::from("zlib stream shorter than 6 bytes"));
     }
@@ -192,10 +239,14 @@ pub fn pure_inflate_zlib(zlib_bytes: &[u8], max_out: usize) -> Result<Vec<u8>, S
     if start > end {
         return Err(String::from("truncated zlib body"));
     }
-    pure_inflate_raw(&zlib_bytes[start..end], max_out)
+    pure_inflate_raw_inner(&zlib_bytes[start..end], max_out)
 }
 
-pub fn pure_inflate_raw(deflate: &[u8], max_out: usize) -> Result<Vec<u8>, String> {
+pub fn pure_inflate_raw(deflate: &[u8], max_out: usize) -> Result<Vec<u8>, WebFontError> {
+    pure_inflate_raw_inner(deflate, max_out).map_err(WebFontError::InvalidFormat)
+}
+
+fn pure_inflate_raw_inner(deflate: &[u8], max_out: usize) -> Result<Vec<u8>, String> {
     struct BitStream<'a> {
         data: &'a [u8],
         byte_pos: usize,

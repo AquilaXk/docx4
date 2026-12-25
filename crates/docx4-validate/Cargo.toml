@@ -1,13 +1,19 @@
 [package]
 name = "docx4-validate"
-version = "0.2.0"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Empirical Word conformance tier validator, XSD/enum domain audit, and surgical package repair"
+
+[lints]
+workspace = true
 
 [[bin]]
 name = "docx4-recognizer"
 path = "src/bin/docx4_recognizer.rs"
+doc = false
 
 [dependencies]
-docx4-opc = { path = "../docx4-opc" }
-docx4-xml = { path = "../docx4-xml" }
+docx4-opc = { workspace = true }
+docx4-xml = { workspace = true }

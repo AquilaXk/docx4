@@ -1,10 +1,14 @@
 [package]
 name = "docx4-omml"
-version = "0.4.0"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
 description = "Clean-room ECMA-376 Office Math (m:oMath / m:oMathPara) AST, TeX/OpenType-Math recursive box typesetter, vector surd/delimiter synthesizer, and 2D sub-atom hit-tester"
 
+[lints]
+workspace = true
+
 [dependencies]
-docx4-units = { path = "../docx4-units" }
-docx4-xml = { path = "../docx4-xml" }
+docx4-units = { workspace = true }
+docx4-xml = { workspace = true }

@@ -39,6 +39,7 @@ impl Default for OdfLimits {
 
 /// Error returned when parsing or importing an OpenDocument archive fails security or schema checks.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum OdfError {
     InputTooLarge { bytes: usize, limit: usize },
     TooManyEntries { entries: usize, limit: usize },
@@ -64,6 +65,8 @@ impl std::fmt::Display for OdfError {
         }
     }
 }
+
+impl std::error::Error for OdfError {}
 
 /// Metadata extracted from OpenDocument `meta.xml` (`office:meta`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -348,7 +351,7 @@ pub fn parse_odt_enhanced(
             limit: limits.max_zip_bytes,
         });
     }
-    let map = unpack_zip_entries(odt_bytes).map_err(OdfError::ZipDecode)?;
+    let map = unpack_zip_entries(odt_bytes).map_err(|e| OdfError::ZipDecode(e.to_string()))?;
     if map.len() > limits.max_entries {
         return Err(OdfError::TooManyEntries {
             entries: map.len(),
@@ -695,9 +698,16 @@ fn merge_odf_style(dst: &mut ResolvedOdfStyle, src: &ResolvedOdfStyle) {
 }
 
 /// Imports an ODT archive into validated `.docx` ZIP bytes enforcing Fail-Closed `OdfLimits`.
-pub fn import_odt_with_limits(odt_bytes: &[u8], limits: OdfLimits) -> Result<Vec<u8>, String> {
+pub fn import_odt_with_limits(
+    odt_bytes: &[u8],
+    limits: OdfLimits,
+) -> Result<Vec<u8>, crate::FormatError> {
+    import_odt_with_limits_inner(odt_bytes, limits).map_err(crate::FormatError::from)
+}
+
+fn import_odt_with_limits_inner(odt_bytes: &[u8], limits: OdfLimits) -> Result<Vec<u8>, String> {
     let parsed = parse_odt_enhanced(odt_bytes, limits).map_err(|e| e.to_string())?;
-    ir_to_docx_bytes(&parsed.ir)
+    ir_to_docx_bytes(&parsed.ir).map_err(String::from)
 }
 
 /// Builds an OpenDocument `meta.xml` document from `OdfMetadata`.
@@ -742,6 +752,15 @@ pub fn serialize_odf_meta_xml(meta: &OdfMetadata) -> Vec<u8> {
 
 /// Exports `.docx` bytes into an enhanced ODT archive including `meta.xml` and master-page header/footer styles.
 pub fn export_docx_to_odt_enhanced(
+    docx_bytes: &[u8],
+    header_text: Option<&str>,
+    footer_text: Option<&str>,
+) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_odt_enhanced_inner(docx_bytes, header_text, footer_text)
+        .map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_odt_enhanced_inner(
     docx_bytes: &[u8],
     header_text: Option<&str>,
     footer_text: Option<&str>,

@@ -1078,7 +1078,7 @@ impl FenwickIndex {
         for (i, &val) in initial.iter().enumerate() {
             let idx1 = i + 1;
             tree[idx1] += val;
-            let parent = idx1 + idx1.isolate_lowest_one();
+            let parent = idx1 + (idx1 & idx1.wrapping_neg());
             if parent <= n {
                 tree[parent] += tree[idx1];
             }
@@ -1109,7 +1109,7 @@ impl FenwickIndex {
         let mut i = index + 1;
         while i <= n {
             self.tree[i] += delta;
-            i += i.isolate_lowest_one();
+            i += i & i.wrapping_neg();
         }
     }
 

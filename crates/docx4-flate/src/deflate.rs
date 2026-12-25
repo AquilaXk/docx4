@@ -267,7 +267,7 @@ fn build_fixed_trees() -> Result<(HuffDecoder, HuffDecoder), String> {
     Ok((HuffDecoder::build(&lit)?, HuffDecoder::build(&dist)?))
 }
 
-pub fn inflate_raw_bounded(input: &[u8], max_out: usize) -> Result<Vec<u8>, String> {
+fn inflate_raw_bounded_inner(input: &[u8], max_out: usize) -> Result<Vec<u8>, String> {
     let mut br = BitReader::new(input);
     let cap_hint = input.len().saturating_mul(2).min(max_out).min(65_536);
     let mut out = Vec::with_capacity(cap_hint);
@@ -409,7 +409,7 @@ pub fn inflate_raw_bounded(input: &[u8], max_out: usize) -> Result<Vec<u8>, Stri
     Ok(out)
 }
 
-pub fn inflate_zlib_bounded(input: &[u8], max_out: usize) -> Result<Vec<u8>, String> {
+fn inflate_zlib_bounded_inner(input: &[u8], max_out: usize) -> Result<Vec<u8>, String> {
     if input.len() < 6 {
         return Err(String::from("zlib stream shorter than 6 bytes"));
     }
@@ -425,7 +425,7 @@ pub fn inflate_zlib_bounded(input: &[u8], max_out: usize) -> Result<Vec<u8>, Str
         return Err(String::from("RFC 1950 FDICT preset dictionary unsupported"));
     }
     let trailer_pos = input.len() - 4;
-    let out = inflate_raw_bounded(&input[2..trailer_pos], max_out)?;
+    let out = inflate_raw_bounded_inner(&input[2..trailer_pos], max_out)?;
     let expected_adler = u32::from_be_bytes([
         input[trailer_pos],
         input[trailer_pos + 1],
@@ -642,7 +642,7 @@ pub fn deflate_raw_vec(input: &[u8], level: i32) -> Vec<u8> {
     bw.finish()
 }
 
-pub fn deflate_raw(input: &[u8], level: i32) -> Result<Vec<u8>, String> {
+fn deflate_raw_inner(input: &[u8], level: i32) -> Result<Vec<u8>, String> {
     if !(-1..=9).contains(&level) {
         return Err(format!("invalid compression level: {}", level));
     }
@@ -650,7 +650,7 @@ pub fn deflate_raw(input: &[u8], level: i32) -> Result<Vec<u8>, String> {
     Ok(deflate_raw_vec(input, eff))
 }
 
-pub fn deflate_zlib(input: &[u8], level: i32) -> Result<Vec<u8>, String> {
+fn deflate_zlib_inner(input: &[u8], level: i32) -> Result<Vec<u8>, String> {
     if !(-1..=9).contains(&level) {
         return Err(format!("invalid compression level: {}", level));
     }
@@ -669,4 +669,55 @@ pub fn deflate_zlib(input: &[u8], level: i32) -> Result<Vec<u8>, String> {
     out.extend_from_slice(&body);
     out.extend_from_slice(&adler.to_be_bytes());
     Ok(out)
+}
+
+/// Typed error returned by pure-Rust RFC 1950/1951 deflate/inflate operations.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum FlateError {
+    Codec(String),
+}
+
+impl FlateError {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Codec(s) => s.as_str(),
+        }
+    }
+}
+
+impl std::fmt::Display for FlateError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.as_str())
+    }
+}
+
+impl std::error::Error for FlateError {}
+
+impl From<FlateError> for String {
+    fn from(e: FlateError) -> Self {
+        e.to_string()
+    }
+}
+
+impl From<String> for FlateError {
+    fn from(s: String) -> Self {
+        Self::Codec(s)
+    }
+}
+
+pub fn inflate_raw_bounded(src: &[u8], max_out: usize) -> Result<Vec<u8>, FlateError> {
+    inflate_raw_bounded_inner(src, max_out).map_err(FlateError::Codec)
+}
+
+pub fn inflate_zlib_bounded(src: &[u8], max_out: usize) -> Result<Vec<u8>, FlateError> {
+    inflate_zlib_bounded_inner(src, max_out).map_err(FlateError::Codec)
+}
+
+pub fn deflate_raw(src: &[u8], level: i32) -> Result<Vec<u8>, FlateError> {
+    deflate_raw_inner(src, level).map_err(FlateError::Codec)
+}
+
+pub fn deflate_zlib(src: &[u8], level: i32) -> Result<Vec<u8>, FlateError> {
+    deflate_zlib_inner(src, level).map_err(FlateError::Codec)
 }

@@ -33,7 +33,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 #[test]
-fn corpus_manifest_verifies_sha256_for_all_369_permissive_word_fixtures() {
+fn corpus_manifest_verifies_sha256_for_all_453_permissive_word_fixtures() {
     let root = corpus_root();
     let tsv =
         fs::read_to_string(root.join("MANIFEST.sha256.tsv")).expect("missing MANIFEST.sha256.tsv");
@@ -44,8 +44,8 @@ fn corpus_manifest_verifies_sha256_for_all_369_permissive_word_fixtures() {
         .collect();
     assert_eq!(
         rows.len(),
-        369,
-        "expected 369 SHA-256 pinned corpus fixtures (200 .docx + 169 .doc)"
+        453,
+        "expected 453 SHA-256 pinned corpus fixtures (280 .docx + 173 .doc/.DOC)"
     );
     let mut docx_count = 0usize;
     let mut doc_count = 0usize;
@@ -70,14 +70,15 @@ fn corpus_manifest_verifies_sha256_for_all_369_permissive_word_fixtures() {
             "non-permissive license sneaked in: {}",
             cols[4]
         );
-        if cols[1].ends_with(".docx") {
+        let lower_name = cols[1].to_ascii_lowercase();
+        if lower_name.ends_with(".docx") {
             docx_count += 1;
-        } else if cols[1].ends_with(".doc") {
+        } else if lower_name.ends_with(".doc") {
             doc_count += 1;
         }
     }
-    assert_eq!(docx_count, 200, "expected 200 .docx fixtures");
-    assert_eq!(doc_count, 169, "expected 169 .doc binary fixtures");
+    assert_eq!(docx_count, 280, "expected 280 .docx fixtures");
+    assert_eq!(doc_count, 173, "expected 173 .doc/.DOC binary fixtures");
 }
 
 #[test]
@@ -402,7 +403,7 @@ fn all_73_docx_rs_samples_open_query_render_png_pdf_and_roundtrip() {
 }
 
 #[test]
-fn all_51_apache_poi_word_samples_open_query_chart_layout_render_pdf_and_roundtrip() {
+fn all_131_apache_poi_word_samples_open_query_chart_layout_render_pdf_and_roundtrip() {
     let dir = corpus_root().join("poi_word_samples");
     let fonts = TrueTypeFontRegistry::load_system_word_compatible_defaults();
     let mut renderer = PagePixelRenderer::new();
@@ -410,13 +411,22 @@ fn all_51_apache_poi_word_samples_open_query_chart_layout_render_pdf_and_roundtr
     let mut entries: Vec<PathBuf> = fs::read_dir(&dir)
         .unwrap()
         .filter_map(|e| e.ok().map(|x| x.path()))
-        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("docx"))
+        .filter(|p| {
+            p.extension()
+                .and_then(|s| s.to_str())
+                .map(|e| e.eq_ignore_ascii_case("docx"))
+                .unwrap_or(false)
+        })
         .collect();
     entries.sort();
-    assert_eq!(entries.len(), 51);
+    assert_eq!(entries.len(), 131);
 
     let mut total_poi_charts_placed = 0usize;
     let mut verified_table_depth_bomb = false;
+    let mut verified_xxe_rejected = false;
+    let mut verified_encrypted_decrypted = 0usize;
+    let mut verified_clusterfuzz_fail_closed = 0usize;
+    let mut valid_poi_processed = 0usize;
 
     for path in &entries {
         let fname = path.file_name().unwrap().to_string_lossy();
@@ -432,8 +442,69 @@ fn all_51_apache_poi_word_samples_open_query_chart_layout_render_pdf_and_roundtr
             verified_table_depth_bomb = true;
             continue;
         }
-        let mut docx = Docx::open_reader_lenient(&bytes)
-            .unwrap_or_else(|e| panic!("failed opening Apache POI sample {}: {}", fname, e));
+        if fname == "ExternalEntityInText.docx" {
+            let res = Docx::open_reader_lenient(&bytes);
+            assert!(
+                res.is_err(),
+                "expected Fail-Closed XXE/DTD rejection on ExternalEntityInText.docx"
+            );
+            verified_xxe_rejected = true;
+            continue;
+        }
+        if fname == "bug53475-password-is-pass.docx"
+            || fname == "bug53475-password-is-solrcell.docx"
+        {
+            assert!(
+                docx4_crypto::is_encrypted_office_package(&bytes),
+                "expected encrypted OLE2 OOXML header on {}",
+                fname
+            );
+            assert!(
+                Docx::open_reader_lenient(&bytes).is_err(),
+                "expected Fail-Closed rejection without password on {}",
+                fname
+            );
+            let pwd = if fname.contains("solrcell") {
+                "solrcell"
+            } else {
+                "pass"
+            };
+            let decrypted = Docx::open_encrypted_with_password(&bytes, pwd)
+                .unwrap_or_else(|e| panic!("failed decrypting {} with {}: {}", fname, pwd, e));
+            assert!(!decrypted.plain_text_body().is_empty());
+            verified_encrypted_decrypted += 1;
+            continue;
+        }
+        if fname.starts_with("clusterfuzz-testcase-")
+            || fname.starts_with("crash-")
+            || fname == "truncated62886.docx"
+        {
+            // Intentionally malformed fuzzer/truncated crash fixtures must NEVER panic and must Fail-Closed
+            let outcome = std::panic::catch_unwind(|| Docx::open_reader_lenient(&bytes));
+            assert!(outcome.is_ok(), "PANIC on malformed POI fixture {}", fname);
+            assert!(
+                outcome.unwrap().is_err(),
+                "expected Fail-Closed rejection on malformed POI fixture {}",
+                fname
+            );
+            verified_clusterfuzz_fail_closed += 1;
+            continue;
+        }
+        let mut docx = match Docx::open_reader_lenient(&bytes) {
+            Ok(d) => d,
+            Err(e) if fname == "bug65649.docx" => {
+                // 32.3x zip bomb / 12.58 MB single XML part exceeds strict/lenient ratio/part caps
+                assert!(
+                    !e.code.is_empty(),
+                    "expected typed diagnostic on oversized fixture {}",
+                    fname
+                );
+                verified_clusterfuzz_fail_closed += 1;
+                continue;
+            }
+            Err(e) => panic!("failed opening Apache POI sample {}: {}", fname, e),
+        };
+        valid_poi_processed += 1;
 
         docx.build_secondary_index();
         for q_opt in [
@@ -499,6 +570,24 @@ fn all_51_apache_poi_word_samples_open_query_chart_layout_render_pdf_and_roundtr
         "expected deep-table-cell.docx 5000-nested w:tbl bomb to be verified"
     );
     assert!(
+        verified_xxe_rejected,
+        "expected ExternalEntityInText.docx XXE/DTD bomb to fail closed"
+    );
+    assert_eq!(
+        verified_encrypted_decrypted, 2,
+        "expected both encrypted POI OOXML fixtures to fail closed without password and decrypt live"
+    );
+    assert!(
+        verified_clusterfuzz_fail_closed >= 14,
+        "expected >= 14 malformed/ClusterFuzz POI fixtures verified Fail-Closed, got {}",
+        verified_clusterfuzz_fail_closed
+    );
+    assert!(
+        valid_poi_processed >= 110,
+        "expected >= 110 valid Apache POI .docx fixtures processed through full 5-stage pipeline, got {}",
+        valid_poi_processed
+    );
+    assert!(
         total_poi_charts_placed >= 8,
         "expected >= 8 placed POI charts, got {}",
         total_poi_charts_placed
@@ -506,16 +595,25 @@ fn all_51_apache_poi_word_samples_open_query_chart_layout_render_pdf_and_roundtr
 }
 
 #[test]
-fn all_169_apache_poi_doc_binary_fixtures_parse_lower_validate_and_fail_closed() {
+fn all_173_apache_poi_doc_binary_fixtures_parse_lower_validate_and_fail_closed() {
     let dir = corpus_root().join("apache_poi_doc");
     let fonts = TrueTypeFontRegistry::load_system_word_compatible_defaults();
     let mut entries: Vec<PathBuf> = fs::read_dir(&dir)
         .unwrap()
         .filter_map(|e| e.ok().map(|x| x.path()))
-        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("doc"))
+        .filter(|p| {
+            p.extension()
+                .and_then(|s| s.to_str())
+                .map(|e| e.eq_ignore_ascii_case("doc"))
+                .unwrap_or(false)
+        })
         .collect();
     entries.sort();
-    assert_eq!(entries.len(), 169, "expected 169 Apache POI .doc fixtures");
+    assert_eq!(
+        entries.len(),
+        173,
+        "expected 173 Apache POI .doc/.DOC fixtures"
+    );
 
     let mut parsed_ok = 0usize;
     let mut converted_ok = 0usize;
@@ -556,7 +654,7 @@ fn all_169_apache_poi_doc_binary_fixtures_parse_lower_validate_and_fail_closed()
         }
     }
 
-    assert_eq!(parsed_ok + fail_closed_rejected, 169);
+    assert_eq!(parsed_ok + fail_closed_rejected, 173);
     assert!(
         parsed_ok >= 100,
         "expected >= 100 valid Apache POI .doc fixtures to parse & lower cleanly, got parsed_ok={}, fail_closed={}",

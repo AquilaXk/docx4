@@ -129,7 +129,11 @@ fn parse_dsv_records(src: &str, delim: char) -> Vec<Vec<String>> {
     rows
 }
 
-pub fn read_xlsx_sheets(xlsx_bytes: &[u8]) -> Result<Vec<TabularSheet>, String> {
+pub fn read_xlsx_sheets(xlsx_bytes: &[u8]) -> Result<Vec<TabularSheet>, crate::FormatError> {
+    read_xlsx_sheets_inner(xlsx_bytes).map_err(crate::FormatError::from)
+}
+
+fn read_xlsx_sheets_inner(xlsx_bytes: &[u8]) -> Result<Vec<TabularSheet>, String> {
     let entries = unpack_zip_entries(xlsx_bytes)?;
     let mut shared_strings: Vec<String> = Vec::new();
     if let Some(ss_bytes) = entries.get("xl/sharedStrings.xml") {
@@ -430,7 +434,11 @@ fn parse_worksheet_grid(ws_root: &XmlElement, shared: &[String]) -> Vec<Vec<Stri
     rows
 }
 
-pub fn read_ods_sheets(ods_bytes: &[u8]) -> Result<Vec<TabularSheet>, String> {
+pub fn read_ods_sheets(ods_bytes: &[u8]) -> Result<Vec<TabularSheet>, crate::FormatError> {
+    read_ods_sheets_inner(ods_bytes).map_err(crate::FormatError::from)
+}
+
+fn read_ods_sheets_inner(ods_bytes: &[u8]) -> Result<Vec<TabularSheet>, String> {
     let entries = unpack_zip_entries(ods_bytes)?;
     let content = entries
         .get("content.xml")

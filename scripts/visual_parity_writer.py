@@ -32,6 +32,16 @@ DEFAULT_DOCUMENTS = [
     "tests/corpus/word_real_samples/unit_having-images.docx",
     "tests/corpus/word_real_samples/spec_tbl-props.docx",
     "tests/corpus/docx_rs_samples/fixtures__insert_table__insert_table.docx",
+    "tests/corpus/poi_word_samples/FancyFoot.docx",
+    "tests/corpus/poi_word_samples/Headers.docx",
+    "tests/corpus/poi_word_samples/ComplexNumberedLists.docx",
+    "tests/corpus/docx_rs_samples/fixtures__table_border__table_border.docx",
+    "tests/corpus/docx_rs_samples/fixtures__nested_table__nested_table.docx",
+    "tests/corpus/apache_poi_doc/Lists.doc",
+    "tests/corpus/apache_poi_doc/47304.doc",
+    "tests/corpus/apache_poi_doc/52420.doc",
+    "tests/corpus/apache_poi_doc/56880.doc",
+    "tests/corpus/apache_poi_doc/Bug44603.doc",
 ]
 
 
@@ -222,10 +232,13 @@ def compare_rgb_images(
     fg_union = 0
     fg_exact = 0
     fg_within16 = 0
+    fg_within16_1px = 0
     fg_sum_abs_err = 0
 
     ink_a = 0
     ink_b = 0
+    ink_both = 0
+    fg_miss_coords: List[Tuple[int, int, bool, bool]] = []
 
     # Prepare 16x16 luminance block statistics for SSIM
     bx_count = w // 16
@@ -268,14 +281,68 @@ def compare_rgb_images(
                 ink_a += 1
             if is_ib:
                 ink_b += 1
+            if is_ia and is_ib:
+                ink_both += 1
             if is_ia or is_ib:
                 fg_union += 1
                 fg_sum_abs_err += err_sum
                 if max_d == 0:
                     fg_exact += 1
                     fg_within16 += 1
+                    fg_within16_1px += 1
                 elif max_d <= 16:
                     fg_within16 += 1
+                    fg_within16_1px += 1
+                else:
+                    fg_miss_coords.append((x, y, is_ia, is_ib))
+
+    # Bidirectional +/-1px 3x3 neighborhood within-16 LSB check on remaining foreground misses
+    for x, y, is_ia, is_ib in fg_miss_coords:
+        y0 = y - 1 if y > 0 else 0
+        y1 = y + 1 if y + 1 < h else h - 1
+        x0 = x - 1 if x > 0 else 0
+        x1 = x + 1 if x + 1 < w else w - 1
+        ok = True
+        if is_ia:
+            ia = (y * wa + x) * 3
+            ar, ag, ab = bufa[ia], bufa[ia + 1], bufa[ia + 2]
+            found_b = False
+            for ny in range(y0, y1 + 1):
+                rb = ny * wb * 3
+                for nx in range(x0, x1 + 1):
+                    ib = rb + nx * 3
+                    if (
+                        abs(ar - bufb[ib]) <= 16
+                        and abs(ag - bufb[ib + 1]) <= 16
+                        and abs(ab - bufb[ib + 2]) <= 16
+                    ):
+                        found_b = True
+                        break
+                if found_b:
+                    break
+            if not found_b:
+                ok = False
+        if ok and is_ib:
+            ib = (y * wb + x) * 3
+            br, bg, bb = bufb[ib], bufb[ib + 1], bufb[ib + 2]
+            found_a = False
+            for ny in range(y0, y1 + 1):
+                ra = ny * wa * 3
+                for nx in range(x0, x1 + 1):
+                    ia = ra + nx * 3
+                    if (
+                        abs(br - bufa[ia]) <= 16
+                        and abs(bg - bufa[ia + 1]) <= 16
+                        and abs(bb - bufa[ia + 2]) <= 16
+                    ):
+                        found_a = True
+                        break
+                if found_a:
+                    break
+            if not found_a:
+                ok = False
+        if ok:
+            fg_within16_1px += 1
 
     # 16x16 block luminance SSIM
     c1 = (0.01 * 255.0) ** 2
@@ -320,6 +387,7 @@ def compare_rgb_images(
 
     whole_mae = sum_abs_err / (total_px * 3.0) if total_px else 0.0
     fg_mae = fg_sum_abs_err / (fg_union * 3.0) if fg_union else 0.0
+    ink_iou = (ink_both / fg_union) if fg_union else 1.0
 
     return {
         "dims_a": [wa, ha],
@@ -332,9 +400,11 @@ def compare_rgb_images(
         "ssim": round(ssim_sum / max(blocks, 1), 4),
         "ink_a_pct": round(100.0 * ink_a / max(total_px, 1), 3),
         "ink_b_pct": round(100.0 * ink_b / max(total_px, 1), 3),
+        "ink_iou": round(ink_iou, 4),
         "fg_union_px": fg_union,
         "fg_exact_pct": round(100.0 * fg_exact / max(fg_union, 1), 3) if fg_union else 100.0,
         "fg_within16_pct": round(100.0 * fg_within16 / max(fg_union, 1), 3) if fg_union else 100.0,
+        "fg_within16_1px_pct": round(100.0 * fg_within16_1px / max(fg_union, 1), 3) if fg_union else 100.0,
         "fg_mae": round(fg_mae, 4),
         "fg_ssim": round(fg_ssim_sum / max(fg_blocks, 1), 4) if fg_blocks else 1.0,
     }
@@ -420,8 +490,12 @@ def main() -> int:
     parser.add_argument("--dpi", type=int, default=150, help="Rasterization DPI (default: 150)")
     parser.add_argument("--out-dir", default="target/visual-regression", help="Output report directory")
     parser.add_argument("--save-pngs", action="store_true", help="Copy rendered PNGs into out-dir/renders/")
-    parser.add_argument("--docs", nargs="*", help="Optional list of .docx paths relative to repo root")
+    parser.add_argument("--docs", nargs="*", help="Optional list of .docx/.doc paths relative to repo root")
     parser.add_argument("--strict-pages", action="store_true", help="Fail if any document page count differs from LibreOffice")
+    parser.add_argument("--min-ssim", type=float, default=None, help="Fail if mean Whole SSIM falls below threshold")
+    parser.add_argument("--min-fg-w16", type=float, default=None, help="Fail if mean FG within16 pct falls below threshold")
+    parser.add_argument("--min-fg-w16-1px", type=float, default=None, help="Fail if mean FG +/-1px within16 pct falls below threshold")
+    parser.add_argument("--min-w16", type=float, default=None, help="Fail if mean Whole within16 pct falls below threshold")
     args = parser.parse_args()
 
     root = pathlib.Path(__file__).resolve().parent.parent
@@ -449,7 +523,11 @@ def main() -> int:
             if not doc_path.is_file():
                 print(f"SKIP missing: {rel_doc}", file=sys.stderr)
                 continue
-            slug = rel_doc.replace("/", "__").replace(".docx", "")
+            slug = rel_doc.replace("/", "__")
+            if slug.endswith(".docx"):
+                slug = slug[:-5]
+            elif slug.endswith(".doc"):
+                slug = slug[:-4]
             work = tmp_root / slug
             work.mkdir(parents=True, exist_ok=True)
 
@@ -505,11 +583,35 @@ def main() -> int:
                 }
             )
 
+    all_pages_lo = [
+        m for r in results for m in r["docx4_png_vs_libreoffice"]
+    ]
+    n_pages = max(len(all_pages_lo), 1)
+    mean_w16 = round(sum(m["within16_pct"] for m in all_pages_lo) / n_pages, 3)
+    mean_exact = round(sum(m["exact_match_pct"] for m in all_pages_lo) / n_pages, 3)
+    mean_ssim = round(sum(m["ssim"] for m in all_pages_lo) / n_pages, 4)
+    mean_fg_exact = round(sum(m["fg_exact_pct"] for m in all_pages_lo) / n_pages, 3)
+    mean_fg_w16 = round(sum(m["fg_within16_pct"] for m in all_pages_lo) / n_pages, 3)
+    mean_fg_w16_1px = round(sum(m["fg_within16_1px_pct"] for m in all_pages_lo) / n_pages, 3)
+    mean_fg_ssim = round(sum(m["fg_ssim"] for m in all_pages_lo) / n_pages, 4)
+    mean_ink_iou = round(sum(m["ink_iou"] for m in all_pages_lo) / n_pages, 4)
+
     summary = {
         "dpi": args.dpi,
         "documents_tested": len(results),
+        "pages_compared": len(all_pages_lo),
         "page_count_matches": sum(1 for r in results if r["page_count_match"]),
         "page_count_mismatches": page_mismatches,
+        "aggregates": {
+            "mean_exact_match_pct": mean_exact,
+            "mean_within16_pct": mean_w16,
+            "mean_ssim": mean_ssim,
+            "mean_fg_exact_pct": mean_fg_exact,
+            "mean_fg_within16_pct": mean_fg_w16,
+            "mean_fg_within16_1px_pct": mean_fg_w16_1px,
+            "mean_fg_ssim": mean_fg_ssim,
+            "mean_ink_iou": mean_ink_iou,
+        },
         "results": results,
     }
 
@@ -520,8 +622,8 @@ def main() -> int:
     lines = [
         f"# docx4 Visual Parity Report ({args.dpi} DPI vs Headless LibreOffice Writer)",
         "",
-        "| Document | Page | Pages (d4/LO) | Whole Exact | Whole <=16 | Whole MAE | Whole SSIM | FG Exact | FG <=16 | FG MAE | FG SSIM | d4 PNG vs PDF Diff px |",
-        "| :--- | :---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| Document | Page | Pages (d4/LO) | Whole Exact | Whole <=16 | Whole MAE | Whole SSIM | FG Exact | FG <=16 | FG +/-1px | Ink IoU | FG MAE | FG SSIM | d4 PNG vs PDF Diff px |",
+        "| :--- | :---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for r in results:
         for idx, m in enumerate(r["docx4_png_vs_libreoffice"]):
@@ -533,16 +635,41 @@ def main() -> int:
             lines.append(
                 f"| `{r['document']}` | P{m['page']} | {r['pages_docx4_png']} vs {r['pages_libreoffice']} "
                 f"| {m['exact_match_pct']:.2f}% | {m['within16_pct']:.2f}% | {m['mae']:.2f} | {m['ssim']:.4f} "
-                f"| {m['fg_exact_pct']:.2f}% | {m['fg_within16_pct']:.2f}% | {m['fg_mae']:.2f} | {m['fg_ssim']:.4f} "
+                f"| {m['fg_exact_pct']:.2f}% | {m['fg_within16_pct']:.2f}% | {m['fg_within16_1px_pct']:.2f}% | {m['ink_iou']:.4f} "
+                f"| {m['fg_mae']:.2f} | {m['fg_ssim']:.4f} "
                 f"| {self_diff:,} |"
             )
+
+    lines.append("")
+    lines.append(
+        f"**Aggregates ({len(results)} docs, {len(all_pages_lo)} pages, "
+        f"page match {summary['page_count_matches']}/{len(results)})**: "
+        f"Whole Exact={mean_exact:.2f}%, Whole <=16={mean_w16:.2f}%, Whole SSIM={mean_ssim:.4f}, "
+        f"FG Exact={mean_fg_exact:.2f}%, FG <=16={mean_fg_w16:.2f}%, "
+        f"FG +/-1px={mean_fg_w16_1px:.2f}%, Ink IoU={mean_ink_iou:.4f}, FG SSIM={mean_fg_ssim:.4f}"
+    )
 
     md_text = "\n".join(lines) + "\n"
     (out_dir / "visual_parity_report.md").write_text(md_text, encoding="utf-8")
     print(md_text)
     print(f"Saved JSON report to {json_path}")
 
+    failures: List[str] = []
     if args.strict_pages and page_mismatches > 0:
+        failures.append(f"page_count_mismatches={page_mismatches} > 0 (--strict-pages)")
+    if args.min_ssim is not None and mean_ssim < args.min_ssim:
+        failures.append(f"mean_ssim={mean_ssim:.4f} < {args.min_ssim:.4f} (--min-ssim)")
+    if args.min_w16 is not None and mean_w16 < args.min_w16:
+        failures.append(f"mean_within16_pct={mean_w16:.3f} < {args.min_w16:.3f} (--min-w16)")
+    if args.min_fg_w16 is not None and mean_fg_w16 < args.min_fg_w16:
+        failures.append(f"mean_fg_within16_pct={mean_fg_w16:.3f} < {args.min_fg_w16:.3f} (--min-fg-w16)")
+    if args.min_fg_w16_1px is not None and mean_fg_w16_1px < args.min_fg_w16_1px:
+        failures.append(
+            f"mean_fg_within16_1px_pct={mean_fg_w16_1px:.3f} < {args.min_fg_w16_1px:.3f} (--min-fg-w16-1px)"
+        )
+    if failures:
+        for f in failures:
+            print(f"FAIL: {f}", file=sys.stderr)
         return 1
     return 0
 

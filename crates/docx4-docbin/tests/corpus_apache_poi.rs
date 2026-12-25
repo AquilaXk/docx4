@@ -21,7 +21,7 @@ fn read_fixture(name: &str) -> Vec<u8> {
 }
 
 #[test]
-fn corpus_all_169_fixtures_parse_or_fail_closed_zero_panics() {
+fn corpus_all_173_fixtures_parse_or_fail_closed_zero_panics() {
     let dir = corpus_dir();
     let mut paths: Vec<PathBuf> = std::fs::read_dir(&dir)
         .expect("corpus dir")
@@ -29,7 +29,7 @@ fn corpus_all_169_fixtures_parse_or_fail_closed_zero_panics() {
         .filter(|p| p.is_file())
         .collect();
     paths.sort();
-    assert_eq!(paths.len(), 169);
+    assert_eq!(paths.len(), 173);
 
     let mut parsed_ok = 0usize;
     let mut converted_docx_ok = 0usize;
@@ -91,12 +91,12 @@ fn corpus_all_169_fixtures_parse_or_fail_closed_zero_panics() {
         panics
     );
 
-    assert_eq!(panics, 0, "ZERO panics allowed across all 169 fixtures");
+    assert_eq!(panics, 0, "ZERO panics allowed across all 173 fixtures");
     assert_eq!(bridge_err, 0, "ZERO bridge conversion failures allowed");
     assert_eq!(parsed_ok, converted_docx_ok);
     assert_eq!(
         parsed_ok + encrypted + malformed_cfb + malformed_fib + malformed_pt,
-        169
+        173
     );
     assert!(
         parsed_ok >= 158,

@@ -159,7 +159,11 @@ impl JsonVal {
     }
 }
 
-pub fn parse_json_str(src: &str) -> Result<JsonVal, String> {
+pub fn parse_json_str(src: &str) -> Result<JsonVal, crate::McpError> {
+    parse_json_str_inner(src).map_err(crate::McpError::from)
+}
+
+fn parse_json_str_inner(src: &str) -> Result<JsonVal, String> {
     let mut p = JsonParser {
         bytes: src.as_bytes(),
         src,

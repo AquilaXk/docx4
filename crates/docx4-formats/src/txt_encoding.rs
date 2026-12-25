@@ -476,12 +476,25 @@ fn format_table_box_aligned(matrix: &[Vec<String>]) -> String {
 }
 
 /// Imports plain-text bytes into `.docx` with default line-per-paragraph preservation.
-pub fn import_txt_bytes_to_docx(txt_bytes: &[u8]) -> Result<Vec<u8>, String> {
-    import_txt_bytes_with_limits(txt_bytes, PlainTextLimits::default(), false)
+pub fn import_txt_bytes_to_docx(txt_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    import_txt_bytes_to_docx_inner(txt_bytes).map_err(crate::FormatError::from)
+}
+
+fn import_txt_bytes_to_docx_inner(txt_bytes: &[u8]) -> Result<Vec<u8>, String> {
+    import_txt_bytes_with_limits(txt_bytes, PlainTextLimits::default(), false).map_err(String::from)
 }
 
 /// Imports plain-text bytes with Fail-Closed limits and optional structured TSV/list auto-detection.
 pub fn import_txt_bytes_with_limits(
+    txt_bytes: &[u8],
+    limits: PlainTextLimits,
+    detect_tsv_tables: bool,
+) -> Result<Vec<u8>, crate::FormatError> {
+    import_txt_bytes_with_limits_inner(txt_bytes, limits, detect_tsv_tables)
+        .map_err(crate::FormatError::from)
+}
+
+fn import_txt_bytes_with_limits_inner(
     txt_bytes: &[u8],
     limits: PlainTextLimits,
     detect_tsv_tables: bool,
@@ -548,11 +561,18 @@ pub fn import_txt_bytes_with_limits(
         });
         i += 1;
     }
-    ir_to_docx_bytes(&ir)
+    ir_to_docx_bytes(&ir).map_err(String::from)
 }
 
 /// Exports `.docx` bytes to plain text using the specified `TextEncoding`.
-pub fn export_docx_to_txt_bytes(docx_bytes: &[u8], enc: TextEncoding) -> Result<Vec<u8>, String> {
+pub fn export_docx_to_txt_bytes(
+    docx_bytes: &[u8],
+    enc: TextEncoding,
+) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_txt_bytes_inner(docx_bytes, enc).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_txt_bytes_inner(docx_bytes: &[u8], enc: TextEncoding) -> Result<Vec<u8>, String> {
     export_docx_to_txt_with_options(
         docx_bytes,
         PlainTextExportOptions {
@@ -560,10 +580,18 @@ pub fn export_docx_to_txt_bytes(docx_bytes: &[u8], enc: TextEncoding) -> Result<
             ..PlainTextExportOptions::default()
         },
     )
+    .map_err(String::from)
 }
 
 /// Exports `.docx` bytes to plain text with configurable wrapping, table rendering, and line endings.
 pub fn export_docx_to_txt_with_options(
+    docx_bytes: &[u8],
+    opts: PlainTextExportOptions,
+) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_txt_with_options_inner(docx_bytes, opts).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_txt_with_options_inner(
     docx_bytes: &[u8],
     opts: PlainTextExportOptions,
 ) -> Result<Vec<u8>, String> {

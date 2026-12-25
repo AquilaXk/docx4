@@ -10,6 +10,7 @@ pub const MAX_STYLE_LINK_DEPTH: usize = 32;
 
 /// Diagnostic error returned when resolving linked numbering styles.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum StyleLinkError {
     MissingNumInstance(i32),
     MissingAbstractNum(i32),
@@ -17,6 +18,24 @@ pub enum StyleLinkError {
     CycleDetected(Vec<String>),
     DepthLimitExceeded,
 }
+
+impl std::fmt::Display for StyleLinkError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::MissingNumInstance(id) => write!(f, "missing numbering instance numId={}", id),
+            Self::MissingAbstractNum(id) => {
+                write!(f, "missing abstract numbering abstractNumId={}", id)
+            }
+            Self::MissingLinkedStyle(s) => write!(f, "missing linked numbering style {}", s),
+            Self::CycleDetected(chain) => {
+                write!(f, "numbering style link cycle: {}", chain.join(" -> "))
+            }
+            Self::DepthLimitExceeded => write!(f, "numbering style link depth limit exceeded"),
+        }
+    }
+}
+
+impl std::error::Error for StyleLinkError {}
 
 /// Binding between a Word numbering style (`w:style w:type="numbering"`) and its `numId`.
 #[derive(Debug, Clone, PartialEq, Eq)]

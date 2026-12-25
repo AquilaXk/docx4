@@ -4,6 +4,7 @@
 
 use crate::ir::{docx_bytes_to_ir, ir_to_docx_bytes, IntermediateDoc, IrBlock, IrCell, RichSpan};
 use docx4_crypto::{b64_decode, b64_encode};
+use docx4_model::OpcPackageModelExt;
 use docx4_model::{Justification, WordDocument};
 use docx4_omml::{format_omml_to_latex, parse_latex_math_to_omml};
 use docx4_opc::{OpcPackage, PackageLimits};
@@ -37,6 +38,7 @@ impl Default for JsonLimits {
 
 /// Error returned when parsing RFC 8259 JSON or decoding a JSON AST fails.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum JsonError {
     InputTooLarge { bytes: usize, limit: usize },
     InvalidUtf8,
@@ -88,6 +90,8 @@ impl std::fmt::Display for JsonError {
         }
     }
 }
+
+impl std::error::Error for JsonError {}
 
 /// Clean-room RFC 8259 JSON value DOM using deterministic `BTreeMap` object ordering.
 #[derive(Debug, Clone, PartialEq)]
@@ -1067,7 +1071,11 @@ fn parse_json_spans(val: Option<&JsonValue>) -> Result<Vec<RichSpan>, JsonError>
 }
 
 /// Exports `.docx` bytes into canonical pretty-printed JSON AST UTF-8 bytes.
-pub fn export_docx_to_json_ast_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn export_docx_to_json_ast_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_json_ast_bytes_inner(docx_bytes).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_json_ast_bytes_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let ir = docx_bytes_to_ir(docx_bytes)?;
     let val = ir_to_json_value(&ir);
     Ok(serialize_json_pretty(&val, 2).into_bytes())
@@ -1077,14 +1085,25 @@ pub fn export_docx_to_json_ast_bytes(docx_bytes: &[u8]) -> Result<Vec<u8>, Strin
 pub fn import_json_ast_bytes_to_docx(
     json_bytes: &[u8],
     limits: JsonLimits,
+) -> Result<Vec<u8>, crate::FormatError> {
+    import_json_ast_bytes_to_docx_inner(json_bytes, limits).map_err(crate::FormatError::from)
+}
+
+fn import_json_ast_bytes_to_docx_inner(
+    json_bytes: &[u8],
+    limits: JsonLimits,
 ) -> Result<Vec<u8>, String> {
     let val = parse_json_bytes(json_bytes, limits).map_err(|e| e.to_string())?;
     let ir = json_value_to_ir(&val).map_err(|e| e.to_string())?;
-    ir_to_docx_bytes(&ir)
+    ir_to_docx_bytes(&ir).map_err(String::from)
 }
 
 /// Serializes a `docx4_model::WordDocument` into a JSON AST `JsonValue` via `.docx` roundtrip fidelity.
-pub fn word_document_to_json_value(doc: &WordDocument) -> Result<JsonValue, String> {
+pub fn word_document_to_json_value(doc: &WordDocument) -> Result<JsonValue, crate::FormatError> {
+    word_document_to_json_value_inner(doc).map_err(crate::FormatError::from)
+}
+
+fn word_document_to_json_value_inner(doc: &WordDocument) -> Result<JsonValue, String> {
     let mut parts: Vec<(String, Vec<u8>, bool)> = Vec::new();
     let doc_xml = docx4_model::serialize_document_xml(doc);
     parts.push((
@@ -1104,7 +1123,11 @@ pub fn word_document_to_json_value(doc: &WordDocument) -> Result<JsonValue, Stri
 }
 
 /// Decodes a JSON AST `JsonValue` directly into a `docx4_model::WordDocument`.
-pub fn json_value_to_word_document(val: &JsonValue) -> Result<WordDocument, String> {
+pub fn json_value_to_word_document(val: &JsonValue) -> Result<WordDocument, crate::FormatError> {
+    json_value_to_word_document_inner(val).map_err(crate::FormatError::from)
+}
+
+fn json_value_to_word_document_inner(val: &JsonValue) -> Result<WordDocument, String> {
     let ir = json_value_to_ir(val).map_err(|e| e.to_string())?;
     let docx = ir_to_docx_bytes(&ir)?;
     let pkg = OpcPackage::open(&docx, &PackageLimits::word_reader_compatible())

@@ -3,6 +3,7 @@
 //! index build amortization, mutation invalidation overhead, and relayout coupling.
 
 use std::collections::BTreeMap;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 
 use docx4_model::{Block, InlineNode, Paragraph, WordDocument};
@@ -502,6 +503,7 @@ impl DocQueryOptimizer {
     pub fn execute(&mut self, doc: &WordDocument, query: &OptQuery) -> OptQueryResult {
         let mut plan = self.explain_plan(query);
         let pd = extract_pushdown_predicates(query);
+        #[cfg(not(target_arch = "wasm32"))]
         let t0 = Instant::now();
 
         let (candidates, mut bm25_scores) = self.fetch_candidates(plan.chosen_op, &pd, query);
@@ -565,7 +567,10 @@ impl DocQueryOptimizer {
         }
 
         let aggregations = compute_aggregations(doc, &hits, query.aggregation);
+        #[cfg(not(target_arch = "wasm32"))]
         let elapsed_us = (t0.elapsed().as_nanos() as f64) / 1000.0;
+        #[cfg(target_arch = "wasm32")]
+        let elapsed_us = 0.0;
         plan.actual_elapsed_us = Some(elapsed_us);
         plan.actual_candidates_examined = Some(examined);
         plan.actual_rows_matched = Some(hits.len());

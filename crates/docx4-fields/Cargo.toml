@@ -1,9 +1,14 @@
 [package]
 name = "docx4-fields"
-version = "0.2.0"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "ECMA-376 field instruction parser, evaluator, date/time formatter, and formula engine"
+
+[lints]
+workspace = true
 
 [dependencies]
-docx4-units = { path = "../docx4-units" }
-docx4-numbering = { path = "../docx4-numbering" }
+docx4-units = { workspace = true }
+docx4-numbering = { workspace = true }

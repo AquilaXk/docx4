@@ -5,7 +5,7 @@
 use crate::bmp::decode_dib_headerless;
 use crate::budget::PixelBudget;
 use crate::{DecodedImage, ImageDecodeError};
-use docx4_opc::{crc32_ieee, zlib_ffi};
+use docx4_flate::{self as zlib_ffi, crc32_ieee};
 
 pub fn decode_ico(bytes: &[u8], budget: &PixelBudget) -> Result<DecodedImage, ImageDecodeError> {
     if bytes.len() < 6 {
@@ -235,7 +235,8 @@ pub fn encode_png_rgba8(img: &DecodedImage) -> Result<Vec<u8>, ImageDecodeError>
         raw.push(0u8);
         raw.extend_from_slice(&img.rgba[y * row_bytes..(y + 1) * row_bytes]);
     }
-    let z = zlib_ffi::deflate_zlib(&raw, 6).map_err(ImageDecodeError::DecompressionError)?;
+    let z = zlib_ffi::deflate_zlib(&raw, 6)
+        .map_err(|e| ImageDecodeError::DecompressionError(e.to_string()))?;
     let mut png = Vec::from(&b"\x89PNG\r\n\x1a\n"[..]);
     let mut ihdr = Vec::with_capacity(13);
     ihdr.extend_from_slice(&img.width.to_be_bytes());

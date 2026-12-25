@@ -37,9 +37,9 @@ pub use theme::{
 use std::collections::{HashMap, HashSet};
 
 use docx4_model::{
-    parse_p_pr, parse_r_pr, word_highlight_name_to_hex, FontSlots, FrameProps, Justification,
-    LineRule, ModelBorderEdge, ParagraphBorders, ParagraphProps, RunProps, TabStopKind,
-    TabStopSpec, VertAlignRun,
+    parse_p_pr, parse_r_pr, word_highlight_name_to_hex, CellMarginsSpec, FontSlots, FrameProps,
+    Justification, LineRule, ModelBorderEdge, ParagraphBorders, ParagraphProps, RunProps,
+    TabStopKind, TabStopSpec, TableBordersSpec, VertAlignRun,
 };
 use docx4_units::{EighthPt, HalfPt, Line240, ToggleBitset16, Twip};
 use docx4_xml::{XmlElement, XmlError, XmlLimits};
@@ -462,12 +462,22 @@ pub fn resolve_tc_border_conflict<'a>(
     first
 }
 
+/// Table-level style properties (`<w:tblPr>` inside `<w:style w:type="table">`),
+/// including inherited table borders, default cell margins, and table indent.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TableStyleProps {
+    pub borders: TableBordersSpec,
+    pub cell_margins: CellMarginsSpec,
+    pub indent_left: Option<Twip>,
+}
+
 #[derive(Debug, Clone)]
 pub struct StyleSheet {
     pub doc_default_p: ParagraphProps,
     pub doc_default_r: RunProps,
     pub default_paragraph_style: Option<String>,
     pub styles: HashMap<String, StyleDef>,
+    pub table_style_props: HashMap<String, TableStyleProps>,
     pub theme_fonts: ThemeFonts,
     pub theme_palette: ThemePalette,
 }
@@ -482,6 +492,7 @@ impl Default for StyleSheet {
             },
             default_paragraph_style: None,
             styles: HashMap::new(),
+            table_style_props: HashMap::new(),
             theme_fonts: ThemeFonts::word_modern_defaults(),
             theme_palette: ThemePalette::default(),
         }
@@ -571,6 +582,9 @@ impl StyleSheet {
                 }
                 "w:style" => {
                     if let Some(sd) = parse_style_def(child) {
+                        if let Some(tsp) = parse_style_tbl_pr(child) {
+                            sheet.table_style_props.insert(sd.style_id.clone(), tsp);
+                        }
                         if sd.is_default && sd.kind == Some(StyleKind::Paragraph) {
                             sheet.default_paragraph_style = Some(sd.style_id.clone());
                         }
@@ -619,6 +633,74 @@ impl StyleSheet {
         }
     }
 
+    /// Resolves inherited table-level properties (`w:tblBorders`, `w:tblCellMar`, `w:tblInd`)
+    /// along the `w:basedOn` chain for `table_style_id`, applying Word's built-in `TableGrid`
+    /// 0.5pt (`sz=4`, `#000000`) single borders whenever `TableGrid` is referenced or inherited.
+    pub fn resolve_table_style_props(&self, table_style_id: Option<&str>) -> TableStyleProps {
+        let mut out = TableStyleProps::default();
+        let Some(ts_id) = table_style_id.filter(|s| !s.trim().is_empty()) else {
+            return out;
+        };
+        let chain = self.collect_based_on_chain(ts_id);
+        let mut inherits_table_grid = is_builtin_table_grid_id(ts_id);
+        for sd in &chain {
+            if is_builtin_table_grid_id(&sd.style_id)
+                || sd
+                    .based_on
+                    .as_deref()
+                    .map(is_builtin_table_grid_id)
+                    .unwrap_or(false)
+            {
+                inherits_table_grid = true;
+            }
+            if let Some(tsp) = self.table_style_props.get(&sd.style_id) {
+                merge_table_style_props(&mut out, tsp);
+            }
+        }
+        if let Some(tsp) = self.table_style_props.get(ts_id) {
+            if chain.is_empty() {
+                merge_table_style_props(&mut out, tsp);
+            }
+        }
+        if inherits_table_grid {
+            let def_edge = builtin_table_grid_border_edge();
+            if out.borders.top.is_none() {
+                out.borders.top = Some(def_edge.clone());
+            }
+            if out.borders.bottom.is_none() {
+                out.borders.bottom = Some(def_edge.clone());
+            }
+            if out.borders.left.is_none() {
+                out.borders.left = Some(def_edge.clone());
+            }
+            if out.borders.right.is_none() {
+                out.borders.right = Some(def_edge.clone());
+            }
+            if out.borders.inside_h.is_none() {
+                out.borders.inside_h = Some(def_edge.clone());
+            }
+            if out.borders.inside_v.is_none() {
+                out.borders.inside_v = Some(def_edge);
+            }
+            if out.cell_margins.top.is_none() {
+                out.cell_margins.top = Some(Twip::ZERO);
+            }
+            if out.cell_margins.bottom.is_none() {
+                out.cell_margins.bottom = Some(Twip::ZERO);
+            }
+            if out.cell_margins.left.is_none() {
+                out.cell_margins.left = Some(Twip(108));
+            }
+            if out.cell_margins.right.is_none() {
+                out.cell_margins.right = Some(Twip(108));
+            }
+            if out.indent_left.is_none() {
+                out.indent_left = Some(Twip::ZERO);
+            }
+        }
+        out
+    }
+
     pub fn fingerprint(&self) -> u64 {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         self.default_paragraph_style.hash(&mut h);
@@ -652,6 +734,20 @@ impl StyleSheet {
         for ck in ckeys {
             ck.hash(&mut h);
             self.theme_palette.colors[ck].hash(&mut h);
+        }
+        let mut tkeys: Vec<&String> = self.table_style_props.keys().collect();
+        tkeys.sort();
+        for tk in tkeys {
+            tk.hash(&mut h);
+            if let Some(tsp) = self.table_style_props.get(tk) {
+                tsp.borders.top.is_some().hash(&mut h);
+                tsp.borders.bottom.is_some().hash(&mut h);
+                tsp.borders.left.is_some().hash(&mut h);
+                tsp.borders.right.is_some().hash(&mut h);
+                tsp.borders.inside_h.is_some().hash(&mut h);
+                tsp.borders.inside_v.is_some().hash(&mut h);
+                tsp.indent_left.map(|v| v.0).hash(&mut h);
+            }
         }
         h.finish()
     }
@@ -1058,6 +1154,139 @@ pub fn classify_char_slot(ch: char, hint: Option<&str>) -> CharFontSlot {
     }
 }
 
+fn is_builtin_table_grid_id(id: &str) -> bool {
+    id.eq_ignore_ascii_case("TableGrid") || id.eq_ignore_ascii_case("Table Grid")
+}
+
+fn builtin_table_grid_border_edge() -> ModelBorderEdge {
+    ModelBorderEdge {
+        val: "single".to_string(),
+        sz_eighth_pt: 4,
+        space_pt: 0,
+        color_hex: Some("000000".to_string()),
+        theme_color: None,
+        theme_tint: None,
+        theme_shade: None,
+    }
+}
+
+fn merge_table_style_props(dst: &mut TableStyleProps, src: &TableStyleProps) {
+    copy_if_some(&mut dst.borders.top, &src.borders.top);
+    copy_if_some(&mut dst.borders.bottom, &src.borders.bottom);
+    copy_if_some(&mut dst.borders.left, &src.borders.left);
+    copy_if_some(&mut dst.borders.right, &src.borders.right);
+    copy_if_some(&mut dst.borders.inside_h, &src.borders.inside_h);
+    copy_if_some(&mut dst.borders.inside_v, &src.borders.inside_v);
+    copy_if_some(&mut dst.cell_margins.top, &src.cell_margins.top);
+    copy_if_some(&mut dst.cell_margins.bottom, &src.cell_margins.bottom);
+    copy_if_some(&mut dst.cell_margins.left, &src.cell_margins.left);
+    copy_if_some(&mut dst.cell_margins.right, &src.cell_margins.right);
+    copy_if_some(&mut dst.indent_left, &src.indent_left);
+}
+
+fn parse_style_border_edge(el: &XmlElement) -> ModelBorderEdge {
+    ModelBorderEdge {
+        val: el.attr("w:val").unwrap_or("none").to_string(),
+        sz_eighth_pt: el
+            .attr("w:sz")
+            .and_then(|v| v.parse::<u16>().ok())
+            .unwrap_or(0),
+        space_pt: el
+            .attr("w:space")
+            .and_then(|v| v.parse::<u16>().ok())
+            .unwrap_or(0),
+        color_hex: el
+            .attr("w:color")
+            .filter(|c| *c != "auto")
+            .map(str::to_string),
+        theme_color: el.attr("w:themeColor").map(str::to_string),
+        theme_tint: el
+            .attr("w:themeTint")
+            .and_then(|v| u8::from_str_radix(v, 16).ok()),
+        theme_shade: el
+            .attr("w:themeShade")
+            .and_then(|v| u8::from_str_radix(v, 16).ok()),
+    }
+}
+
+fn parse_style_tbl_pr(style_el: &XmlElement) -> Option<TableStyleProps> {
+    let tbl_pr = style_el.find_child("w:tblPr")?;
+    let mut out = TableStyleProps::default();
+    let mut has_any = false;
+    for c in tbl_pr.child_elements() {
+        match c.qname.as_str() {
+            "w:tblBorders" => {
+                for bc in c.child_elements() {
+                    let edge = parse_style_border_edge(bc);
+                    match bc.local_name() {
+                        "top" => {
+                            out.borders.top = Some(edge);
+                            has_any = true;
+                        }
+                        "bottom" => {
+                            out.borders.bottom = Some(edge);
+                            has_any = true;
+                        }
+                        "left" | "start" => {
+                            out.borders.left = Some(edge);
+                            has_any = true;
+                        }
+                        "right" | "end" => {
+                            out.borders.right = Some(edge);
+                            has_any = true;
+                        }
+                        "insideH" => {
+                            out.borders.inside_h = Some(edge);
+                            has_any = true;
+                        }
+                        "insideV" => {
+                            out.borders.inside_v = Some(edge);
+                            has_any = true;
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            "w:tblCellMar" => {
+                for mc in c.child_elements() {
+                    if mc.attr("w:type").map(|t| t == "dxa").unwrap_or(true) {
+                        if let Some(w) = mc.attr("w:w").and_then(|v| v.parse::<i32>().ok()) {
+                            let tw = Twip(w.max(0));
+                            match mc.local_name() {
+                                "top" => {
+                                    out.cell_margins.top = Some(tw);
+                                    has_any = true;
+                                }
+                                "bottom" => {
+                                    out.cell_margins.bottom = Some(tw);
+                                    has_any = true;
+                                }
+                                "left" | "start" => {
+                                    out.cell_margins.left = Some(tw);
+                                    has_any = true;
+                                }
+                                "right" | "end" => {
+                                    out.cell_margins.right = Some(tw);
+                                    has_any = true;
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
+                }
+            }
+            "w:tblInd" if c.attr("w:type").map(|t| t == "dxa").unwrap_or(true) => {
+                if let Some(w) = c.attr("w:w").and_then(|v| v.parse::<i32>().ok()) {
+                    out.indent_left = Some(Twip(w));
+                    has_any = true;
+                }
+            }
+            _ => {}
+        }
+    }
+    has_any.then_some(out)
+}
+
 fn parse_style_def(el: &XmlElement) -> Option<StyleDef> {
     let style_id = el.attr("w:styleId")?.to_string();
     let kind = match el.attr("w:type") {
@@ -1375,5 +1604,86 @@ mod tests {
         assert_eq!(res.highlight_hex.as_deref(), Some("FFFF00"));
         assert_eq!(res.char_spacing_twip, Twip(40));
         assert_eq!(res.char_scale_pct, 150);
+    }
+
+    #[test]
+    fn resolves_table_grid_builtin_and_inherited_tbl_borders() {
+        // Case 1: TableGrid referenced directly when styles.xml has no TableGrid definition
+        let empty_sheet = StyleSheet::default();
+        let grid = empty_sheet.resolve_table_style_props(Some("TableGrid"));
+        assert_eq!(
+            grid.borders
+                .top
+                .as_ref()
+                .map(|b| (b.val.as_str(), b.sz_eighth_pt)),
+            Some(("single", 4))
+        );
+        assert_eq!(
+            grid.borders
+                .inside_h
+                .as_ref()
+                .map(|b| (b.val.as_str(), b.sz_eighth_pt)),
+            Some(("single", 4))
+        );
+        assert_eq!(
+            grid.borders
+                .inside_v
+                .as_ref()
+                .map(|b| (b.val.as_str(), b.sz_eighth_pt)),
+            Some(("single", 4))
+        );
+        assert_eq!(grid.cell_margins.top, Some(Twip::ZERO));
+        assert_eq!(grid.cell_margins.left, Some(Twip(108)));
+
+        // Case 2: Parsed from styles.xml and inherited via basedOn
+        let styles_xml = br#"<?xml version="1.0" encoding="UTF-8"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:style w:type="table" w:styleId="TableGrid">
+    <w:tblPr>
+      <w:tblInd w:w="0" w:type="dxa"/>
+      <w:tblBorders>
+        <w:top w:val="single" w:sz="4" w:space="0" w:color="auto"/>
+        <w:left w:val="single" w:sz="4" w:space="0" w:color="auto"/>
+        <w:bottom w:val="single" w:sz="4" w:space="0" w:color="auto"/>
+        <w:right w:val="single" w:sz="4" w:space="0" w:color="auto"/>
+        <w:insideH w:val="single" w:sz="4" w:space="0" w:color="auto"/>
+        <w:insideV w:val="single" w:sz="4" w:space="0" w:color="auto"/>
+      </w:tblBorders>
+      <w:tblCellMar>
+        <w:top w:w="0" w:type="dxa"/>
+        <w:left w:w="108" w:type="dxa"/>
+        <w:bottom w:w="0" w:type="dxa"/>
+        <w:right w:w="108" w:type="dxa"/>
+      </w:tblCellMar>
+    </w:tblPr>
+  </w:style>
+  <w:style w:type="table" w:styleId="DerivedGrid">
+    <w:basedOn w:val="TableGrid"/>
+    <w:tblPr>
+      <w:tblBorders>
+        <w:top w:val="double" w:sz="8" w:space="0" w:color="1F4E79"/>
+      </w:tblBorders>
+    </w:tblPr>
+  </w:style>
+</w:styles>"#;
+        let sheet = StyleSheet::parse_styles_xml(styles_xml, &XmlLimits::default()).unwrap();
+        let derived = sheet.resolve_table_style_props(Some("DerivedGrid"));
+        assert_eq!(
+            derived.borders.top.as_ref().map(|b| (
+                b.val.as_str(),
+                b.sz_eighth_pt,
+                b.color_hex.as_deref()
+            )),
+            Some(("double", 8, Some("1F4E79")))
+        );
+        assert_eq!(
+            derived
+                .borders
+                .inside_v
+                .as_ref()
+                .map(|b| (b.val.as_str(), b.sz_eighth_pt)),
+            Some(("single", 4))
+        );
+        assert_eq!(derived.indent_left, Some(Twip::ZERO));
     }
 }

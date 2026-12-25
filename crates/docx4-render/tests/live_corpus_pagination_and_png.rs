@@ -2,6 +2,7 @@
 //! Live corpus pagination regression suite (`61745.docx` == 1p, `spec_tbl-props.docx` == 2p)
 //! and 150-DPI PNG rendering verification (`artifacts/docx4_phase5_reference.docx`).
 
+use docx4_model::OpcPackageModelExt;
 use std::path::PathBuf;
 use std::sync::Arc;
 

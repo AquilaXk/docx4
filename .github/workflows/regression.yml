@@ -21,7 +21,7 @@ env:
 
 jobs:
   corpus-and-libreoffice-parity:
-    name: Corpus (.docx + .doc) & LibreOffice Writer Visual Regression
+    name: Corpus (453 docs) & LibreOffice Writer Visual Regression
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -40,18 +40,26 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Verify Corpus SHA-256 Manifest
+      - name: Verify Corpus SHA-256 Manifest (453 Fixtures)
         run: python3 scripts/audit_genuine_loc.py --verify-corpus
 
       - name: Build Release Binaries (docx4 & docx4-corpus)
         run: cargo build --release -p docx4-cli --bin docx4 -p docx4 --bin docx4-corpus --locked
 
-      - name: Run Full Corpus & Differential Regression Suite
+      - name: Run Full Corpus, Proptest/Fuzz & Visual Parity Gate (19 docs / 29 pages)
         env:
           DOCX4_FONT_DIR: ${{ github.workspace }}/assets/fonts
         run: |
           cargo test --release --workspace --locked -- --nocapture
-          python3 scripts/visual_parity_writer.py --cli ./target/release/docx4 --dpi 150 --out-dir target/visual-regression --strict-pages
+          cargo bench --workspace --locked
+          python3 scripts/visual_parity_writer.py \
+            --cli ./target/release/docx4 \
+            --dpi 150 \
+            --out-dir target/visual-regression \
+            --strict-pages \
+            --min-ssim 0.88 \
+            --min-w16 95.0 \
+            --min-fg-w16 14.0
 
       - name: Upload Visual Regression Report
         if: always()

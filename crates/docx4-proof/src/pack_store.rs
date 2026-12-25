@@ -26,7 +26,9 @@ impl Default for LanguagePackStore {
 
 impl LanguagePackStore {
     pub fn new(max_bytes: usize) -> Self {
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut dirs = Vec::new();
+        #[cfg(not(target_arch = "wasm32"))]
         for env_key in ["DOCX4_DICT_DIR", "CRAFT_I18N_DIR", "HUNSPELL_PATH"] {
             if let Ok(val) = std::env::var(env_key) {
                 for p in val.split(':') {
@@ -106,17 +108,20 @@ impl LanguagePackStore {
             }
         }
 
-        let candidates = candidate_dict_basenames(&key);
-        for dir in self.search_dirs.clone() {
-            for base in &candidates {
-                let aff_p = dir.join(format!("{}.aff", base));
-                let dic_p = dir.join(format!("{}.dic", base));
-                if aff_p.exists() && dic_p.exists() {
-                    if let (Ok(aff), Ok(dic)) = (
-                        std::fs::read_to_string(&aff_p),
-                        std::fs::read_to_string(&dic_p),
-                    ) {
-                        return Some(self.register_pack(&key, &aff, &dic));
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let candidates = candidate_dict_basenames(&key);
+            for dir in self.search_dirs.clone() {
+                for base in &candidates {
+                    let aff_p = dir.join(format!("{}.aff", base));
+                    let dic_p = dir.join(format!("{}.dic", base));
+                    if aff_p.exists() && dic_p.exists() {
+                        if let (Ok(aff), Ok(dic)) = (
+                            std::fs::read_to_string(&aff_p),
+                            std::fs::read_to_string(&dic_p),
+                        ) {
+                            return Some(self.register_pack(&key, &aff, &dic));
+                        }
                     }
                 }
             }
@@ -154,6 +159,7 @@ pub fn normalize_locale_key(tag: &str) -> String {
     tag.trim().replace('-', "_").to_ascii_lowercase()
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn candidate_dict_basenames(norm_key: &str) -> Vec<String> {
     let mut out = vec![norm_key.to_string()];
     if let Some((lang, reg)) = norm_key.split_once('_') {

@@ -1,11 +1,16 @@
 [package]
 name = "docx4-collab"
-version = "0.3.0"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Operational transformation, collaborative presence, and branching undo-tree engine"
+
+[lints]
+workspace = true
 
 [dependencies]
-docx4-model = { path = "../docx4-model" }
+docx4-model = { workspace = true }
 
 [dev-dependencies]
-docx4-xml = { path = "../docx4-xml" }
+docx4-xml = { workspace = true }

@@ -12,6 +12,7 @@
 
 #![forbid(unsafe_code)]
 
+use docx4_model::OpcPackageModelExt;
 pub mod bloom256;
 pub mod bm25_index;
 pub mod optimizer;

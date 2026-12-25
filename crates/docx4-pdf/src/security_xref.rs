@@ -117,6 +117,17 @@ pub fn build_compressed_xref_stream(
     info_id: Option<u32>,
     doc_id_16: [u8; 16],
     compress: bool,
+) -> Result<Vec<u8>, crate::PdfError> {
+    build_compressed_xref_stream_inner(entries, root_id, info_id, doc_id_16, compress)
+        .map_err(crate::PdfError::from)
+}
+
+fn build_compressed_xref_stream_inner(
+    entries: &[XrefEntry],
+    root_id: u32,
+    info_id: Option<u32>,
+    doc_id_16: [u8; 16],
+    compress: bool,
 ) -> Result<Vec<u8>, String> {
     let mut raw = Vec::with_capacity(entries.len() * 7);
     for e in entries {

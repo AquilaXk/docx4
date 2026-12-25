@@ -34,6 +34,7 @@ impl Default for RtfLimits {
 
 /// Error returned when an RTF document violates syntax or Fail-Closed security bounds.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RtfError {
     InputTooLarge { bytes: usize, limit: usize },
     InvalidHeader,
@@ -67,6 +68,8 @@ impl std::fmt::Display for RtfError {
         }
     }
 }
+
+impl std::error::Error for RtfError {}
 
 /// Font entry parsed from an RTF `\fonttbl` destination.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1065,9 +1068,16 @@ fn handle_row_break(ctx: &mut RtfParseCtx) {
 }
 
 /// Imports RTF bytes into validated `.docx` ZIP bytes enforcing `RtfLimits`.
-pub fn import_rtf_with_limits(rtf_bytes: &[u8], limits: RtfLimits) -> Result<Vec<u8>, String> {
+pub fn import_rtf_with_limits(
+    rtf_bytes: &[u8],
+    limits: RtfLimits,
+) -> Result<Vec<u8>, crate::FormatError> {
+    import_rtf_with_limits_inner(rtf_bytes, limits).map_err(crate::FormatError::from)
+}
+
+fn import_rtf_with_limits_inner(rtf_bytes: &[u8], limits: RtfLimits) -> Result<Vec<u8>, String> {
     let ir = parse_rtf_to_ir(rtf_bytes, limits).map_err(|e| e.to_string())?;
-    ir_to_docx_bytes(&ir)
+    ir_to_docx_bytes(&ir).map_err(String::from)
 }
 
 /// Exports an `IntermediateDoc` into rich RTF 1.9 bytes (colors, hyperlinks, lists, tables, images, metadata).
@@ -1107,7 +1117,11 @@ pub fn export_ir_to_rtf_enhanced(ir: &IntermediateDoc) -> Vec<u8> {
 }
 
 /// Exports `.docx` bytes directly into enhanced RTF 1.9 bytes.
-pub fn export_docx_to_rtf_enhanced(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub fn export_docx_to_rtf_enhanced(docx_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_rtf_enhanced_inner(docx_bytes).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_rtf_enhanced_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
     let ir = docx_bytes_to_ir(docx_bytes)?;
     Ok(export_ir_to_rtf_enhanced(&ir))
 }

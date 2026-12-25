@@ -4,16 +4,19 @@ version = 3
 
 [[package]]
 name = "docx4"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "docx4-chart",
  "docx4-collab",
  "docx4-crypto",
  "docx4-docbin",
  "docx4-drawing",
+ "docx4-engine",
  "docx4-fields",
+ "docx4-formats",
  "docx4-image",
  "docx4-layout",
+ "docx4-mcp",
  "docx4-metafile",
  "docx4-model",
  "docx4-numbering",
@@ -30,11 +33,16 @@ dependencies = [
  "docx4-units",
  "docx4-validate",
  "docx4-xml",
+ "docx4-zotero",
 ]
 
 [[package]]
+name = "docx4-cfb"
+version = "0.7.0"
+
+[[package]]
 name = "docx4-chart"
-version = "0.5.0"
+version = "0.7.0"
 dependencies = [
  "docx4-units",
  "docx4-xml",
@@ -42,7 +50,7 @@ dependencies = [
 
 [[package]]
 name = "docx4-cli"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "docx4",
  "docx4-engine",
@@ -55,7 +63,7 @@ dependencies = [
 
 [[package]]
 name = "docx4-collab"
-version = "0.3.0"
+version = "0.7.0"
 dependencies = [
  "docx4-model",
  "docx4-xml",
@@ -63,16 +71,17 @@ dependencies = [
 
 [[package]]
 name = "docx4-crypto"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
- "docx4-docbin",
+ "docx4-cfb",
  "docx4-xml",
 ]
 
 [[package]]
 name = "docx4-docbin"
-version = "0.1.0"
+version = "0.7.0"
 dependencies = [
+ "docx4-cfb",
  "docx4-model",
  "docx4-opc",
  "docx4-validate",
@@ -81,7 +90,7 @@ dependencies = [
 
 [[package]]
 name = "docx4-drawing"
-version = "0.4.0"
+version = "0.7.0"
 dependencies = [
  "docx4-units",
  "docx4-xml",
@@ -89,7 +98,7 @@ dependencies = [
 
 [[package]]
 name = "docx4-engine"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "docx4-collab",
  "docx4-crypto",
@@ -108,15 +117,19 @@ dependencies = [
 
 [[package]]
 name = "docx4-fields"
-version = "0.2.0"
+version = "0.7.0"
 dependencies = [
  "docx4-numbering",
  "docx4-units",
 ]
 
 [[package]]
+name = "docx4-flate"
+version = "0.7.0"
+
+[[package]]
 name = "docx4-formats"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "docx4-crypto",
  "docx4-docbin",
@@ -129,14 +142,14 @@ dependencies = [
 
 [[package]]
 name = "docx4-image"
-version = "0.2.0"
+version = "0.7.0"
 dependencies = [
- "docx4-opc",
+ "docx4-flate",
 ]
 
 [[package]]
 name = "docx4-layout"
-version = "0.5.0"
+version = "0.7.0"
 dependencies = [
  "docx4-chart",
  "docx4-drawing",
@@ -155,7 +168,7 @@ dependencies = [
 
 [[package]]
 name = "docx4-mcp"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "docx4-crypto",
  "docx4-engine",
@@ -168,24 +181,25 @@ dependencies = [
 
 [[package]]
 name = "docx4-metafile"
-version = "0.1.0"
+version = "0.7.0"
 dependencies = [
  "docx4-image",
 ]
 
 [[package]]
 name = "docx4-model"
-version = "0.4.0"
+version = "0.7.0"
 dependencies = [
  "docx4-drawing",
  "docx4-omml",
+ "docx4-opc",
  "docx4-units",
  "docx4-xml",
 ]
 
 [[package]]
 name = "docx4-numbering"
-version = "0.2.0"
+version = "0.7.0"
 dependencies = [
  "docx4-units",
  "docx4-xml",
@@ -193,7 +207,7 @@ dependencies = [
 
 [[package]]
 name = "docx4-omml"
-version = "0.4.0"
+version = "0.7.0"
 dependencies = [
  "docx4-units",
  "docx4-xml",
@@ -201,15 +215,16 @@ dependencies = [
 
 [[package]]
 name = "docx4-opc"
-version = "0.2.0"
+version = "0.7.0"
 dependencies = [
+ "docx4-flate",
  "docx4-model",
  "docx4-xml",
 ]
 
 [[package]]
 name = "docx4-pdf"
-version = "0.5.0"
+version = "0.7.0"
 dependencies = [
  "docx4-image",
  "docx4-layout",
@@ -222,11 +237,11 @@ dependencies = [
 
 [[package]]
 name = "docx4-proof"
-version = "0.1.0"
+version = "0.7.0"
 
 [[package]]
 name = "docx4-query"
-version = "0.5.0"
+version = "0.7.0"
 dependencies = [
  "docx4-chart",
  "docx4-drawing",
@@ -239,7 +254,7 @@ dependencies = [
 
 [[package]]
 name = "docx4-render"
-version = "0.2.0"
+version = "0.7.0"
 dependencies = [
  "docx4-image",
  "docx4-layout",
@@ -253,7 +268,7 @@ dependencies = [
 
 [[package]]
 name = "docx4-session"
-version = "0.3.0"
+version = "0.7.0"
 dependencies = [
  "docx4-collab",
  "docx4-layout",
@@ -266,7 +281,7 @@ dependencies = [
 
 [[package]]
 name = "docx4-shaping"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "docx4-ttf",
  "docx4-units",
@@ -274,7 +289,7 @@ dependencies = [
 
 [[package]]
 name = "docx4-style"
-version = "0.1.0"
+version = "0.7.0"
 dependencies = [
  "docx4-model",
  "docx4-units",
@@ -283,30 +298,47 @@ dependencies = [
 
 [[package]]
 name = "docx4-ttf"
-version = "0.1.0"
+version = "0.7.0"
 dependencies = [
  "docx4-units",
 ]
 
 [[package]]
 name = "docx4-units"
-version = "0.1.0"
+version = "0.7.0"
 
 [[package]]
 name = "docx4-validate"
-version = "0.2.0"
+version = "0.7.0"
 dependencies = [
  "docx4-opc",
  "docx4-xml",
 ]
 
 [[package]]
+name = "docx4-wasm"
+version = "0.7.0"
+dependencies = [
+ "docx4",
+ "docx4-crypto",
+ "docx4-docbin",
+ "docx4-fields",
+ "docx4-formats",
+ "docx4-layout",
+ "docx4-model",
+ "docx4-pdf",
+ "docx4-render",
+ "docx4-ttf",
+ "docx4-units",
+]
+
+[[package]]
 name = "docx4-xml"
-version = "0.1.0"
+version = "0.7.0"
 
 [[package]]
 name = "docx4-zotero"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "docx4-engine",
  "docx4-model",

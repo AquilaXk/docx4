@@ -2,7 +2,7 @@
 //! Clean-room `#![forbid(unsafe_code)]` Pure-Rust PNG & Baseline JPEG (`SOF0`) Image Decoder
 //! and Area-Box / Bilinear Subpixel Resampler for embedded `word/media/*` assets.
 //!
-//! - PNG: Supports `IHDR`, `PLTE`, `tRNS`, concatenated `IDAT` streams (inflated via `docx4_opc::zlib_ffi`),
+//! - PNG: Supports `IHDR`, `PLTE`, `tRNS`, concatenated `IDAT` streams (inflated via `docx4_flate`),
 //!   all 5 PNG scanline filters (`None`, `Sub`, `Up`, `Average`, `Paeth`), and color types `0`, `2`, `3`, `4`, `6`
 //!   across bit depths `1`, `2`, `4`, `8`, `16`.
 //! - JPEG: Supports `SOI`, `DQT`, `SOF0` (1-channel Grayscale & 3-channel YCbCr `4:4:4`, `4:2:2`, `4:2:0`, `4:4:0`),
@@ -26,7 +26,7 @@ pub mod svg_raster;
 pub mod tiff;
 pub mod webp_vp8l;
 
-use docx4_opc::zlib_ffi;
+use docx4_flate as zlib_ffi;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DecodedImage {
@@ -37,6 +37,7 @@ pub struct DecodedImage {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ImageDecodeError {
     UnsupportedFormat,
     TruncatedData,
@@ -44,6 +45,26 @@ pub enum ImageDecodeError {
     DecompressionError(String),
     DimensionsTooLarge { width: u32, height: u32 },
 }
+
+impl std::fmt::Display for ImageDecodeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::UnsupportedFormat => write!(f, "unsupported image format"),
+            Self::TruncatedData => write!(f, "truncated image data"),
+            Self::InvalidHeader(msg) => write!(f, "invalid image header: {}", msg),
+            Self::DecompressionError(msg) => write!(f, "image decompression error: {}", msg),
+            Self::DimensionsTooLarge { width, height } => {
+                write!(
+                    f,
+                    "image dimensions {}x{} exceed safety limit",
+                    width, height
+                )
+            }
+        }
+    }
+}
+
+impl std::error::Error for ImageDecodeError {}
 
 const MAX_IMAGE_PIXELS: u64 = 64 * 1024 * 1024; // 64 MP safety cap
 
@@ -250,7 +271,7 @@ pub fn decode_png_with_budget(
             bytes[data_end + 3],
         ]);
         if matches!(tag, b"IHDR" | b"PLTE" | b"tRNS" | b"IDAT" | b"IEND") {
-            let actual_crc = docx4_opc::crc32_ieee(&bytes[pos + 4..data_end]);
+            let actual_crc = docx4_flate::crc32_ieee(&bytes[pos + 4..data_end]);
             if actual_crc != expected_crc {
                 return Err(ImageDecodeError::InvalidHeader("PNG chunk CRC32 mismatch"));
             }
@@ -359,7 +380,7 @@ pub fn decode_png_with_budget(
             .ok_or(ImageDecodeError::DimensionsTooLarge { width, height })?;
 
         let raw = zlib_ffi::inflate_zlib_bounded(&idat_concat, expected_raw + 4096)
-            .map_err(ImageDecodeError::DecompressionError)?;
+            .map_err(|e| ImageDecodeError::DecompressionError(e.to_string()))?;
         if raw.len() < expected_raw {
             return Err(ImageDecodeError::TruncatedData);
         }
@@ -406,7 +427,7 @@ pub fn decode_png_with_budget(
     }
 
     let raw = zlib_ffi::inflate_zlib_bounded(&idat_concat, expected_raw + 4096)
-        .map_err(ImageDecodeError::DecompressionError)?;
+        .map_err(|e| ImageDecodeError::DecompressionError(e.to_string()))?;
     if raw.len() < expected_raw {
         return Err(ImageDecodeError::TruncatedData);
     }
@@ -1238,7 +1259,7 @@ fn is_progressive_or_cmyk_jpeg(bytes: &[u8]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use docx4_opc::crc32_ieee;
+    use docx4_flate::crc32_ieee;
 
     fn write_test_png_rgba_paeth(w: u32, h: u32, rgba: &[u8]) -> Vec<u8> {
         let row_bytes = (w as usize) * 4;
