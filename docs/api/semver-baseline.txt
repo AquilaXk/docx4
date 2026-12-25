@@ -8,4 +8,4 @@
 #   and branch pushes check against the latest v* tag (or this commit if no
 #   v* tag exists yet).
 # - Advance this SHA only at an intentional breaking version boundary.
-1fc91509fad0db0f23d0d3ea3239aa0493b6af29
+3ae0cfcdd5b8b7a9cb0bfbcdabc241513bd62576
