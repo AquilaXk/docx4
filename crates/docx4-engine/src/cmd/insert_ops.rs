@@ -18,7 +18,7 @@ use docx4_xml::{XmlElement, XmlNode};
 use std::collections::BTreeMap;
 
 /// Dispatches all `insert.*`, `object.*`, and `link.*` commands.
-pub fn dispatch_insert_object_link(
+pub(crate) fn dispatch_insert_object_link(
     tab: &mut ManagedDocumentTab,
     cmd_id: &str,
     args: &BTreeMap<String, CmdVal>,

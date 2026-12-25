@@ -56,7 +56,7 @@ impl UnicodeCMapTable {
         next
     }
 
-    pub fn intern_explicit_cid(&mut self, cid: u16, cluster: &str, width_1000: u16) {
+    pub(crate) fn intern_explicit_cid(&mut self, cid: u16, cluster: &str, width_1000: u16) {
         let normalized = normalize_pdf_unicode_cluster(cluster);
         if self.ordered.iter().any(|e| e.cid == cid) {
             return;
@@ -136,7 +136,7 @@ impl UnicodeCMapTable {
         cmap.into_bytes()
     }
 
-    pub fn format_pdf_widths_array(&self) -> String {
+    pub(crate) fn format_pdf_widths_array(&self) -> String {
         let mut sorted = self.ordered.clone();
         sorted.sort_by_key(|e| e.cid);
         let mut out = String::with_capacity(sorted.len() * 10);

@@ -414,7 +414,7 @@ fn validate_utf8_multibyte_step(bytes: &[u8], i: usize) -> Result<usize, usize> 
 }
 
 /// Validates a byte slice as UTF-8 via SWAR and returns a `&str` slice using safe std verification only when needed.
-pub fn validate_utf8_str_swar(bytes: &[u8]) -> Result<&str, usize> {
+pub(crate) fn validate_utf8_str_swar(bytes: &[u8]) -> Result<&str, usize> {
     validate_utf8_swar(bytes)?;
     std::str::from_utf8(bytes).map_err(|e| e.valid_up_to())
 }

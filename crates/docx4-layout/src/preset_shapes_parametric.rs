@@ -7,7 +7,7 @@ pub struct ParametricShapeGeometry {
     pub text_rect: (f32, f32, f32, f32),
 }
 
-pub fn evaluate_preset_shape_geometry(
+pub(crate) fn evaluate_preset_shape_geometry(
     preset_name: &str,
     w: f32,
     h: f32,

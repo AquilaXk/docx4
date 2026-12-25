@@ -90,7 +90,7 @@ pub struct BibSource {
 }
 
 impl BibSource {
-    pub fn format_inline_citation(&self, style: CitationStyle, ordinal: usize) -> String {
+    pub(crate) fn format_inline_citation(&self, style: CitationStyle, ordinal: usize) -> String {
         match style {
             CitationStyle::Apa => format!("({}, {})", self.author_last, self.year),
             CitationStyle::Chicago | CitationStyle::Turabian => {
@@ -115,7 +115,7 @@ impl BibSource {
         }
     }
 
-    pub fn format_bibliography_entry(&self, style: CitationStyle, ordinal: usize) -> String {
+    pub(crate) fn format_bibliography_entry(&self, style: CitationStyle, ordinal: usize) -> String {
         let init = self
             .author_first
             .chars()

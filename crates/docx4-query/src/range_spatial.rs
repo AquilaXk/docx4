@@ -68,7 +68,7 @@ impl IntervalTree {
 
     /// Exact heap memory usage in bytes for cost-model budget accounting.
     #[inline]
-    pub fn memory_bytes(&self) -> usize {
+    pub(crate) fn memory_bytes(&self) -> usize {
         self.nodes.len() * std::mem::size_of::<IntervalNode>()
     }
 
@@ -272,7 +272,7 @@ impl SpatialGrid2D {
     }
 
     /// Computes approximate heap memory usage in bytes for cost-model budget enforcement.
-    pub fn memory_bytes(&self) -> usize {
+    pub(crate) fn memory_bytes(&self) -> usize {
         let entries_b = self.entries.len() * std::mem::size_of::<SpatialEntry>();
         let cells_b: usize = self
             .cells

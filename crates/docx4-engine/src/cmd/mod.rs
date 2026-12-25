@@ -69,7 +69,7 @@ pub fn is_command_implemented_at_runtime(cmd_id: &str) -> bool {
 }
 
 /// Dispatches workspace-level tab management commands before tab-level routing.
-pub fn dispatch_workspace_level(
+pub(crate) fn dispatch_workspace_level(
     ws: &mut EngineWorkspace,
     cmd_id: &str,
     args: &BTreeMap<String, CmdVal>,
@@ -78,7 +78,7 @@ pub fn dispatch_workspace_level(
 }
 
 /// Dispatches any tab-level command by its registered prefix into the appropriate subsystem.
-pub fn dispatch_tab_level(
+pub(crate) fn dispatch_tab_level(
     tab: &mut ManagedDocumentTab,
     cmd_id: &str,
     prefix: &str,

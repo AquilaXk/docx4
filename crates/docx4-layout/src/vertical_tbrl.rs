@@ -12,7 +12,7 @@ pub enum VerticalFlowMode {
 }
 
 impl VerticalFlowMode {
-    pub fn from_ooxml_text_direction(raw: &str) -> Self {
+    pub(crate) fn from_ooxml_text_direction(raw: &str) -> Self {
         match raw.trim() {
             "tbRl" | "tbRlV" | "rl" | "rlV" | "tb" => Self::EastAsianTbRl,
             "btLr" => Self::BottomToTopBtLr,
@@ -49,7 +49,10 @@ pub struct VerticalBlockLayout {
     pub atoms: Vec<PlacedVerticalRunAtom>,
 }
 
-pub fn segment_vertical_postures(text: &str, enable_tcy_2digit: bool) -> Vec<VerticalGlyphPosture> {
+pub(crate) fn segment_vertical_postures(
+    text: &str,
+    enable_tcy_2digit: bool,
+) -> Vec<VerticalGlyphPosture> {
     let chars: Vec<char> = text.chars().collect();
     let mut out = Vec::new();
     let mut i = 0usize;

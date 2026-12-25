@@ -216,7 +216,7 @@ fn joins_to_preceding(jt: SemiticJoiningType) -> bool {
 }
 
 /// Returns Unicode Canonical Combining Class subset relevant to Arabic/Syriac/N'Ko marks.
-pub fn semitic_combining_class(ch: char) -> u8 {
+pub(crate) fn semitic_combining_class(ch: char) -> u8 {
     match ch as u32 {
         0x064B..=0x0652 => (ch as u32 - 0x064B + 27) as u8,
         0x0670 => 35,

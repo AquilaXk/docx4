@@ -118,7 +118,7 @@ impl EmfPlusEngine {
         }
     }
 
-    pub fn process_chunk(
+    pub(crate) fn process_chunk(
         &mut self,
         chunk: &[u8],
         out_cmds: &mut Vec<MetafileCommand>,

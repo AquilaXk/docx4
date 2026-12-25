@@ -163,7 +163,7 @@ fn r_i32(b: &[u8], off: usize) -> Option<i32> {
 }
 
 /// Parses an `[MS-DOC]` extended (`0xFFFF`) or legacy `STTBF` string table.
-pub fn parse_sttbf_strings(buf: &[u8], max_items: usize, codepage: u16) -> Vec<String> {
+pub(crate) fn parse_sttbf_strings(buf: &[u8], max_items: usize, codepage: u16) -> Vec<String> {
     let mut out = Vec::new();
     if buf.len() < 4 {
         return out;
@@ -509,7 +509,7 @@ fn classify_field_keyword(kw: &str) -> DocFieldKind {
 }
 
 /// Parses all section descriptors from `PlcfSed` and resolves their SEPX `grpprl` blocks.
-pub fn parse_all_sections(
+pub(crate) fn parse_all_sections(
     word_doc: &[u8],
     table_stream: &[u8],
     fib: &WordFib,
@@ -548,7 +548,7 @@ pub fn parse_all_sections(
 }
 
 /// Parses floating shape anchors (`FSPA`, 26 bytes each) from `PlcSpaMom` or `PlcSpaHdr`.
-pub fn parse_shape_anchors(slice: Option<&[u8]>) -> Vec<DocShapeAnchor> {
+pub(crate) fn parse_shape_anchors(slice: Option<&[u8]>) -> Vec<DocShapeAnchor> {
     let s = match slice {
         Some(v) if v.len() >= 34 && (v.len() - 4) % 30 == 0 => v,
         _ => return Vec::new(),
@@ -582,7 +582,7 @@ pub fn parse_shape_anchors(slice: Option<&[u8]>) -> Vec<DocShapeAnchor> {
 }
 
 /// Scans Escher `OfficeArtDggContainer` / `OfficeArtDgContainer` for shape FOPT properties (alt-text, name, blip ID).
-pub fn parse_escher_shape_metadata(dgg_slice: &[u8]) -> Vec<DocShapeMetadata> {
+pub(crate) fn parse_escher_shape_metadata(dgg_slice: &[u8]) -> Vec<DocShapeMetadata> {
     let mut out = Vec::new();
     scan_shape_containers(dgg_slice, &mut out, 0);
     out

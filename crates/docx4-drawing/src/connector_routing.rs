@@ -24,7 +24,7 @@ pub enum ConnectorTopology {
 
 impl ConnectorTopology {
     /// Parses an OOXML connector `prst` attribute into a `ConnectorTopology`.
-    pub fn from_prst_name(name: &str) -> Option<Self> {
+    pub(crate) fn from_prst_name(name: &str) -> Option<Self> {
         let topo = match name {
             "line" | "straightConnector1" => Self::Straight,
             "bentConnector2" => Self::Bent2,

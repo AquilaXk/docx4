@@ -10,7 +10,7 @@ use docx4_xml::{XmlElement, XmlNode};
 use std::collections::BTreeMap;
 
 /// Dispatches all graphics, shape, picture, arrange, SmartArt, chart, WordArt, and draw commands.
-pub fn dispatch_graphics_draw(
+pub(crate) fn dispatch_graphics_draw(
     tab: &mut ManagedDocumentTab,
     cmd_id: &str,
     args: &BTreeMap<String, CmdVal>,

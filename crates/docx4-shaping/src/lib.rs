@@ -3,15 +3,15 @@
 
 #![forbid(unsafe_code)]
 
-pub mod arabic_data;
+mod arabic_data;
 pub mod arabic_join;
 pub mod bidi_data;
 pub mod bidi_full;
 pub mod bidi_uax9;
-pub mod complex_clusters;
+mod complex_clusters;
 pub mod font_fallback;
 pub mod indic_complex;
-pub mod indic_sea;
+mod indic_sea;
 pub mod metric_twins;
 pub mod script_data;
 pub mod segmentation;

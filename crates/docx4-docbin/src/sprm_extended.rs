@@ -170,7 +170,7 @@ pub struct DocSymbolRef {
 }
 
 /// Maps `[MS-DOC]` `brcType` code to WordprocessingML border value string.
-pub fn brc_type_to_wml(brc_type: u8) -> &'static str {
+pub(crate) fn brc_type_to_wml(brc_type: u8) -> &'static str {
     match brc_type {
         0 => "none",
         1 | 2 => "single",
@@ -204,7 +204,7 @@ pub fn brc_type_to_wml(brc_type: u8) -> &'static str {
 }
 
 /// Maps `[MS-DOC]` `ipat` shading pattern code to WordprocessingML `w:val` pattern name.
-pub fn ipat_to_wml(ipat: u16) -> &'static str {
+pub(crate) fn ipat_to_wml(ipat: u16) -> &'static str {
     match ipat {
         0 => "clear",
         1 => "solid",
@@ -248,7 +248,7 @@ pub fn ipat_to_wml(ipat: u16) -> &'static str {
 }
 
 /// Maps `[MS-DOC]` underline code (`sprmCKul`) to WordprocessingML `w:u/@w:val`.
-pub fn kul_to_wml(kul: u8) -> Option<&'static str> {
+pub(crate) fn kul_to_wml(kul: u8) -> Option<&'static str> {
     match kul {
         0 => None,
         1 => Some("single"),
@@ -273,7 +273,7 @@ pub fn kul_to_wml(kul: u8) -> Option<&'static str> {
 }
 
 /// Maps `[MS-DOC]` `ico` palette index (0..=16) to a 6-digit uppercase RGB hex string.
-pub fn ico_color_hex(ico: u8) -> Option<String> {
+pub(crate) fn ico_color_hex(ico: u8) -> Option<String> {
     let hex = match ico {
         1 => "000000",
         2 => "0000FF",
@@ -391,7 +391,7 @@ pub fn parse_shd(buf: &[u8]) -> Option<DocShading> {
 }
 
 /// Decodes `sprmPChgTabsPapx` (`0xC60D`) operand into added tab stops and deleted positions.
-pub fn parse_tab_changes_papx(op: &[u8]) -> (Vec<i32>, Vec<DocTabStop>) {
+pub(crate) fn parse_tab_changes_papx(op: &[u8]) -> (Vec<i32>, Vec<DocTabStop>) {
     let mut del = Vec::new();
     let mut add = Vec::new();
     if op.is_empty() {
@@ -703,7 +703,7 @@ pub fn decode_paragraph_borders_and_tabs(grpprl: &[u8]) -> (DocBorderBox, Vec<Do
 }
 
 /// Decodes extended character properties (`DocSymbolRef`, underline style, underline color) from CHPX.
-pub fn decode_chp_symbol_and_underline(
+pub(crate) fn decode_chp_symbol_and_underline(
     grpprl: &[u8],
 ) -> (Option<DocSymbolRef>, Option<&'static str>, Option<String>) {
     let mut sym = None;

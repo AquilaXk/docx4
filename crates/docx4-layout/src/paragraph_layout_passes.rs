@@ -124,7 +124,7 @@ pub struct LaidOutRubyInline {
 
 /// Extracts `<w:rubyPr>`, `<w:rt>`, and `<w:rubyBase>` from an OOXML `<w:ruby>` element
 /// and lays out the ruby annotation via `crate::ruby::layout_ruby_annotation`.
-pub fn layout_ooxml_ruby_element(
+pub(crate) fn layout_ooxml_ruby_element(
     ruby_el: &XmlElement,
     base_style: &ResolvedRunStyle,
     styles: &StyleSheet,
@@ -245,7 +245,7 @@ fn build_ruby_draw_cmds(
 
 /// Emits vertical-flow (`tbRl` / `btLr`) paragraph glyphs using `vertical_tbrl`.
 #[allow(clippy::too_many_arguments)]
-pub fn emit_vertical_section_text(
+pub(crate) fn emit_vertical_section_text(
     text: &str,
     mode: VerticalFlowMode,
     area_left: Twip,
@@ -540,7 +540,7 @@ pub fn emit_warped_wordart_text(
 }
 
 /// Flows overflow line heights across linked textbox frames via `textbox_chain`.
-pub fn allocate_linked_textbox_story(
+pub(crate) fn allocate_linked_textbox_story(
     chain_id: u32,
     frames: &[LinkedTextboxFrame],
     line_heights: &[Twip],

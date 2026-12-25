@@ -147,7 +147,7 @@ pub fn resolve_inherited_header_footer<'a>(
 
 /// Selects which OOXML header/footer slot applies to a page within a section.
 #[inline]
-pub fn select_header_footer_slot(
+pub(crate) fn select_header_footer_slot(
     section_local_page_idx: usize,
     title_pg: bool,
     even_and_odd: bool,

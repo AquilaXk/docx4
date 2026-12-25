@@ -51,7 +51,9 @@ fn xml_escape(s: &str) -> String {
 }
 
 /// Converts a parsed `DocBinDocument` into a validated OOXML `.docx` ZIP byte buffer.
-pub fn build_docx_bytes_from_docbin(doc: &DocBinDocument) -> Result<Vec<u8>, crate::DocBinError> {
+pub(crate) fn build_docx_bytes_from_docbin(
+    doc: &DocBinDocument,
+) -> Result<Vec<u8>, crate::DocBinError> {
     build_docx_bytes_from_docbin_inner(doc).map_err(crate::DocBinError::Bridge)
 }
 
@@ -568,12 +570,17 @@ fn build_style_ppr_xml(pap: &crate::sprm::DocPapProps) -> String {
     if pap.contextual_spacing {
         ppr.push_str("<w:contextualSpacing/>");
     }
-    if pap.dya_before > 0 || pap.dya_after > 0 || pap.dya_line.is_some() {
+    if pap.dya_before > 0
+        || pap.dya_after > 0
+        || pap.dya_before_set
+        || pap.dya_after_set
+        || pap.dya_line.is_some()
+    {
         ppr.push_str("<w:spacing");
-        if pap.dya_before > 0 {
+        if pap.dya_before > 0 || pap.dya_before_set {
             ppr.push_str(&format!(" w:before=\"{}\"", pap.dya_before));
         }
-        if pap.dya_after > 0 {
+        if pap.dya_after > 0 || pap.dya_after_set {
             ppr.push_str(&format!(" w:after=\"{}\"", pap.dya_after));
         }
         if let Some((line, mult)) = pap.dya_line {
@@ -1029,12 +1036,17 @@ fn build_paragraph_ppr_xml(p: &DocParagraph) -> String {
 }
 
 fn append_spacing_and_indent_ppr(ppr: &mut String, p: &DocParagraph) {
-    if p.pap.dya_before > 0 || p.pap.dya_after > 0 || p.pap.dya_line.is_some() {
+    if p.pap.dya_before > 0
+        || p.pap.dya_after > 0
+        || p.pap.dya_before_set
+        || p.pap.dya_after_set
+        || p.pap.dya_line.is_some()
+    {
         ppr.push_str("<w:spacing");
-        if p.pap.dya_before > 0 {
+        if p.pap.dya_before > 0 || p.pap.dya_before_set {
             ppr.push_str(&format!(" w:before=\"{}\"", p.pap.dya_before));
         }
-        if p.pap.dya_after > 0 {
+        if p.pap.dya_after > 0 || p.pap.dya_after_set {
             ppr.push_str(&format!(" w:after=\"{}\"", p.pap.dya_after));
         }
         if let Some((line, mult)) = p.pap.dya_line {

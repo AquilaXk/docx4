@@ -6,21 +6,21 @@
 
 pub mod aa_rasterizer;
 pub mod clip_raster;
-pub mod emf;
+mod emf;
 pub mod emf_builder;
-pub mod emfplus;
+mod emfplus;
 pub mod gdi_state;
 pub mod gradient_brush;
 pub mod hatch_rop;
 pub mod path_stroke;
-pub mod pict;
+mod pict;
 pub mod record_catalog;
 pub mod region_bool;
-pub mod svg_bridge;
+mod svg_bridge;
 pub mod svg_emit;
 pub mod text_metrics;
-pub mod wmf;
-pub mod write_emf;
+mod wmf;
+mod write_emf;
 
 use docx4_image::budget::{PixelBudget, Refusal};
 use docx4_image::{DecodedImage, ImageDecodeError};

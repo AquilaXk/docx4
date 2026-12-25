@@ -37,7 +37,7 @@ impl Default for PdfTimestamp {
 }
 
 impl PdfTimestamp {
-    pub fn to_pdf_date_string(&self) -> String {
+    pub(crate) fn to_pdf_date_string(&self) -> String {
         let y = self.year.clamp(1970, 9999);
         let mo = self.month.clamp(1, 12);
         let d = self.day.clamp(1, 31);
@@ -62,7 +62,7 @@ impl PdfTimestamp {
         }
     }
 
-    pub fn to_iso8601_string(&self) -> String {
+    pub(crate) fn to_iso8601_string(&self) -> String {
         let y = self.year.clamp(1970, 9999);
         let mo = self.month.clamp(1, 12);
         let d = self.day.clamp(1, 31);
@@ -123,7 +123,7 @@ impl Default for PdfDocumentMetadata {
     }
 }
 
-pub fn encode_utf16be_bom_hex(s: &str) -> String {
+pub(crate) fn encode_utf16be_bom_hex(s: &str) -> String {
     let mut out = String::with_capacity(4 + s.len() * 4);
     out.push_str("FEFF");
     let mut buf = [0u16; 2];
@@ -171,7 +171,7 @@ fn escape_xml(s: &str) -> String {
 }
 
 impl PdfDocumentMetadata {
-    pub fn build_info_dict_bytes(
+    pub(crate) fn build_info_dict_bytes(
         &self,
         override_title: Option<&str>,
         override_author: Option<&str>,

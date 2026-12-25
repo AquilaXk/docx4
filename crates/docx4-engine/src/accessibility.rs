@@ -145,6 +145,7 @@ fn check_document_body(doc: &WordDocument, out: &mut Vec<AccessibilityIssue>) {
                 consecutive_empty = 0;
                 check_table_accessibility(idx, t, out);
             }
+            Block::Sdt(_) => consecutive_empty = 0,
             Block::Opaque(_) => consecutive_empty = 0,
         }
     }

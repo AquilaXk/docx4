@@ -109,7 +109,7 @@ pub fn aes_key_wrap(kek: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, CryptoError
 }
 
 /// Wraps a key using RFC 3394 AES Key Wrap with an explicit 64-bit initial value.
-pub fn aes_key_wrap_with_iv(
+pub(crate) fn aes_key_wrap_with_iv(
     kek: &[u8],
     iv: &[u8; 8],
     plaintext: &[u8],
@@ -147,7 +147,7 @@ pub fn aes_key_unwrap(kek: &[u8], ciphertext: &[u8]) -> Result<Vec<u8>, CryptoEr
 }
 
 /// Unwraps RFC 3394 ciphertext returning `(recovered_iv, plaintext)` for custom IV validation.
-pub fn aes_key_unwrap_raw(
+pub(crate) fn aes_key_unwrap_raw(
     kek: &[u8],
     ciphertext: &[u8],
 ) -> Result<([u8; 8], Vec<u8>), CryptoError> {

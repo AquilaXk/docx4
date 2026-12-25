@@ -6,14 +6,14 @@
 
 #![forbid(unsafe_code)]
 
-pub mod blur_effects;
+mod blur_effects;
 pub mod dirty_bitboard;
 pub mod effects_compositor;
 pub mod glyph_atlas;
-pub mod gradients;
-pub mod path_rasterizer;
-pub mod render_diff;
-pub mod svg_export;
+mod gradients;
+mod path_rasterizer;
+mod render_diff;
+mod svg_export;
 pub mod tile_pool;
 
 /// Typed error returned by page rasterization, metafile painting, and PNG encoding.

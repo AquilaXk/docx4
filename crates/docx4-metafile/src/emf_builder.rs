@@ -200,7 +200,7 @@ impl EmfStreamBuilder {
     }
 
     /// Appends a raw 4-byte-aligned EMF record `(record_type, payload)`.
-    pub fn push_raw_record(&mut self, record_type: u32, payload: &[u8]) -> &mut Self {
+    pub(crate) fn push_raw_record(&mut self, record_type: u32, payload: &[u8]) -> &mut Self {
         let pad = (4 - (payload.len() % 4)) % 4;
         let rsize = (8 + payload.len() + pad) as u32;
         self.body.extend_from_slice(&record_type.to_le_bytes());
@@ -371,7 +371,7 @@ impl WmfStreamBuilder {
     }
 
     /// Appends a raw WMF record with 16-bit parameter words.
-    pub fn push_record(&mut self, func: u16, params: &[u16]) -> &mut Self {
+    pub(crate) fn push_record(&mut self, func: u16, params: &[u16]) -> &mut Self {
         let words = (3 + params.len()) as u32;
         self.max_record_words = self.max_record_words.max(words);
         self.records.extend_from_slice(&words.to_le_bytes());

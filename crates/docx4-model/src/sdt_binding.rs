@@ -27,7 +27,7 @@ impl SdtLockPolicy {
         }
     }
 
-    pub fn as_ooxml(self) -> &'static str {
+    pub(crate) fn as_ooxml(self) -> &'static str {
         match self {
             Self::Unlocked => "unlocked",
             Self::SdtLocked => "sdtLocked",

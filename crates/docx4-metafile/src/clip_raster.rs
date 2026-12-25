@@ -9,7 +9,13 @@ use crate::{
 use docx4_image::budget::PixelBudget;
 use docx4_image::DecodedImage;
 
-pub fn flatten_cubic_bezier(p0: PointF, p1: PointF, p2: PointF, p3: PointF, out: &mut Vec<PointF>) {
+pub(crate) fn flatten_cubic_bezier(
+    p0: PointF,
+    p1: PointF,
+    p2: PointF,
+    p3: PointF,
+    out: &mut Vec<PointF>,
+) {
     flatten_cubic_rec(p0, p1, p2, p3, 0, out);
 }
 

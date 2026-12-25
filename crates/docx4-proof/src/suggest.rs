@@ -32,7 +32,11 @@ const BUILTIN_PHONETIC_REPS: [(&str, &str); 24] = [
     ("ll", "l"),
 ];
 
-pub fn damerau_levenshtein_bounded(a: &[char], b: &[char], max_dist: usize) -> Option<usize> {
+pub(crate) fn damerau_levenshtein_bounded(
+    a: &[char],
+    b: &[char],
+    max_dist: usize,
+) -> Option<usize> {
     let la = a.len();
     let lb = b.len();
     if la.abs_diff(lb) > max_dist {
@@ -82,7 +86,7 @@ pub fn damerau_levenshtein_bounded(a: &[char], b: &[char], max_dist: usize) -> O
     }
 }
 
-pub fn suggest_corrections(
+pub(crate) fn suggest_corrections(
     dict: &HunspellDictionary,
     raw_word: &str,
     max_suggestions: usize,

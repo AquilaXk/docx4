@@ -19,7 +19,7 @@ pub struct CommandUiDescriptor {
     pub default_shortcut: Option<&'static str>,
 }
 
-pub fn default_shortcut_for_command(id: &str) -> Option<&'static str> {
+pub(crate) fn default_shortcut_for_command(id: &str) -> Option<&'static str> {
     match id {
         "format.bold" => Some("Ctrl+B"),
         "format.italic" => Some("Ctrl+I"),
@@ -44,7 +44,7 @@ pub fn default_shortcut_for_command(id: &str) -> Option<&'static str> {
     }
 }
 
-pub fn lookup_command_ui_descriptor(id: &str) -> Option<CommandUiDescriptor> {
+pub(crate) fn lookup_command_ui_descriptor(id: &str) -> Option<CommandUiDescriptor> {
     COMMAND_SPECS_688.iter().find(|s| s.id == id).map(|s| {
         let precondition = if s.prefix == "table" && s.id != "table.insert" {
             SelectionPrecondition::RequiresTableContext
@@ -61,13 +61,4 @@ pub fn lookup_command_ui_descriptor(id: &str) -> Option<CommandUiDescriptor> {
             default_shortcut: default_shortcut_for_command(s.id),
         }
     })
-}
-
-pub fn lookup_command_by_shortcut(chord: &str) -> Option<&'static str> {
-    for spec in &COMMAND_SPECS_688 {
-        if default_shortcut_for_command(spec.id) == Some(chord) {
-            return Some(spec.id);
-        }
-    }
-    None
 }

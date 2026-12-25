@@ -122,7 +122,7 @@ impl ProtectionPolicy {
         Ok(())
     }
 
-    pub fn is_block_permitted_for_user(
+    pub(crate) fn is_block_permitted_for_user(
         &self,
         block_index: usize,
         user: &str,
@@ -150,7 +150,7 @@ impl ProtectionPolicy {
         false
     }
 
-    pub fn check_action_allowed(
+    pub(crate) fn check_action_allowed(
         &self,
         action: EditActionKind,
         target_block: usize,

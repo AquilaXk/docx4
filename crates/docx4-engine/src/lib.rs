@@ -5,29 +5,31 @@
 
 #![forbid(unsafe_code)]
 
-pub mod accessibility;
+mod accessibility;
 pub mod accessibility_ua;
-pub mod analytics;
-pub mod autocorrect_lexicon;
-pub mod cmd;
-pub mod cmd_ast_processors;
+mod analytics;
+mod autocorrect_lexicon;
+mod cmd;
+mod cmd_ast_processors;
+#[doc(hidden)]
 pub mod command_pipeline;
-pub mod command_registry;
-pub mod command_schemas;
-pub mod compare_combine;
+mod command_registry;
+mod command_schemas;
+mod compare_combine;
 pub mod diff_merge;
 pub mod doc_template;
-pub mod find_autocorrect_recovery;
+mod find_autocorrect_recovery;
+#[doc(hidden)]
 pub mod macro_engine;
-pub mod mail_merge;
-pub mod model3d;
-pub mod normal_session;
-pub mod parity_catalog;
-pub mod references_bib_formula;
-pub mod restrict_protect;
-pub mod tab_state;
-pub mod table_engine;
-pub mod template_engine;
+mod mail_merge;
+mod model3d;
+mod normal_session;
+mod parity_catalog;
+mod references_bib_formula;
+mod restrict_protect;
+mod tab_state;
+mod table_engine;
+mod template_engine;
 
 /// Typed error returned by high-level `docx4-engine` workspace, recovery, and formula operations.
 #[derive(Debug, Clone, PartialEq, Eq)]

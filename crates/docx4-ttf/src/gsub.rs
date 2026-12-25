@@ -396,51 +396,6 @@ pub(crate) fn parse_coverage(bytes: &[u8], off: usize) -> Option<Vec<u16>> {
     }
 }
 
-pub fn synthesize_gsub_ligature_binary(
-    feature_tag: [u8; 4],
-    first_gid: u16,
-    second_gid: u16,
-    lig_gid: u16,
-) -> Vec<u8> {
-    let mut b = Vec::with_capacity(96);
-    b.extend_from_slice(&1u16.to_be_bytes());
-    b.extend_from_slice(&0u16.to_be_bytes());
-    b.extend_from_slice(&10u16.to_be_bytes());
-    b.extend_from_slice(&12u16.to_be_bytes());
-    b.extend_from_slice(&26u16.to_be_bytes());
-    b.extend_from_slice(&0u16.to_be_bytes());
-
-    b.extend_from_slice(&1u16.to_be_bytes());
-    b.extend_from_slice(&feature_tag);
-    b.extend_from_slice(&8u16.to_be_bytes());
-    b.extend_from_slice(&0u16.to_be_bytes());
-    b.extend_from_slice(&1u16.to_be_bytes());
-    b.extend_from_slice(&0u16.to_be_bytes());
-
-    b.extend_from_slice(&1u16.to_be_bytes());
-    b.extend_from_slice(&4u16.to_be_bytes());
-    b.extend_from_slice(&4u16.to_be_bytes());
-    b.extend_from_slice(&0u16.to_be_bytes());
-    b.extend_from_slice(&1u16.to_be_bytes());
-    b.extend_from_slice(&8u16.to_be_bytes());
-
-    b.extend_from_slice(&1u16.to_be_bytes());
-    b.extend_from_slice(&8u16.to_be_bytes());
-    b.extend_from_slice(&1u16.to_be_bytes());
-    b.extend_from_slice(&14u16.to_be_bytes());
-
-    b.extend_from_slice(&1u16.to_be_bytes());
-    b.extend_from_slice(&1u16.to_be_bytes());
-    b.extend_from_slice(&first_gid.to_be_bytes());
-
-    b.extend_from_slice(&1u16.to_be_bytes());
-    b.extend_from_slice(&4u16.to_be_bytes());
-    b.extend_from_slice(&lig_gid.to_be_bytes());
-    b.extend_from_slice(&2u16.to_be_bytes());
-    b.extend_from_slice(&second_gid.to_be_bytes());
-    b
-}
-
 #[inline]
 pub(crate) fn r_u16(b: &[u8], off: usize) -> Option<u16> {
     if off + 2 <= b.len() {

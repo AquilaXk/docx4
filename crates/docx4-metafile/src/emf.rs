@@ -56,7 +56,10 @@ fn read_xform(b: &[u8], off: usize) -> Result<XForm2D, MetafileError> {
     })
 }
 
-pub fn parse_emf(bytes: &[u8], limits: &MetafileLimits) -> Result<MetafilePicture, MetafileError> {
+pub(crate) fn parse_emf(
+    bytes: &[u8],
+    limits: &MetafileLimits,
+) -> Result<MetafilePicture, MetafileError> {
     if bytes.len() < 88 || r_u32(bytes, 0)? != 1 || &bytes[40..44] != b" EMF" {
         return Err(MetafileError::MalformedHeader("invalid EMR_HEADER"));
     }

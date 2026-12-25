@@ -476,7 +476,7 @@ fn encode_cmap_format12(pairs: &[(u32, u32)]) -> Vec<u8> {
     buf
 }
 
-pub fn sfnt_table_checksum(bytes: &[u8]) -> u32 {
+pub(crate) fn sfnt_table_checksum(bytes: &[u8]) -> u32 {
     let mut sum: u32 = 0;
     let (chunks, rem) = bytes.as_chunks::<4>();
     for &c in chunks {
@@ -490,7 +490,10 @@ pub fn sfnt_table_checksum(bytes: &[u8]) -> u32 {
     sum
 }
 
-pub fn assemble_sfnt_binary(sfnt_version: [u8; 4], tables: &[([u8; 4], Vec<u8>)]) -> Vec<u8> {
+pub(crate) fn assemble_sfnt_binary(
+    sfnt_version: [u8; 4],
+    tables: &[([u8; 4], Vec<u8>)],
+) -> Vec<u8> {
     let num_tables = tables.len() as u16;
     let mut max_pow2 = 1u16;
     let mut entry_selector = 0u16;

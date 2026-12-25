@@ -61,7 +61,7 @@ impl ScanRegion {
     }
 
     /// Creates a rectangular region from a `RectF` rounded to pixel boundaries.
-    pub fn from_rect_f(rect: RectF) -> Self {
+    pub(crate) fn from_rect_f(rect: RectF) -> Self {
         let n = rect.normalized();
         Self::from_rect_i32(
             n.left.floor() as i32,

@@ -21,7 +21,7 @@ impl Default for ImagePhysicalMetadata {
     }
 }
 
-pub fn inspect_physical_metadata(bytes: &[u8]) -> ImagePhysicalMetadata {
+pub(crate) fn inspect_physical_metadata(bytes: &[u8]) -> ImagePhysicalMetadata {
     let mut meta = ImagePhysicalMetadata::default();
     if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         let mut pos = 8usize;
@@ -232,56 +232,4 @@ pub fn apply_exif_orientation(img: &DecodedImage, orientation: u8) -> DecodedIma
         }
         _ => img.clone(),
     }
-}
-
-pub fn quantize_rgba_to_web216_dithered(img: &DecodedImage) -> (Vec<[u8; 3]>, Vec<u8>) {
-    let mut palette = Vec::with_capacity(216);
-    let levels = [0u8, 51, 102, 153, 204, 255];
-    for &r in &levels {
-        for &g in &levels {
-            for &b in &levels {
-                palette.push([r, g, b]);
-            }
-        }
-    }
-
-    let w = img.width as usize;
-    let h = img.height as usize;
-    let mut buf = vec![[0.0f32; 3]; w * h];
-    for (dst, px) in buf.iter_mut().zip(img.rgba.as_chunks::<4>().0) {
-        *dst = [px[0] as f32, px[1] as f32, px[2] as f32];
-    }
-
-    let mut indices = vec![0u8; w * h];
-    for y in 0..h {
-        for x in 0..w {
-            let p = y * w + x;
-            let r = buf[p][0].clamp(0.0, 255.0);
-            let g = buf[p][1].clamp(0.0, 255.0);
-            let b = buf[p][2].clamp(0.0, 255.0);
-            let ri = ((r / 51.0).round() as usize).min(5);
-            let gi = ((g / 51.0).round() as usize).min(5);
-            let bi = ((b / 51.0).round() as usize).min(5);
-            let idx = (ri * 36 + gi * 6 + bi) as u8;
-            indices[p] = idx;
-            let qc = palette[idx as usize];
-            let er = r - qc[0] as f32;
-            let eg = g - qc[1] as f32;
-            let eb = b - qc[2] as f32;
-
-            let mut spread = |nx: isize, ny: isize, weight: f32| {
-                if nx >= 0 && (nx as usize) < w && ny >= 0 && (ny as usize) < h {
-                    let np = (ny as usize) * w + (nx as usize);
-                    buf[np][0] += er * weight;
-                    buf[np][1] += eg * weight;
-                    buf[np][2] += eb * weight;
-                }
-            };
-            spread(x as isize + 1, y as isize, 7.0 / 16.0);
-            spread(x as isize - 1, y as isize + 1, 3.0 / 16.0);
-            spread(x as isize, y as isize + 1, 5.0 / 16.0);
-            spread(x as isize + 1, y as isize + 1, 1.0 / 16.0);
-        }
-    }
-    (palette, indices)
 }

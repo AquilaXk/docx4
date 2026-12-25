@@ -61,7 +61,7 @@ impl PositionedGlyph {
 
     /// Accumulates a `GlyphPosAdjust` delta saturating safely.
     #[inline]
-    pub fn add_value(&mut self, v: GlyphPosAdjust) {
+    pub(crate) fn add_value(&mut self, v: GlyphPosAdjust) {
         self.x_placement = self.x_placement.saturating_add(v.x_placement);
         self.y_placement = self.y_placement.saturating_add(v.y_placement);
         self.x_advance = self.x_advance.saturating_add(v.x_advance);
@@ -186,7 +186,7 @@ impl GposEngine {
     }
 
     /// Returns true if the GPOS table declares a `kern` feature.
-    pub fn has_kern_feature(&self) -> bool {
+    pub(crate) fn has_kern_feature(&self) -> bool {
         self.features.iter().any(|f| &f.tag == b"kern")
     }
 
@@ -1731,7 +1731,11 @@ impl FullKernTable {
     }
 
     /// Applies kerning across a glyph sequence into `PositionedGlyph` advances.
-    pub fn apply_to_positions(&self, glyphs: &[ShapedGlyphItem], pos: &mut [PositionedGlyph]) {
+    pub(crate) fn apply_to_positions(
+        &self,
+        glyphs: &[ShapedGlyphItem],
+        pos: &mut [PositionedGlyph],
+    ) {
         if glyphs.len() < 2 || pos.len() < glyphs.len() {
             return;
         }

@@ -89,7 +89,7 @@ impl CompiledPdfSecurity {
     }
 
     /// Derives the per-object 16-byte key for `(obj_id, gen)` per Algorithm 1.
-    pub fn object_key(&self, obj_id: u32, generation: u16) -> [u8; 16] {
+    pub(crate) fn object_key(&self, obj_id: u32, generation: u16) -> [u8; 16] {
         let mut msg = Vec::with_capacity(25);
         msg.extend_from_slice(&self.file_key);
         msg.push((obj_id & 0xFF) as u8);
@@ -545,7 +545,7 @@ fn unpack_object_stream_inner(
 }
 
 /// Writes a full PDF 1.7 document using compressed `/ObjStm` batches and a `/Type /XRef` stream.
-pub fn finalize_pdf_with_compressed_xref(
+pub(crate) fn finalize_pdf_with_compressed_xref(
     objects: &[Vec<u8>],
     root_id: u32,
     info_id: Option<u32>,

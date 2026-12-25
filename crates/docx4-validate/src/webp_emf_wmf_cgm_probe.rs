@@ -300,7 +300,7 @@ pub fn probe_binary_cgm_stream(bytes: &[u8]) -> Result<VectorOrWebpProbe, &'stat
     })
 }
 
-pub fn validate_package_vector_and_webp_streams(
+pub(crate) fn validate_package_vector_and_webp_streams(
     pkg: &OpcPackage,
     rep: &mut ValidationReport,
 ) -> Vec<(String, VectorOrWebpProbe)> {

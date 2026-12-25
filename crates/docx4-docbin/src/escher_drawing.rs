@@ -89,7 +89,7 @@ pub struct EscherRecordHeader {
 
 impl EscherRecordHeader {
     /// Returns true if `version == 0x0F`, indicating a container record with child records.
-    pub fn is_container(self) -> bool {
+    pub(crate) fn is_container(self) -> bool {
         self.version == 0x0F
     }
 }
@@ -151,7 +151,7 @@ impl EscherRect {
     }
 
     /// Converts twip extents into OOXML EMUs (1 twip = 635 EMU) clamped to safe bounds.
-    pub fn extents_emu(self) -> (i64, i64) {
+    pub(crate) fn extents_emu(self) -> (i64, i64) {
         let cx = (self.width() as i64)
             .saturating_mul(635)
             .clamp(91_440, 12_192_000);
@@ -225,7 +225,10 @@ fn r_i32(b: &[u8], off: usize) -> Option<i32> {
 }
 
 /// Parses an 8-byte Escher record header at `offset`.
-pub fn parse_escher_header(buf: &[u8], offset: usize) -> Result<EscherRecordHeader, EscherError> {
+pub(crate) fn parse_escher_header(
+    buf: &[u8],
+    offset: usize,
+) -> Result<EscherRecordHeader, EscherError> {
     if offset.saturating_add(8) > buf.len() {
         return Err(EscherError::TruncatedRecordHeader { offset });
     }

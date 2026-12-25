@@ -34,7 +34,7 @@ impl RgbaColor {
     }
 
     /// Formats the RGB channels as uppercase 6-character hex.
-    pub fn to_hex(self) -> String {
+    pub(crate) fn to_hex(self) -> String {
         format!("{:02X}{:02X}{:02X}", self.r, self.g, self.b)
     }
 }
@@ -450,7 +450,7 @@ impl GradientFill {
     }
 
     /// Evaluates the interpolated RGBA color at normalized UV coordinates `(u, v)` in `[0, 1]^2`.
-    pub fn sample_at(&self, u: f64, v: f64) -> RgbaColor {
+    pub(crate) fn sample_at(&self, u: f64, v: f64) -> RgbaColor {
         let t = match self.kind {
             GradientKind::Linear { angle_deg } => {
                 let rad = angle_deg.to_radians();
@@ -472,12 +472,13 @@ impl GradientFill {
     }
 
     /// Returns a representative midpoint hex color for single-fill fallback consumers.
-    pub fn representative_hex(&self) -> String {
+    pub(crate) fn representative_hex(&self) -> String {
         self.sample_at(0.5, 0.5).to_hex()
     }
 
     /// Tessellates a linear gradient into `bands` adjacent filled strips inside `bounds`.
-    pub fn tessellate_linear_bands(
+    #[cfg(test)]
+    pub(crate) fn tessellate_linear_bands(
         &self,
         bounds: AabbTwip,
         bands: usize,
@@ -623,7 +624,7 @@ impl PatternFill {
     }
 
     /// Evaluates whether tile pixel `(x, y)` selects the foreground color (`true`) or background (`false`).
-    pub fn sample_bit(self, x: u32, y: u32) -> bool {
+    pub(crate) fn sample_bit(self, x: u32, y: u32) -> bool {
         let (mx, my) = (x & 7, y & 7);
         match self.preset {
             PatternPreset::Pct10 => mx == 0 && my == 0,
@@ -648,7 +649,7 @@ impl PatternFill {
     }
 
     /// Computes the area-averaged representative color across the 8x8 procedural pattern tile.
-    pub fn blended_average_color(self) -> RgbaColor {
+    pub(crate) fn blended_average_color(self) -> RgbaColor {
         let mut fg_hits = 0u32;
         for y in 0..8 {
             for x in 0..8 {

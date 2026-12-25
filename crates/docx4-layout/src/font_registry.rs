@@ -7,11 +7,33 @@ use docx4_ttf::TrueTypeFont;
 use docx4_units::{HalfPt, Twip};
 #[allow(unused_imports)]
 use std::collections::{BTreeMap, HashMap};
+#[cfg(not(target_arch = "wasm32"))]
+use std::ffi::OsStr;
 use std::hash::{Hash, Hasher};
 #[allow(unused_imports)]
 use std::path::Path;
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
+
+/// Style slot for an embedded OpenType/TrueType or `.odttf` font in `word/fontTable.xml`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EmbeddedFontSlot {
+    Regular,
+    Bold,
+    Italic,
+    BoldItalic,
+}
+
+impl EmbeddedFontSlot {
+    fn key_suffix(self) -> &'static str {
+        match self {
+            Self::Regular => "",
+            Self::Bold => "::bold",
+            Self::Italic => "::italic",
+            Self::BoldItalic => "::bold_italic",
+        }
+    }
+}
 
 #[derive(Clone, Default)]
 pub struct TrueTypeFontRegistry {
@@ -24,6 +46,41 @@ pub struct TrueTypeFontRegistry {
     pub named: BTreeMap<String, TrueTypeFont>,
 }
 
+/// Resolves Windows system and per-user font directories from environment variables
+/// (`WINDIR`, `SYSTEMROOT`, `LOCALAPPDATA`), using clean platform path joins.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn windows_font_search_dirs_from_env(
+    windir: Option<&OsStr>,
+    system_root: Option<&OsStr>,
+    local_appdata: Option<&OsStr>,
+    include_default_drive: bool,
+) -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    let mut push_unique = |p: PathBuf| {
+        if !dirs.contains(&p) {
+            dirs.push(p);
+        }
+    };
+    if let Some(wd) = windir.filter(|v| !v.is_empty()) {
+        push_unique(PathBuf::from(wd).join("Fonts"));
+    }
+    if let Some(sr) = system_root.filter(|v| !v.is_empty()) {
+        push_unique(PathBuf::from(sr).join("Fonts"));
+    }
+    if let Some(la) = local_appdata.filter(|v| !v.is_empty()) {
+        push_unique(
+            PathBuf::from(la)
+                .join("Microsoft")
+                .join("Windows")
+                .join("Fonts"),
+        );
+    }
+    if include_default_drive {
+        push_unique(PathBuf::from(r"C:\Windows\Fonts"));
+    }
+    dirs
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn external_font_search_dirs() -> Vec<PathBuf> {
     let mut dirs = Vec::new();
@@ -34,6 +91,17 @@ pub(crate) fn external_font_search_dirs() -> Vec<PathBuf> {
     }
     dirs.push(PathBuf::from("assets/fonts"));
     dirs.push(PathBuf::from("../../assets/fonts"));
+    let win_dirs = windows_font_search_dirs_from_env(
+        std::env::var_os("WINDIR").as_deref(),
+        std::env::var_os("SYSTEMROOT").as_deref(),
+        std::env::var_os("LOCALAPPDATA").as_deref(),
+        cfg!(windows),
+    );
+    for wd in win_dirs {
+        if !dirs.contains(&wd) {
+            dirs.push(wd);
+        }
+    }
     dirs.push(PathBuf::from("/usr/share/fonts/truetype/crosextra"));
     dirs.push(PathBuf::from("/usr/share/fonts/truetype/liberation2"));
     dirs.push(PathBuf::from("/usr/share/fonts/truetype/liberation"));
@@ -49,14 +117,25 @@ pub(crate) fn runtime_font_candidates(
     fallbacks: &[&str],
 ) -> Vec<PathBuf> {
     let mut out = Vec::new();
+    let search_dirs = external_font_search_dirs();
     if let Some(d) = extra_dir {
         out.push(d.join(filename));
     }
-    for d in external_font_search_dirs() {
+    for d in &search_dirs {
         out.push(d.join(filename));
     }
     for &fb in fallbacks {
-        out.push(PathBuf::from(fb));
+        let fb_path = Path::new(fb);
+        if fb_path.is_absolute() || fb.contains('/') || fb.contains('\\') {
+            out.push(PathBuf::from(fb));
+        } else {
+            if let Some(d) = extra_dir {
+                out.push(d.join(fb));
+            }
+            for d in &search_dirs {
+                out.push(d.join(fb));
+            }
+        }
     }
     out
 }
@@ -94,6 +173,8 @@ impl TrueTypeFontRegistry {
                 extra_dir,
                 "Carlito-Regular.ttf",
                 &[
+                    "calibri.ttf",
+                    "arial.ttf",
                     "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
                     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                     "/System/Library/Fonts/Supplemental/Arial.ttf",
@@ -104,6 +185,8 @@ impl TrueTypeFontRegistry {
                 extra_dir,
                 "Carlito-Bold.ttf",
                 &[
+                    "calibrib.ttf",
+                    "arialbd.ttf",
                     "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
                     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
                     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
@@ -113,6 +196,8 @@ impl TrueTypeFontRegistry {
                 extra_dir,
                 "Carlito-Italic.ttf",
                 &[
+                    "calibrii.ttf",
+                    "ariali.ttf",
                     "/usr/share/fonts/truetype/liberation2/LiberationSans-Italic.ttf",
                     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf",
                     "/System/Library/Fonts/Supplemental/Arial Italic.ttf",
@@ -122,6 +207,8 @@ impl TrueTypeFontRegistry {
                 extra_dir,
                 "Carlito-BoldItalic.ttf",
                 &[
+                    "calibriz.ttf",
+                    "arialbi.ttf",
                     "/usr/share/fonts/truetype/liberation2/LiberationSans-BoldItalic.ttf",
                     "/usr/share/fonts/truetype/dejavu/DejaVuSans-BoldOblique.ttf",
                     "/System/Library/Fonts/Supplemental/Arial Bold Italic.ttf",
@@ -134,6 +221,7 @@ impl TrueTypeFontRegistry {
                 "__serif_reg",
                 "LiberationSerif-Regular.ttf",
                 &[
+                    "times.ttf",
                     "/System/Library/Fonts/Supplemental/Times New Roman.ttf",
                     "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
                 ],
@@ -142,6 +230,7 @@ impl TrueTypeFontRegistry {
                 "__serif_bold",
                 "LiberationSerif-Bold.ttf",
                 &[
+                    "timesbd.ttf",
                     "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
                     "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
                 ],
@@ -150,6 +239,7 @@ impl TrueTypeFontRegistry {
                 "__serif_italic",
                 "LiberationSerif-Italic.ttf",
                 &[
+                    "timesi.ttf",
                     "/System/Library/Fonts/Supplemental/Times New Roman Italic.ttf",
                     "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf",
                 ],
@@ -158,6 +248,7 @@ impl TrueTypeFontRegistry {
                 "__serif_bold_italic",
                 "LiberationSerif-BoldItalic.ttf",
                 &[
+                    "timesbi.ttf",
                     "/System/Library/Fonts/Supplemental/Times New Roman Bold Italic.ttf",
                     "/usr/share/fonts/truetype/dejavu/DejaVuSerif-BoldItalic.ttf",
                 ],
@@ -166,6 +257,8 @@ impl TrueTypeFontRegistry {
                 "__cambria_reg",
                 "Caladea-Regular.ttf",
                 &[
+                    "cambria.ttc",
+                    "georgia.ttf",
                     "/System/Library/Fonts/Supplemental/Georgia.ttf",
                     "/System/Library/Fonts/Supplemental/Times New Roman.ttf",
                 ],
@@ -174,6 +267,8 @@ impl TrueTypeFontRegistry {
                 "__cambria_bold",
                 "Caladea-Bold.ttf",
                 &[
+                    "cambriab.ttf",
+                    "georgiab.ttf",
                     "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
                     "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
                 ],
@@ -182,6 +277,8 @@ impl TrueTypeFontRegistry {
                 "__cambria_italic",
                 "Caladea-Italic.ttf",
                 &[
+                    "cambriai.ttf",
+                    "georgiai.ttf",
                     "/System/Library/Fonts/Supplemental/Georgia Italic.ttf",
                     "/System/Library/Fonts/Supplemental/Times New Roman Italic.ttf",
                 ],
@@ -190,6 +287,8 @@ impl TrueTypeFontRegistry {
                 "__cambria_bold_italic",
                 "Caladea-BoldItalic.ttf",
                 &[
+                    "cambriaz.ttf",
+                    "georgiaz.ttf",
                     "/System/Library/Fonts/Supplemental/Georgia Bold Italic.ttf",
                     "/System/Library/Fonts/Supplemental/Times New Roman Bold Italic.ttf",
                 ],
@@ -197,17 +296,22 @@ impl TrueTypeFontRegistry {
             (
                 "__sans_reg",
                 "LiberationSans-Regular.ttf",
-                &["/System/Library/Fonts/Supplemental/Arial.ttf"],
+                &["arial.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf"],
             ),
             (
                 "__sans_bold",
                 "LiberationSans-Bold.ttf",
-                &["/System/Library/Fonts/Supplemental/Arial Bold.ttf"],
+                &[
+                    "arialbd.ttf",
+                    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+                ],
             ),
             (
                 "__mono_reg",
                 "LiberationMono-Regular.ttf",
                 &[
+                    "cour.ttf",
+                    "consola.ttf",
                     "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
                     "/System/Library/Fonts/Supplemental/Courier New.ttf",
                 ],
@@ -216,6 +320,8 @@ impl TrueTypeFontRegistry {
                 "__mono_bold",
                 "LiberationMono-Bold.ttf",
                 &[
+                    "courbd.ttf",
+                    "consolab.ttf",
                     "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
                     "/System/Library/Fonts/Supplemental/Courier New Bold.ttf",
                 ],
@@ -239,9 +345,15 @@ impl TrueTypeFontRegistry {
             cjk_reg_cands.push((d.join("NotoSansKR-Regular.ttf"), 0));
             cjk_reg_cands.push((d.join("NotoSansKR-Regular.otf"), 0));
             cjk_reg_cands.push((d.join("NotoSansCJK-Regular.ttc"), 1));
+            cjk_reg_cands.push((d.join("malgun.ttf"), 0));
+            cjk_reg_cands.push((d.join("gulim.ttc"), 0));
+            cjk_reg_cands.push((d.join("meiryo.ttc"), 0));
+            cjk_reg_cands.push((d.join("msyh.ttc"), 0));
             cjk_bold_cands.push((d.join("NotoSansKR-Bold.ttf"), 0));
             cjk_bold_cands.push((d.join("NotoSansKR-Bold.otf"), 0));
             cjk_bold_cands.push((d.join("NotoSansCJK-Bold.ttc"), 1));
+            cjk_bold_cands.push((d.join("malgunbd.ttf"), 0));
+            cjk_bold_cands.push((d.join("msyhbd.ttc"), 0));
         }
         cjk_reg_cands.push((
             PathBuf::from("/System/Library/Fonts/AppleSDGothicNeo.ttc"),
@@ -303,7 +415,30 @@ impl TrueTypeFontRegistry {
         Ok(())
     }
 
-    pub fn select_font(&self, family: &str, bold: bool, sample_ch: char) -> Option<&TrueTypeFont> {
+    /// Decodes and registers an embedded font stream (plain SFNT `.ttf`/`.otf`, WOFF 1.0,
+    /// or ECMA-376 Part 2 §14.2.1 GUID-XOR obfuscated `.odttf`) for `family` and `slot`.
+    pub fn register_embedded_font_bytes(
+        &mut self,
+        family: &str,
+        slot: EmbeddedFontSlot,
+        bytes: &[u8],
+        font_key_guid: Option<&str>,
+    ) -> Result<(), docx4_ttf::TtfError> {
+        let parsed = TrueTypeFont::parse_embedded_or_web(bytes, 0, font_key_guid)?;
+        let key = format!("{}{}", family, slot.key_suffix());
+        if slot == EmbeddedFontSlot::Regular && self.latin_regular.is_none() {
+            self.latin_regular = Some(parsed.clone());
+        }
+        self.named.insert(key, parsed);
+        Ok(())
+    }
+
+    pub(crate) fn select_font(
+        &self,
+        family: &str,
+        bold: bool,
+        sample_ch: char,
+    ) -> Option<&TrueTypeFont> {
         self.select_font_styled(family, bold, false, sample_ch).0
     }
 
@@ -314,6 +449,9 @@ impl TrueTypeFontRegistry {
         italic: bool,
         sample_ch: char,
     ) -> (Option<&TrueTypeFont>, bool) {
+        if let Some(hit) = self.select_exact_family_slot(family, bold, italic, sample_ch) {
+            return hit;
+        }
         if let Some(f) = self.named.get(family) {
             if f.glyph_id(sample_ch) != 0 {
                 return (Some(f), italic);
@@ -369,6 +507,46 @@ impl TrueTypeFontRegistry {
                 .or(self.latin_regular.as_ref()),
             italic,
         )
+    }
+
+    fn select_exact_family_slot(
+        &self,
+        family: &str,
+        bold: bool,
+        italic: bool,
+        sample_ch: char,
+    ) -> Option<(Option<&TrueTypeFont>, bool)> {
+        let lookup =
+            |slot: EmbeddedFontSlot, synth_it: bool| -> Option<(Option<&TrueTypeFont>, bool)> {
+                let key = format!("{}{}", family, slot.key_suffix());
+                let f = self.named.get(&key).or_else(|| {
+                    self.named
+                        .iter()
+                        .find(|(k, _)| k.eq_ignore_ascii_case(&key))
+                        .map(|(_, v)| v)
+                })?;
+                if f.glyph_id(sample_ch) != 0 || sample_ch == ' ' {
+                    Some((Some(f), synth_it))
+                } else {
+                    None
+                }
+            };
+        if bold && italic {
+            if let Some(hit) = lookup(EmbeddedFontSlot::BoldItalic, false) {
+                return Some(hit);
+            }
+        }
+        if italic {
+            if let Some(hit) = lookup(EmbeddedFontSlot::Italic, false) {
+                return Some(hit);
+            }
+        }
+        if bold {
+            if let Some(hit) = lookup(EmbeddedFontSlot::Bold, italic) {
+                return Some(hit);
+            }
+        }
+        lookup(EmbeddedFontSlot::Regular, italic)
     }
 
     fn select_named_family_variant(
@@ -452,10 +630,17 @@ impl FontMetricsProvider for TrueTypeFontRegistry {
             || font_family.contains("굴림");
         let probe_ch = if is_ea { '가' } else { 'A' };
         if let Some(f) = self.select_font(font_family, bold, probe_ch) {
+            let eff_asc = if f.use_typo_metrics {
+                f.s_typo_ascender
+            } else if f.hhea_ascender > 0 {
+                f.hhea_ascender
+            } else {
+                f.s_typo_ascender
+            };
             OpenTypeVerticalMetrics {
                 units_per_em: f.units_per_em,
                 use_typo_metrics: f.use_typo_metrics,
-                s_typo_ascender: f.s_typo_ascender,
+                s_typo_ascender: eff_asc,
                 s_typo_descender: f.s_typo_descender,
                 s_typo_line_gap: f.s_typo_line_gap,
                 us_win_ascent: f.us_win_ascent,

@@ -29,94 +29,172 @@ use std::collections::{BTreeMap, BTreeSet};
 use docx4_opc::{ContentTypesManifest, OpcError, OpcPackage, PackageLimits};
 use docx4_xml::{XmlElement, XmlLimits};
 
+#[doc(hidden)]
 pub mod accessibility_wcag_checker;
+#[doc(hidden)]
 pub mod altchunk_subdoc_merge_rules;
+#[doc(hidden)]
 pub mod bibliography_citation_validator;
+#[doc(hidden)]
 pub mod budget_tracker;
-pub mod calibration_contract_suite;
+mod calibration_contract_suite;
+#[doc(hidden)]
 pub mod chart_data_formula_rules;
-pub mod chart_diagram_validator;
+mod chart_diagram_validator;
+#[doc(hidden)]
 pub mod content_types_manifest_rules;
-pub mod contracts;
+mod contracts;
+#[doc(hidden)]
 pub mod custom_xml_schema_binding_rules;
-pub mod deep_suite_orchestrator;
+mod deep_suite_orchestrator;
+#[doc(hidden)]
 pub mod differential_corpus_grader;
+#[doc(hidden)]
 pub mod dml_anchor_wrap_validator;
+#[doc(hidden)]
 pub mod dml_effect_3d_validator;
+#[doc(hidden)]
 pub mod dml_preset_geom_validator;
+#[doc(hidden)]
 pub mod docprops_metadata_validator;
+#[doc(hidden)]
 pub mod drawingml_fill_line_rules;
+#[doc(hidden)]
 pub mod drawingml_shape_text_rules;
+#[doc(hidden)]
 pub mod drawingml_table_style_rules;
+#[doc(hidden)]
 pub mod element_contracts;
+#[doc(hidden)]
 pub mod enum_domains;
+#[doc(hidden)]
 pub mod field_rules;
+#[doc(hidden)]
 pub mod field_switch_syntax_validator;
+#[doc(hidden)]
 pub mod font_odttf_validator;
+#[doc(hidden)]
 pub mod font_panose_unicode_sig_rules;
+#[doc(hidden)]
 pub mod footnote_numbering_restart_rules;
+#[doc(hidden)]
 pub mod glossary_isolation_rules;
+#[doc(hidden)]
 pub mod grammar_dml;
+#[doc(hidden)]
 pub mod grammar_wml;
+#[doc(hidden)]
 pub mod header_footer_field_page_rules;
+#[doc(hidden)]
 pub mod hyperlink_bookmark_anchor_rules;
+#[doc(hidden)]
 pub mod id_spaces;
-pub mod incremental_package_diff_validator;
+mod incremental_package_diff_validator;
+#[doc(hidden)]
 pub mod link_accessibility_audit;
+#[doc(hidden)]
 pub mod list_numbering_fsm_validator;
+#[doc(hidden)]
 pub mod list_override_counter_simulator;
+#[doc(hidden)]
 pub mod macro_vba_signature_validator;
+#[doc(hidden)]
 pub mod math_font_unicode_range_rules;
+#[doc(hidden)]
 pub mod mc_alternate_content_rules;
+#[doc(hidden)]
 pub mod media_admission;
+#[doc(hidden)]
 pub mod media_exif_dpi_icc_validator;
+#[doc(hidden)]
 pub mod media_workspace_crossref;
+#[doc(hidden)]
 pub mod notes_endnotes_rules;
+#[doc(hidden)]
 pub mod numbering_style_crossref;
+#[doc(hidden)]
 pub mod observation_evidence_registry;
+#[doc(hidden)]
 pub mod odf_rtf_container_admission;
+#[doc(hidden)]
 pub mod ole_compound_inspector;
+#[doc(hidden)]
 pub mod omml_math_validator;
+#[doc(hidden)]
 pub mod omml_structural_arity_rules;
-pub mod package_determinism_canonical_audit;
+mod package_determinism_canonical_audit;
+#[doc(hidden)]
 pub mod page_geometry_column_solver_audit;
+#[doc(hidden)]
 pub mod paragraph_run_prop_validator;
+#[doc(hidden)]
 pub mod part_graph;
+#[doc(hidden)]
 pub mod part_ownership;
+#[doc(hidden)]
 pub mod png_jpeg_gif_bmp_probe;
+#[doc(hidden)]
 pub mod prop_constraints;
-pub mod recognizer;
-pub mod recognizer_cli_report;
+mod recognizer;
+mod recognizer_cli_report;
+#[doc(hidden)]
 pub mod relationship_graph_invariants;
-pub mod repair_planner_engine;
+mod repair_planner_engine;
+#[doc(hidden)]
 pub mod report_formatter_rich;
+#[doc(hidden)]
 pub mod revision_comment_people_rules;
+#[doc(hidden)]
 pub mod ruby_bidi_eastasian_rules;
-pub mod scan_streaming;
+mod scan_streaming;
+#[doc(hidden)]
 pub mod sdt_customxml_validator;
+#[doc(hidden)]
 pub mod sect_header_footer_rules;
+#[doc(hidden)]
 pub mod section_page_border_grid_rules;
+#[doc(hidden)]
 pub mod settings_compat_validator;
+#[doc(hidden)]
 pub mod shape_connector_routing_rules;
+#[doc(hidden)]
 pub mod smartart_diagram_graph_rules;
-pub mod streaming_fsm_bridge;
+mod streaming_fsm_bridge;
+#[doc(hidden)]
 pub mod strict_iso29500_fsm;
+#[doc(hidden)]
 pub mod strict_map;
+#[doc(hidden)]
 pub mod strict_transitional_migration_auditor;
+#[doc(hidden)]
 pub mod style_conditional_cascade_rules;
+#[doc(hidden)]
 pub mod table_cell_formula_eval_rules;
+#[doc(hidden)]
 pub mod table_grid_border_validator;
+#[doc(hidden)]
 pub mod table_rules;
+#[doc(hidden)]
 pub mod textbox_shape_story_rules;
+#[doc(hidden)]
 pub mod theme_color_validator;
+#[doc(hidden)]
 pub mod tiff_bigtiff_probe;
+#[doc(hidden)]
 pub mod transitional_wml_fsm;
+#[doc(hidden)]
 pub mod uri_resolution;
+#[doc(hidden)]
 pub mod vml_ole_form_rules;
+#[doc(hidden)]
 pub mod webp_emf_wmf_cgm_probe;
+#[doc(hidden)]
 pub mod wml_drawing_zorder_overlap_audit;
+#[doc(hidden)]
 pub mod word_extensions_w14_w16_rules;
+#[doc(hidden)]
 pub mod wordml2003_flatopc_validator;
+#[doc(hidden)]
 pub mod xml_namespace_lexical_rules;
 
 pub use calibration_contract_suite::{

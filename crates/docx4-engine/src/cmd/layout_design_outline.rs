@@ -11,7 +11,7 @@ use docx4_units::Twip;
 use std::collections::BTreeMap;
 
 /// Dispatches all `layout.*`, `design.*`, `outline.*`, `list.*`, `hf.*`, and `defaults.*` commands.
-pub fn dispatch_layout_design_outline(
+pub(crate) fn dispatch_layout_design_outline(
     tab: &mut ManagedDocumentTab,
     cmd_id: &str,
     args: &BTreeMap<String, CmdVal>,

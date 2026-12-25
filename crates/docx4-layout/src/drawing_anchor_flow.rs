@@ -6,7 +6,6 @@ pub enum AnchorWrapKind {
     TopAndBottom,
     Square,
     Tight,
-    Through,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,7 +20,7 @@ pub struct PlacedAnchorObstacle {
     pub allow_overlap: bool,
 }
 
-pub fn resolve_non_overlapping_anchor_y(
+pub(crate) fn resolve_non_overlapping_anchor_y(
     proposed_y_twip: i32,
     height_twip: i32,
     x0_twip: i32,
@@ -49,7 +48,7 @@ pub fn resolve_non_overlapping_anchor_y(
     y
 }
 
-pub fn available_horizontal_bands(
+pub(crate) fn available_horizontal_bands(
     col_x0_twip: i32,
     col_x1_twip: i32,
     band_y0_twip: i32,

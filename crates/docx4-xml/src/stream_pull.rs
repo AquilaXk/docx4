@@ -503,7 +503,7 @@ impl<'a> XmlPullReader<'a> {
         })
     }
 
-    pub fn collect_into_document(&mut self) -> Result<XmlDocument, XmlError> {
+    pub(crate) fn collect_into_document(&mut self) -> Result<XmlDocument, XmlError> {
         let mut decl: Option<String> = None;
         let mut stack: Vec<XmlElement> = Vec::new();
         let mut root_opt: Option<XmlElement> = None;

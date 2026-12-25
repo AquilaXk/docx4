@@ -82,7 +82,7 @@ impl JsonVal {
         }
     }
 
-    pub fn from_cmd_val(v: &CmdVal) -> Self {
+    pub(crate) fn from_cmd_val(v: &CmdVal) -> Self {
         match v {
             CmdVal::Null => Self::Null,
             CmdVal::Bool(b) => Self::Bool(*b),

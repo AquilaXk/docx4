@@ -67,7 +67,7 @@ fn import_mathml_bytes_to_docx_inner(mml_bytes: &[u8]) -> Result<Vec<u8>, String
     ir_to_docx_bytes(&ir).map_err(String::from)
 }
 
-pub fn render_ir_to_latex(ir: &IntermediateDoc) -> String {
+pub(crate) fn render_ir_to_latex(ir: &IntermediateDoc) -> String {
     let bs = '\\';
     let mut out = format!("{bs}documentclass{{article}}\n");
     if let Some(t) = &ir.title {
@@ -226,7 +226,7 @@ fn escape_tex(s: &str) -> String {
     out
 }
 
-pub fn parse_latex_doc_to_ir(src: &str) -> IntermediateDoc {
+pub(crate) fn parse_latex_doc_to_ir(src: &str) -> IntermediateDoc {
     let mut ir = IntermediateDoc::default();
     for line in src.lines() {
         let t = line.trim();

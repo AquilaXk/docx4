@@ -36,7 +36,7 @@ pub struct PdfOutputIntentSpec {
 
 impl PdfOutputIntentSpec {
     /// Standard sRGB IEC61966-2.1 output intent for PDF/A-2b and PDF/A-2u.
-    pub fn srgb_pdfa() -> Self {
+    pub(crate) fn srgb_pdfa() -> Self {
         Self {
             subtype: OutputIntentSubtype::PdfA1,
             condition_identifier: String::from("sRGB IEC61966-2.1"),
@@ -214,7 +214,7 @@ fn validate_icc_profile_inner(icc: &[u8]) -> Result<usize, String> {
 
 /// Converts a single sRGB channel `[0.0, 1.0]` to linear light `[0.0, 1.0]`.
 #[inline]
-pub fn srgb_channel_to_linear(c: f64) -> f64 {
+pub(crate) fn srgb_channel_to_linear(c: f64) -> f64 {
     let v = c.clamp(0.0, 1.0);
     if v <= 0.04045 {
         v / 12.92
@@ -225,7 +225,7 @@ pub fn srgb_channel_to_linear(c: f64) -> f64 {
 
 /// Converts a single linear light channel `[0.0, 1.0]` back to sRGB `[0.0, 1.0]`.
 #[inline]
-pub fn linear_channel_to_srgb(c: f64) -> f64 {
+pub(crate) fn linear_channel_to_srgb(c: f64) -> f64 {
     let v = c.clamp(0.0, 1.0);
     if v <= 0.003_130_8 {
         v * 12.92
@@ -235,7 +235,7 @@ pub fn linear_channel_to_srgb(c: f64) -> f64 {
 }
 
 /// Converts sRGB `[r, g, b]` to CIE XYZ (D65 illuminant).
-pub fn srgb_to_xyz_d65(rgb: [f64; 3]) -> [f64; 3] {
+pub(crate) fn srgb_to_xyz_d65(rgb: [f64; 3]) -> [f64; 3] {
     let r = srgb_channel_to_linear(rgb[0]);
     let g = srgb_channel_to_linear(rgb[1]);
     let b = srgb_channel_to_linear(rgb[2]);
@@ -247,7 +247,7 @@ pub fn srgb_to_xyz_d65(rgb: [f64; 3]) -> [f64; 3] {
 }
 
 /// Adapts CIE XYZ from D65 to D50 using the Bradford chromatic adaptation matrix.
-pub fn xyz_d65_to_d50_bradford(xyz: [f64; 3]) -> [f64; 3] {
+pub(crate) fn xyz_d65_to_d50_bradford(xyz: [f64; 3]) -> [f64; 3] {
     [
         1.047_811_2 * xyz[0] + 0.022_886_6 * xyz[1] - 0.050_127_0 * xyz[2],
         0.029_542_4 * xyz[0] + 0.990_484_4 * xyz[1] - 0.017_049_1 * xyz[2],
@@ -256,7 +256,7 @@ pub fn xyz_d65_to_d50_bradford(xyz: [f64; 3]) -> [f64; 3] {
 }
 
 /// Converts CIE XYZ (D50) to CIE `L*a*b*`.
-pub fn xyz_d50_to_lab(xyz: [f64; 3]) -> [f64; 3] {
+pub(crate) fn xyz_d50_to_lab(xyz: [f64; 3]) -> [f64; 3] {
     let f = |t: f64| {
         if t > 0.008_856 {
             t.cbrt()
@@ -365,7 +365,7 @@ fn build_devicen_ps_tint_function(inks: &[(&str, [f32; 4])]) -> String {
 pub type CompiledColorSpaces = (Vec<(u32, Vec<u8>)>, Vec<(String, u32)>);
 
 /// Compiles custom `PdfColorSpaceSpec` entries into indirect objects and `/ColorSpace` map entries.
-pub fn compile_custom_color_spaces(
+pub(crate) fn compile_custom_color_spaces(
     specs: &[(String, PdfColorSpaceSpec)],
     first_free_id: u32,
 ) -> CompiledColorSpaces {
@@ -386,7 +386,7 @@ pub fn compile_custom_color_spaces(
 }
 
 /// Adapts CIE XYZ from D50 back to D65 using the inverse Bradford matrix.
-pub fn xyz_d50_to_d65_bradford(xyz: [f64; 3]) -> [f64; 3] {
+pub(crate) fn xyz_d50_to_d65_bradford(xyz: [f64; 3]) -> [f64; 3] {
     [
         0.955_576_6 * xyz[0] - 0.023_039_3 * xyz[1] + 0.063_163_6 * xyz[2],
         -0.028_289_5 * xyz[0] + 1.009_941_6 * xyz[1] + 0.021_007_7 * xyz[2],
@@ -395,7 +395,7 @@ pub fn xyz_d50_to_d65_bradford(xyz: [f64; 3]) -> [f64; 3] {
 }
 
 /// Converts CIE XYZ (D65) back to clamped sRGB `[r, g, b]`.
-pub fn xyz_d65_to_srgb(xyz: [f64; 3]) -> [f64; 3] {
+pub(crate) fn xyz_d65_to_srgb(xyz: [f64; 3]) -> [f64; 3] {
     let r = 3.240_454_2 * xyz[0] - 1.537_138_5 * xyz[1] - 0.498_531_4 * xyz[2];
     let g = -0.969_266_0 * xyz[0] + 1.876_010_8 * xyz[1] + 0.041_556_0 * xyz[2];
     let b = 0.055_643_4 * xyz[0] - 0.204_025_9 * xyz[1] + 1.057_225_2 * xyz[2];
@@ -407,7 +407,7 @@ pub fn xyz_d65_to_srgb(xyz: [f64; 3]) -> [f64; 3] {
 }
 
 /// Converts CIE `L*a*b*` (D50) back to CIE XYZ (D50).
-pub fn lab_to_xyz_d50(lab: [f64; 3]) -> [f64; 3] {
+pub(crate) fn lab_to_xyz_d50(lab: [f64; 3]) -> [f64; 3] {
     let fy = (lab[0] + 16.0) / 116.0;
     let fx = fy + lab[1] / 500.0;
     let fz = fy - lab[2] / 200.0;

@@ -7,9 +7,9 @@
 
 #![forbid(unsafe_code)]
 
-pub mod navigation_clipboard;
-pub mod revision_engine;
-pub mod transaction_log;
+mod navigation_clipboard;
+mod revision_engine;
+mod transaction_log;
 
 pub use navigation_clipboard::{
     build_paste_deltas, copy_selection_to_fragment, extract_selected_text, move_selection_by,

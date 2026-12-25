@@ -52,7 +52,7 @@ impl XForm2D {
         )
     }
 
-    pub fn scale_factor(self) -> f32 {
+    pub(crate) fn scale_factor(self) -> f32 {
         ((self.m11 * self.m11 + self.m12 * self.m12).sqrt()
             + (self.m21 * self.m21 + self.m22 * self.m22).sqrt())
             * 0.5
@@ -141,7 +141,7 @@ impl GdiPlaybackContext {
         }
     }
 
-    pub fn push_cmd(&mut self, cmd: MetafileCommand) -> Result<(), MetafileError> {
+    pub(crate) fn push_cmd(&mut self, cmd: MetafileCommand) -> Result<(), MetafileError> {
         if self.commands.len() >= self.limits.max_commands {
             return Err(MetafileError::CommandLimitExceeded {
                 count: self.commands.len() + 1,
@@ -175,7 +175,7 @@ impl GdiPlaybackContext {
         Ok(())
     }
 
-    pub fn store_object_first_free(&mut self, obj: GdiObject) -> u32 {
+    pub(crate) fn store_object_first_free(&mut self, obj: GdiObject) -> u32 {
         for (idx, slot) in self.objects.iter_mut().enumerate() {
             if slot.is_none() {
                 *slot = Some(obj);
@@ -192,7 +192,7 @@ impl GdiPlaybackContext {
         }
     }
 
-    pub fn store_object_at(&mut self, index: u32, obj: GdiObject) {
+    pub(crate) fn store_object_at(&mut self, index: u32, obj: GdiObject) {
         let idx = index as usize;
         if idx >= MAX_GDI_SLOTS {
             return;
@@ -203,14 +203,14 @@ impl GdiPlaybackContext {
         self.objects[idx] = Some(obj);
     }
 
-    pub fn delete_object(&mut self, index: u32) {
+    pub(crate) fn delete_object(&mut self, index: u32) {
         let idx = index as usize;
         if idx < self.objects.len() {
             self.objects[idx] = None;
         }
     }
 
-    pub fn select_object(&mut self, handle: u32) {
+    pub(crate) fn select_object(&mut self, handle: u32) {
         if (handle & 0x8000_0000) != 0 {
             match handle & 0x7FFF_FFFF {
                 0 => self.state.brush = BrushSpec::Solid(ColorRgba::WHITE),
@@ -273,7 +273,7 @@ impl GdiPlaybackContext {
         }
     }
 
-    pub fn map_point(&self, lx: f32, ly: f32) -> PointF {
+    pub(crate) fn map_point(&self, lx: f32, ly: f32) -> PointF {
         let (wx, wy) = self.state.world_xform.apply(lx, ly);
         let wx_ext = if self.state.win_ext.0.abs() < 1e-4 {
             1.0
@@ -290,7 +290,7 @@ impl GdiPlaybackContext {
         PointF { x, y }
     }
 
-    pub fn map_rect(&self, l: f32, t: f32, r: f32, b: f32) -> RectF {
+    pub(crate) fn map_rect(&self, l: f32, t: f32, r: f32, b: f32) -> RectF {
         let p0 = self.map_point(l, t);
         let p1 = self.map_point(r, b);
         RectF {
@@ -302,13 +302,13 @@ impl GdiPlaybackContext {
         .normalized()
     }
 
-    pub fn map_scalar(&self, d: f32) -> f32 {
+    pub(crate) fn map_scalar(&self, d: f32) -> f32 {
         let wx_ext = self.state.win_ext.0.abs().max(1.0);
         let scale = (self.state.vp_ext.0.abs() / wx_ext) * self.state.world_xform.scale_factor();
         (d * scale).abs().max(5.0)
     }
 
-    pub fn active_pen(&self) -> Option<PenSpec> {
+    pub(crate) fn active_pen(&self) -> Option<PenSpec> {
         if self.state.pen.style == LineDashStyle::Null {
             None
         } else {
@@ -318,7 +318,7 @@ impl GdiPlaybackContext {
         }
     }
 
-    pub fn active_brush(&self) -> Option<BrushSpec> {
+    pub(crate) fn active_brush(&self) -> Option<BrushSpec> {
         match &self.state.brush {
             BrushSpec::Null => None,
             other => Some(other.clone()),

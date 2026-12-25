@@ -67,7 +67,7 @@ impl Drop for AgileEncryptParams {
 }
 
 impl AgileEncryptParams {
-    pub fn generate_random() -> Result<Self, CryptoError> {
+    pub(crate) fn generate_random() -> Result<Self, CryptoError> {
         Self::generate_random_with_spins(100_000)
     }
 
@@ -100,7 +100,7 @@ impl AgileEncryptParams {
     }
 }
 
-pub fn encode_utf16le(pw: &str) -> Vec<u8> {
+pub(crate) fn encode_utf16le(pw: &str) -> Vec<u8> {
     let mut out = Vec::with_capacity(pw.len() * 2);
     for u in pw.encode_utf16() {
         out.extend_from_slice(&u.to_le_bytes());
@@ -108,7 +108,7 @@ pub fn encode_utf16le(pw: &str) -> Vec<u8> {
     out
 }
 
-pub fn adjust_size(bytes: &[u8], target_len: usize, pad_byte: u8) -> Vec<u8> {
+pub(crate) fn adjust_size(bytes: &[u8], target_len: usize, pad_byte: u8) -> Vec<u8> {
     let safe_target = target_len.min(MAX_ADJUST_BYTES);
     if bytes.len() >= safe_target {
         bytes[..safe_target].to_vec()

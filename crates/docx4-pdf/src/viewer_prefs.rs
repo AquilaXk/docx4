@@ -208,7 +208,7 @@ impl PdfViewerPrefs {
         }
     }
 
-    pub fn has_non_default_entries(&self) -> bool {
+    pub(crate) fn has_non_default_entries(&self) -> bool {
         self.hide_toolbar
             || self.hide_menubar
             || self.hide_window_ui

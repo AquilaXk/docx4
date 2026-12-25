@@ -19,6 +19,7 @@
 
 pub mod c14n_digest;
 pub mod dom_diff_engine;
+#[doc(hidden)]
 pub mod dom_patch;
 pub mod exc_c14n_validator;
 pub mod mc_preprocessor;
@@ -26,6 +27,7 @@ pub mod push_parser;
 pub mod stream_pull;
 pub mod stream_writer;
 pub mod swar_scan;
+#[doc(hidden)]
 pub mod xpath_query;
 pub mod xsd_datatypes;
 

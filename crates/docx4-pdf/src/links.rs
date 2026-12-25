@@ -47,7 +47,11 @@ pub struct PdfLinkAnnot {
 }
 
 impl PdfLinkAnnot {
-    pub fn external_uri(page_index: usize, rect_pt: [f64; 4], uri: impl Into<String>) -> Self {
+    pub(crate) fn external_uri(
+        page_index: usize,
+        rect_pt: [f64; 4],
+        uri: impl Into<String>,
+    ) -> Self {
         Self {
             page_index,
             rect_pt,
@@ -60,7 +64,7 @@ impl PdfLinkAnnot {
         }
     }
 
-    pub fn internal_xyz(
+    pub(crate) fn internal_xyz(
         page_index: usize,
         rect_pt: [f64; 4],
         dest_page: usize,

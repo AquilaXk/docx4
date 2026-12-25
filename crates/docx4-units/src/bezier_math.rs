@@ -131,7 +131,7 @@ fn quad_extremum_t(v0: f64, v1: f64, v2: f64) -> Option<f64> {
 }
 
 /// Evaluates cubic Bezier arc length over `[t0, t1]` using 5-point Gauss-Legendre quadrature.
-pub fn cubic_arc_length_gauss5(curve: CubicBezier2F, t0: f64, t1: f64) -> f64 {
+pub(crate) fn cubic_arc_length_gauss5(curve: CubicBezier2F, t0: f64, t1: f64) -> f64 {
     let half = 0.5 * (t1 - t0);
     let mid = 0.5 * (t0 + t1);
     let mut sum = 0.0;
@@ -191,7 +191,7 @@ impl CubicArcLengthLut {
     }
 
     /// Solves parameter `t` in `[0, 1]` corresponding to arc-length `target_s`.
-    pub fn t_at_length(&self, target_s: f64) -> f64 {
+    pub(crate) fn t_at_length(&self, target_s: f64) -> f64 {
         let total = self.total_length();
         if total <= 1e-12 || target_s <= 0.0 {
             return 0.0;

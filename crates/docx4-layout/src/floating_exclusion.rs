@@ -92,7 +92,7 @@ pub struct ResolvedFloatingAnchor {
 impl ResolvedFloatingAnchor {
     /// Returns the outer bounding box including text-wrap distance margins.
     #[inline]
-    pub fn padded_bounds(&self) -> AabbTwip {
+    pub(crate) fn padded_bounds(&self) -> AabbTwip {
         AabbTwip {
             min_x: Twip(self.x.0 - self.dist_left.0),
             min_y: Twip(self.y.0 - self.dist_top.0),
@@ -102,7 +102,7 @@ impl ResolvedFloatingAnchor {
     }
 
     /// Converts this anchor to a `PlacedAnchorObstacle` for `drawing_anchor_flow` queries.
-    pub fn to_flow_obstacle(&self) -> PlacedAnchorObstacle {
+    pub(crate) fn to_flow_obstacle(&self) -> PlacedAnchorObstacle {
         let wrap = match self.wrap_mode {
             DrawingWrapMode::WrapNone | DrawingWrapMode::Inline => AnchorWrapKind::None,
             DrawingWrapMode::WrapTopAndBottom => AnchorWrapKind::TopAndBottom,

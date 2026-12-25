@@ -32,7 +32,7 @@ impl EnvelopePreset {
         Self::B5,
     ];
 
-    pub fn dimensions_twip(self) -> (Twip, Twip) {
+    pub(crate) fn dimensions_twip(self) -> (Twip, Twip) {
         match self {
             Self::Com10 => (Twip(13680), Twip(5940)),
             Self::Com9 => (Twip(12780), Twip(5580)),
@@ -422,11 +422,25 @@ fn eval_block_for_record(
             nt.recompute_summary_mask();
             Block::Table(nt)
         }
+        Block::Sdt(s) => {
+            let mut ns = s.clone();
+            let mut nblocks = Vec::with_capacity(s.blocks.len());
+            for cb in &s.blocks {
+                let eb = eval_block_for_record(cb, records, cursor, rec_no, seq_no, skip_out);
+                if *skip_out {
+                    return Block::Sdt(ns);
+                }
+                nblocks.push(eb);
+            }
+            ns.blocks = nblocks;
+            ns.recompute_summary_mask();
+            Block::Sdt(ns)
+        }
         Block::Opaque(el) => Block::Opaque(el.clone()),
     }
 }
 
-pub fn expand_merge_tokens_in_str(
+pub(crate) fn expand_merge_tokens_in_str(
     input: &str,
     records: &[BTreeMap<String, String>],
     cursor: &mut usize,

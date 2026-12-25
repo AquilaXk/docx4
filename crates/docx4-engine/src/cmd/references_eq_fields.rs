@@ -17,7 +17,7 @@ use docx4_omml::{parse_latex_math_to_omml, serialize_omath_para_xml, MathJustifi
 use std::collections::BTreeMap;
 
 /// Dispatches all `references.*`, `equation.*`, and `fields.*` commands.
-pub fn dispatch_references_eq_fields(
+pub(crate) fn dispatch_references_eq_fields(
     tab: &mut ManagedDocumentTab,
     cmd_id: &str,
     args: &BTreeMap<String, CmdVal>,

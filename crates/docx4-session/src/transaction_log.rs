@@ -436,7 +436,7 @@ impl StructuralDelta {
     }
 
     /// Attempts to coalesce adjacent typing inserts or contiguous backspaces into one delta.
-    pub fn try_coalesce(&self, next: &Self) -> Option<Self> {
+    pub(crate) fn try_coalesce(&self, next: &Self) -> Option<Self> {
         match (self, next) {
             (
                 Self::InsertText {
@@ -511,7 +511,7 @@ pub struct TransactionGroup {
 
 impl TransactionGroup {
     /// Applies every delta in this transaction group in forward order.
-    pub fn apply_forward(&self, doc: &mut WordDocument) -> Result<(), SessionError> {
+    pub(crate) fn apply_forward(&self, doc: &mut WordDocument) -> Result<(), SessionError> {
         for (idx, delta) in self.deltas.iter().enumerate() {
             if let Err(err) = delta.apply(doc) {
                 for prev in self.deltas[..idx].iter().rev() {
@@ -526,7 +526,7 @@ impl TransactionGroup {
     }
 
     /// Reverses every delta in this transaction group in reverse order.
-    pub fn apply_inverse(&self, doc: &mut WordDocument) -> Result<(), SessionError> {
+    pub(crate) fn apply_inverse(&self, doc: &mut WordDocument) -> Result<(), SessionError> {
         for delta in self.deltas.iter().rev() {
             delta.inverse().apply(doc)?;
         }
@@ -850,7 +850,7 @@ impl TransactionLog {
     }
 
     /// Evicts oldest committed transactions until memory and count budgets are satisfied.
-    pub fn compact_if_needed(&mut self) -> CompactionStats {
+    pub(crate) fn compact_if_needed(&mut self) -> CompactionStats {
         let mut stats = CompactionStats::default();
         while (self.total_bytes > self.policy.max_memory_bytes
             || self.undo_stack.len() > self.policy.max_transactions)
@@ -1161,6 +1161,7 @@ fn estimate_block_bytes(b: &Block) -> usize {
                 .map(estimate_cell_bytes)
                 .sum::<usize>()
         }
+        Block::Sdt(s) => 128 + s.blocks.iter().map(estimate_block_bytes).sum::<usize>(),
         Block::Opaque(_) => 128,
     }
 }

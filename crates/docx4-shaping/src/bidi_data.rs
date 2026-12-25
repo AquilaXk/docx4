@@ -35,12 +35,12 @@ impl BidiClass {
     }
 
     #[inline]
-    pub fn is_isolate_initiator(self) -> bool {
+    pub(crate) fn is_isolate_initiator(self) -> bool {
         matches!(self, Self::LRI | Self::RLI | Self::FSI)
     }
 
     #[inline]
-    pub fn is_removed_by_x9(self) -> bool {
+    pub(crate) fn is_removed_by_x9(self) -> bool {
         matches!(
             self,
             Self::RLE | Self::LRE | Self::RLO | Self::LRO | Self::PDF | Self::BN
@@ -981,7 +981,7 @@ pub static BIDI_MIRROR_MAP: [(u32, u32); 232] = [
 ];
 
 #[inline]
-pub fn bidi_class_of(ch: char) -> BidiClass {
+pub(crate) fn bidi_class_of(ch: char) -> BidiClass {
     let cp = ch as u32;
     match BIDI_NON_L_RANGES.binary_search_by(|&(lo, hi, _)| {
         if cp < lo {
@@ -998,7 +998,7 @@ pub fn bidi_class_of(ch: char) -> BidiClass {
 }
 
 #[inline]
-pub fn bidi_mirror_char(ch: char) -> Option<char> {
+pub(crate) fn bidi_mirror_char(ch: char) -> Option<char> {
     let cp = ch as u32;
     BIDI_MIRROR_MAP
         .binary_search_by_key(&cp, |&(k, _)| k)

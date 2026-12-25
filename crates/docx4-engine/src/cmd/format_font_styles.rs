@@ -17,7 +17,7 @@ use docx4_xml::{XmlElement, XmlNode};
 use std::collections::BTreeMap;
 
 /// Dispatches all `format.*`, `font.*`, and `styles.*` commands.
-pub fn dispatch_format_font_styles(
+pub(crate) fn dispatch_format_font_styles(
     tab: &mut ManagedDocumentTab,
     cmd_id: &str,
     args: &BTreeMap<String, CmdVal>,

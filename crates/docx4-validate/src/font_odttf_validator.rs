@@ -11,7 +11,7 @@ pub struct FontTableAuditSummary {
     pub obfuscated_odttf_count: usize,
 }
 
-pub fn validate_package_fonts_and_odttf(
+pub(crate) fn validate_package_fonts_and_odttf(
     pkg: &OpcPackage,
     limits: &XmlLimits,
     rep: &mut ValidationReport,

@@ -3,8 +3,8 @@
 
 use crate::gdi_state::{decode_gdi_brush, decode_gdi_pen_style, GdiObject, GdiPlaybackContext};
 use crate::{
-    ArcMode, BrushSpec, ColorRgba, FillRule, LineDashStyle, MetafileCommand, MetafileError,
-    MetafileFontSpec, MetafileFormat, MetafileLimits, MetafilePicture, PenSpec, RectF,
+    ArcMode, ColorRgba, FillRule, MetafileCommand, MetafileError, MetafileFontSpec, MetafileFormat,
+    MetafileLimits, MetafilePicture, PenSpec, RectF,
 };
 use docx4_image::bmp::decode_dib_headerless;
 
@@ -33,7 +33,10 @@ fn r_u32(b: &[u8], off: usize) -> Result<u32, MetafileError> {
     }
 }
 
-pub fn parse_wmf(bytes: &[u8], limits: &MetafileLimits) -> Result<MetafilePicture, MetafileError> {
+pub(crate) fn parse_wmf(
+    bytes: &[u8],
+    limits: &MetafileLimits,
+) -> Result<MetafilePicture, MetafileError> {
     let (format, mut pos, bounds_twip, init_win_org, init_win_ext) =
         if bytes.len() >= 22 && bytes[0..4] == [0xD7, 0xCD, 0xC6, 0x9A] {
             let left = r_i16(bytes, 6)? as f32;
@@ -548,210 +551,4 @@ pub fn parse_wmf(bytes: &[u8], limits: &MetafileLimits) -> Result<MetafilePictur
         commands: dc.commands,
         record_count,
     })
-}
-
-pub fn encode_picture_to_wmf(pic: &MetafilePicture) -> Vec<u8> {
-    let w = pic.bounds_twip.width().round().clamp(1.0, 30000.0) as i16;
-    let h = pic.bounds_twip.height().round().clamp(1.0, 30000.0) as i16;
-
-    let mut records: Vec<Vec<u8>> = Vec::new();
-    let mut max_record_words = 3u32;
-
-    let mut push_rec = |func: u16, payload: &[u8]| {
-        let mut r = Vec::with_capacity(6 + payload.len() + 2);
-        let padded_len = payload.len() + (payload.len() & 1);
-        let words = (6 + padded_len) / 2;
-        if (words as u32) > max_record_words {
-            max_record_words = words as u32;
-        }
-        r.extend_from_slice(&(words as u32).to_le_bytes());
-        r.extend_from_slice(&func.to_le_bytes());
-        r.extend_from_slice(payload);
-        if (payload.len() & 1) != 0 {
-            r.push(0);
-        }
-        records.push(r);
-    };
-
-    push_rec(0x020B, &[0, 0, 0, 0]);
-    let mut ext_p = Vec::new();
-    ext_p.extend_from_slice(&h.to_le_bytes());
-    ext_p.extend_from_slice(&w.to_le_bytes());
-    push_rec(0x020C, &ext_p);
-
-    let mut num_objects = 0u16;
-    for cmd in &pic.commands {
-        match cmd {
-            MetafileCommand::DrawRect {
-                rect, pen, brush, ..
-            } => {
-                emit_wmf_pen_brush(
-                    &mut push_rec,
-                    &mut num_objects,
-                    pen.as_ref(),
-                    brush.as_ref(),
-                );
-                let mut p = Vec::new();
-                p.extend_from_slice(&(rect.bottom.round() as i16).to_le_bytes());
-                p.extend_from_slice(&(rect.right.round() as i16).to_le_bytes());
-                p.extend_from_slice(&(rect.top.round() as i16).to_le_bytes());
-                p.extend_from_slice(&(rect.left.round() as i16).to_le_bytes());
-                push_rec(0x041B, &p);
-            }
-            MetafileCommand::DrawEllipse { rect, pen, brush } => {
-                emit_wmf_pen_brush(
-                    &mut push_rec,
-                    &mut num_objects,
-                    pen.as_ref(),
-                    brush.as_ref(),
-                );
-                let mut p = Vec::new();
-                p.extend_from_slice(&(rect.bottom.round() as i16).to_le_bytes());
-                p.extend_from_slice(&(rect.right.round() as i16).to_le_bytes());
-                p.extend_from_slice(&(rect.top.round() as i16).to_le_bytes());
-                p.extend_from_slice(&(rect.left.round() as i16).to_le_bytes());
-                push_rec(0x0418, &p);
-            }
-            MetafileCommand::DrawPolygon {
-                points,
-                closed,
-                pen,
-                brush,
-                ..
-            } if !points.is_empty() => {
-                emit_wmf_pen_brush(
-                    &mut push_rec,
-                    &mut num_objects,
-                    pen.as_ref(),
-                    brush.as_ref(),
-                );
-                let mut p = Vec::with_capacity(2 + points.len() * 4);
-                p.extend_from_slice(&(points.len() as u16).to_le_bytes());
-                for pt in points {
-                    p.extend_from_slice(&(pt.x.round() as i16).to_le_bytes());
-                    p.extend_from_slice(&(pt.y.round() as i16).to_le_bytes());
-                }
-                push_rec(if *closed { 0x0324 } else { 0x0325 }, &p);
-            }
-            MetafileCommand::DrawText {
-                origin,
-                text,
-                color,
-                ..
-            } => {
-                push_rec(0x0209, &color.to_colorref().to_le_bytes());
-                let tb = text.as_bytes();
-                let mut p = Vec::new();
-                p.extend_from_slice(&(origin.y.round() as i16).to_le_bytes());
-                p.extend_from_slice(&(origin.x.round() as i16).to_le_bytes());
-                p.extend_from_slice(&(tb.len() as u16).to_le_bytes());
-                p.extend_from_slice(&0u16.to_le_bytes());
-                p.extend_from_slice(tb);
-                push_rec(0x0A32, &p);
-            }
-            _ => {}
-        }
-    }
-    push_rec(0x0000, &[]);
-
-    let body_bytes: usize = records.iter().map(|r| r.len()).sum();
-    let total_words = (18 + body_bytes) / 2;
-
-    let mut out = Vec::with_capacity(22 + 18 + body_bytes);
-    let mut aldus = Vec::with_capacity(22);
-    aldus.extend_from_slice(&[0xD7, 0xCD, 0xC6, 0x9A]);
-    aldus.extend_from_slice(&0u16.to_le_bytes());
-    aldus.extend_from_slice(&0i16.to_le_bytes());
-    aldus.extend_from_slice(&0i16.to_le_bytes());
-    aldus.extend_from_slice(&w.to_le_bytes());
-    aldus.extend_from_slice(&h.to_le_bytes());
-    aldus.extend_from_slice(&1440u16.to_le_bytes());
-    aldus.extend_from_slice(&0u32.to_le_bytes());
-    let mut csum = 0u16;
-    for i in 0..10 {
-        csum ^= u16::from_le_bytes([aldus[i * 2], aldus[i * 2 + 1]]);
-    }
-    aldus.extend_from_slice(&csum.to_le_bytes());
-    out.extend_from_slice(&aldus);
-
-    out.extend_from_slice(&1u16.to_le_bytes());
-    out.extend_from_slice(&9u16.to_le_bytes());
-    out.extend_from_slice(&0x0300u16.to_le_bytes());
-    out.extend_from_slice(&(total_words as u32).to_le_bytes());
-    out.extend_from_slice(&num_objects.max(2).to_le_bytes());
-    out.extend_from_slice(&max_record_words.to_le_bytes());
-    out.extend_from_slice(&0u16.to_le_bytes());
-
-    for r in records {
-        out.extend_from_slice(&r);
-    }
-    out
-}
-
-fn emit_wmf_pen_brush<F: FnMut(u16, &[u8])>(
-    push_rec: &mut F,
-    num_objects: &mut u16,
-    pen: Option<&PenSpec>,
-    brush: Option<&BrushSpec>,
-) {
-    let mut pen_b = Vec::with_capacity(10);
-    match pen {
-        Some(p) if p.style != LineDashStyle::Null => {
-            let st: u16 = match p.style {
-                LineDashStyle::Solid => 0,
-                LineDashStyle::Dash => 1,
-                LineDashStyle::Dot => 2,
-                LineDashStyle::DashDot => 3,
-                LineDashStyle::DashDotDot => 4,
-                LineDashStyle::Null => 5,
-            };
-            pen_b.extend_from_slice(&st.to_le_bytes());
-            pen_b.extend_from_slice(&(p.width_twip.round().max(1.0) as i16).to_le_bytes());
-            pen_b.extend_from_slice(&0i16.to_le_bytes());
-            pen_b.extend_from_slice(&p.color.to_colorref().to_le_bytes());
-        }
-        _ => {
-            pen_b.extend_from_slice(&5u16.to_le_bytes());
-            pen_b.extend_from_slice(&0i16.to_le_bytes());
-            pen_b.extend_from_slice(&0i16.to_le_bytes());
-            pen_b.extend_from_slice(&0u32.to_le_bytes());
-        }
-    }
-    let pen_slot = 0u16;
-    if *num_objects > 0 {
-        push_rec(0x01F0, &pen_slot.to_le_bytes());
-    }
-    push_rec(0x02FA, &pen_b);
-    push_rec(0x012D, &pen_slot.to_le_bytes());
-
-    let mut br_b = Vec::with_capacity(8);
-    match brush {
-        Some(BrushSpec::Solid(c)) => {
-            br_b.extend_from_slice(&0u16.to_le_bytes());
-            br_b.extend_from_slice(&c.to_colorref().to_le_bytes());
-            br_b.extend_from_slice(&0u16.to_le_bytes());
-        }
-        Some(BrushSpec::LinearGradient { c0, .. }) => {
-            br_b.extend_from_slice(&0u16.to_le_bytes());
-            br_b.extend_from_slice(&c0.to_colorref().to_le_bytes());
-            br_b.extend_from_slice(&0u16.to_le_bytes());
-        }
-        Some(BrushSpec::Hatch { fg, .. }) => {
-            br_b.extend_from_slice(&2u16.to_le_bytes());
-            br_b.extend_from_slice(&fg.to_colorref().to_le_bytes());
-            br_b.extend_from_slice(&4u16.to_le_bytes());
-        }
-        _ => {
-            br_b.extend_from_slice(&1u16.to_le_bytes());
-            br_b.extend_from_slice(&0u32.to_le_bytes());
-            br_b.extend_from_slice(&0u16.to_le_bytes());
-        }
-    }
-    let br_slot = 1u16;
-    if *num_objects > 1 {
-        push_rec(0x01F0, &br_slot.to_le_bytes());
-    }
-    push_rec(0x02FC, &br_b);
-    push_rec(0x012D, &br_slot.to_le_bytes());
-    *num_objects = 2;
 }

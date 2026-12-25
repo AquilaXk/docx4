@@ -35,7 +35,7 @@ pub struct GradientStop {
 
 /// Converts an 8-bit sRGB channel `[0..=255]` into linear light `[0.0, 1.0]`.
 #[inline]
-pub fn srgb_u8_to_linear(v: u8) -> f32 {
+pub(crate) fn srgb_u8_to_linear(v: u8) -> f32 {
     let s = (v as f32) / 255.0;
     if s <= 0.04045 {
         s / 12.92
@@ -46,7 +46,7 @@ pub fn srgb_u8_to_linear(v: u8) -> f32 {
 
 /// Converts a linear-light channel `[0.0, 1.0]` back to 8-bit sRGB `[0..=255]`.
 #[inline]
-pub fn linear_to_srgb_u8(v: f32) -> u8 {
+pub(crate) fn linear_to_srgb_u8(v: f32) -> u8 {
     let c = v.clamp(0.0, 1.0);
     let s = if c <= 0.003_130_8 {
         c * 12.92
@@ -58,7 +58,7 @@ pub fn linear_to_srgb_u8(v: f32) -> u8 {
 
 /// Maps an unbounded gradient parameter `t` into `[0.0, 1.0]` according to `spread`.
 #[inline]
-pub fn apply_spread_mode(t: f32, spread: SpreadMode) -> f32 {
+pub(crate) fn apply_spread_mode(t: f32, spread: SpreadMode) -> f32 {
     match spread {
         SpreadMode::Pad => t.clamp(0.0, 1.0),
         SpreadMode::Repeat => t.rem_euclid(1.0),

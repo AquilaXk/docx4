@@ -275,7 +275,7 @@ impl NamespacePrefixResolver {
     }
 
     /// Resolves a namespace prefix to its active URI.
-    pub fn resolve_uri(&self, prefix: &str) -> Option<&str> {
+    pub(crate) fn resolve_uri(&self, prefix: &str) -> Option<&str> {
         if prefix == "xml" {
             return Some("http://www.w3.org/XML/1998/namespace");
         }

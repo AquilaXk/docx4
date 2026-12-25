@@ -234,7 +234,7 @@ pub fn is_valid_xml_ncname(s: &str) -> bool {
     chars.all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.'))
 }
 
-pub fn is_absolute_iri(s: &str) -> bool {
+pub(crate) fn is_absolute_iri(s: &str) -> bool {
     let (scheme, rest) = match s.split_once(':') {
         Some((a, b)) => (a, b),
         None => return false,

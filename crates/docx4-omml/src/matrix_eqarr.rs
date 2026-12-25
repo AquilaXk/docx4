@@ -63,7 +63,7 @@ pub struct MatrixProperties {
 
 impl MatrixProperties {
     /// Resolves the horizontal alignment for 0-based column index `col_idx`.
-    pub fn column_align(&self, col_idx: usize) -> MatrixColAlign {
+    pub(crate) fn column_align(&self, col_idx: usize) -> MatrixColAlign {
         let mut cursor = 0usize;
         for spec in &self.columns {
             let span = (spec.count as usize).max(1);
@@ -76,7 +76,7 @@ impl MatrixProperties {
     }
 
     /// Computes effective row gap in twips from `row_spacing_rule` and `row_spacing`.
-    pub fn effective_row_gap_twip(&self, em: i32) -> i32 {
+    pub(crate) fn effective_row_gap_twip(&self, em: i32) -> i32 {
         let base = (em * 26) / 100;
         match self.row_spacing_rule {
             MathSpacingRule::Single => base,
@@ -88,7 +88,7 @@ impl MatrixProperties {
     }
 
     /// Computes effective column gap in twips from `col_gap_rule`, `col_gap`, and `col_spacing`.
-    pub fn effective_col_gap_twip(&self, em: i32) -> i32 {
+    pub(crate) fn effective_col_gap_twip(&self, em: i32) -> i32 {
         if let Some(cs) = self.col_spacing {
             if cs > 0 {
                 return cs;
@@ -117,7 +117,7 @@ pub struct EqArrayProperties {
 
 impl EqArrayProperties {
     /// Computes vertical row gap in twips between stacked equations.
-    pub fn effective_row_gap_twip(&self, em: i32) -> i32 {
+    pub(crate) fn effective_row_gap_twip(&self, em: i32) -> i32 {
         let base = (em * 24) / 100;
         match self.row_spacing_rule {
             MathSpacingRule::Single => base,
@@ -171,7 +171,7 @@ impl Default for GroupChrProps {
 }
 
 /// Parses `<m:mPr>` into `MatrixProperties`.
-pub fn parse_matrix_properties(m_el: &XmlElement) -> MatrixProperties {
+pub(crate) fn parse_matrix_properties(m_el: &XmlElement) -> MatrixProperties {
     let mut props = MatrixProperties::default();
     let Some(mpr) = m_el.child_elements().find(|c| c.local_name() == "mPr") else {
         return props;
@@ -228,7 +228,7 @@ fn parse_matrix_columns(mcs: &XmlElement, out: &mut Vec<MatrixColumnSpec>) {
 }
 
 /// Parses `<m:eqArrPr>` into `EqArrayProperties`.
-pub fn parse_eqarr_properties(eq_el: &XmlElement) -> EqArrayProperties {
+pub(crate) fn parse_eqarr_properties(eq_el: &XmlElement) -> EqArrayProperties {
     let mut props = EqArrayProperties::default();
     let Some(pr) = eq_el.child_elements().find(|c| c.local_name() == "eqArrPr") else {
         return props;
@@ -249,7 +249,7 @@ pub fn parse_eqarr_properties(eq_el: &XmlElement) -> EqArrayProperties {
 }
 
 /// Parses `<m:phantPr>` into `PhantomProps`.
-pub fn parse_phantom_properties(el: &XmlElement) -> PhantomProps {
+pub(crate) fn parse_phantom_properties(el: &XmlElement) -> PhantomProps {
     let mut props = PhantomProps::default();
     let Some(pr) = el.child_elements().find(|c| c.local_name() == "phantPr") else {
         return props;
@@ -268,7 +268,7 @@ pub fn parse_phantom_properties(el: &XmlElement) -> PhantomProps {
 }
 
 /// Parses `<m:borderBoxPr>` into `BorderBoxProps`.
-pub fn parse_border_box_properties(el: &XmlElement) -> BorderBoxProps {
+pub(crate) fn parse_border_box_properties(el: &XmlElement) -> BorderBoxProps {
     let mut props = BorderBoxProps::default();
     let Some(pr) = el
         .child_elements()
@@ -293,7 +293,7 @@ pub fn parse_border_box_properties(el: &XmlElement) -> BorderBoxProps {
 }
 
 /// Parses `<m:groupChrPr>` into `GroupChrProps`.
-pub fn parse_group_chr_properties(el: &XmlElement) -> GroupChrProps {
+pub(crate) fn parse_group_chr_properties(el: &XmlElement) -> GroupChrProps {
     let mut props = GroupChrProps::default();
     let Some(pr) = el.child_elements().find(|c| c.local_name() == "groupChrPr") else {
         return props;
@@ -314,7 +314,9 @@ pub fn parse_group_chr_properties(el: &XmlElement) -> GroupChrProps {
 }
 
 /// Splits an equation-array row into `&`-separated alignment columns and an optional `#`-prefixed equation number.
-pub fn split_eqarr_row_columns(nodes: &[MathNode]) -> (Vec<Vec<MathNode>>, Option<Vec<MathNode>>) {
+pub(crate) fn split_eqarr_row_columns(
+    nodes: &[MathNode],
+) -> (Vec<Vec<MathNode>>, Option<Vec<MathNode>>) {
     let mut cols: Vec<Vec<MathNode>> = vec![Vec::new()];
     let mut eq_num: Option<Vec<MathNode>> = None;
 

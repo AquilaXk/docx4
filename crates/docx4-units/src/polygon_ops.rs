@@ -157,7 +157,7 @@ fn dedup_polygon_ring(raw: Vec<Point2F>) -> Vec<Point2F> {
 }
 
 /// Computes `(t_a, t_b, intersection_point)` if segments `(a0, a1)` and `(b0, b1)` intersect strictly inside `[0, 1]`.
-pub fn segment_intersection_params(
+pub(crate) fn segment_intersection_params(
     a0: Point2F,
     a1: Point2F,
     b0: Point2F,

@@ -38,7 +38,7 @@ pub fn decode_tiff(bytes: &[u8]) -> Result<DecodedImage, ImageDecodeError> {
     decode_tiff_with_budget(bytes, &PixelBudget::default())
 }
 
-pub fn decode_tiff_with_budget(
+pub(crate) fn decode_tiff_with_budget(
     bytes: &[u8],
     budget: &PixelBudget,
 ) -> Result<DecodedImage, ImageDecodeError> {

@@ -6,20 +6,20 @@
 #![forbid(unsafe_code)]
 
 pub mod affix;
-pub mod compound;
+mod compound;
 pub mod custom_dic;
-pub mod embedded_en_us;
+mod embedded_en_us;
 pub mod fuzzy_suggest;
-pub mod grammar_en;
+mod grammar_en;
 pub mod grammar_rules;
 pub mod hyphen_liang;
 pub mod hyphen_trie;
-pub mod korean;
+mod korean;
 pub mod korean_linguistics;
 pub mod morph_analyzer;
 pub mod pack_codec;
-pub mod pack_store;
-pub mod suggest;
+mod pack_store;
+mod suggest;
 
 use crate::custom_dic::CustomDictionary;
 use crate::fuzzy_suggest::{FuzzySuggester, RankedSuggestion};

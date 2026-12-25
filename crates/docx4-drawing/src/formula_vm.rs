@@ -115,14 +115,15 @@ impl FormulaEnv {
     }
 
     /// Inserts or overrides a named adjustment or guide value.
-    pub fn set_var(&mut self, name: impl Into<String>, val: f64) {
+    #[cfg(test)]
+    pub(crate) fn set_var(&mut self, name: impl Into<String>, val: f64) {
         if val.is_finite() {
             self.vars.insert(name.into(), val);
         }
     }
 
     /// Resolves a variable name against user guides first, then ECMA-376 built-in variables.
-    pub fn get_var(&self, name: &str) -> Option<f64> {
+    pub(crate) fn get_var(&self, name: &str) -> Option<f64> {
         if let Some(&v) = self.vars.get(name) {
             return Some(v);
         }
@@ -130,7 +131,7 @@ impl FormulaEnv {
     }
 
     /// Resolves a `GuideOperand` (literal or variable reference) to `f64`.
-    pub fn eval_operand(&self, op: &GuideOperand) -> f64 {
+    pub(crate) fn eval_operand(&self, op: &GuideOperand) -> f64 {
         match op {
             GuideOperand::Literal(v) => *v,
             GuideOperand::Ref(name) => self.get_var(name).unwrap_or(0.0),
@@ -138,7 +139,7 @@ impl FormulaEnv {
     }
 
     /// Evaluates a single `GuideDef`, stores its result under `gd.name`, and returns the value.
-    pub fn eval_guide(&mut self, gd: &GuideDef) -> f64 {
+    pub(crate) fn eval_guide(&mut self, gd: &GuideDef) -> f64 {
         let a = self.eval_operand(&gd.args[0]);
         let b = self.eval_operand(&gd.args[1]);
         let c = self.eval_operand(&gd.args[2]);
@@ -149,7 +150,7 @@ impl FormulaEnv {
     }
 
     /// Sequentially evaluates an ordered list of `<a:gd>` definitions with a hard cap.
-    pub fn eval_guide_list(&mut self, guides: &[GuideDef]) {
+    pub(crate) fn eval_guide_list(&mut self, guides: &[GuideDef]) {
         for gd in guides.iter().take(512) {
             self.eval_guide(gd);
         }

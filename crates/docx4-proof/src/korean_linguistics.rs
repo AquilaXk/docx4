@@ -41,17 +41,17 @@ impl HangulSyllable {
     }
 
     /// Returns the `FinalSound` classification used for Josa selection.
-    pub fn final_sound(self) -> FinalSound {
+    pub(crate) fn final_sound(self) -> FinalSound {
         match self.jongseong {
-            0 => FinalSound::NoBatchim,
-            8 => FinalSound::RieulBatchim,
-            _ => FinalSound::NonRieulBatchim,
+            0 => FinalSound::None,
+            8 => FinalSound::Rieul,
+            _ => FinalSound::NonRieul,
         }
     }
 }
 
 /// Decomposes a precomposed Hangul syllable into `(choseong, jungseong, jongseong)`.
-pub fn decompose_syllable(ch: char) -> Option<HangulSyllable> {
+pub(crate) fn decompose_syllable(ch: char) -> Option<HangulSyllable> {
     let cp = ch as u32;
     if !(HANGUL_S_BASE..=HANGUL_S_END).contains(&cp) {
         return None;
@@ -65,7 +65,7 @@ pub fn decompose_syllable(ch: char) -> Option<HangulSyllable> {
 }
 
 /// Composes `(choseong, jungseong, jongseong)` indices into a precomposed Hangul syllable.
-pub fn compose_syllable(choseong: u8, jungseong: u8, jongseong: u8) -> Option<char> {
+pub(crate) fn compose_syllable(choseong: u8, jungseong: u8, jongseong: u8) -> Option<char> {
     let (l, v, t) = (
         u32::from(choseong),
         u32::from(jungseong),
@@ -78,7 +78,7 @@ pub fn compose_syllable(choseong: u8, jungseong: u8, jongseong: u8) -> Option<ch
 }
 
 /// Maps a choseong index (`0..19`) to its Unicode Hangul Compatibility Jamo (`ㄱ..ㅎ`).
-pub fn choseong_to_compat_jamo(idx: u8) -> Option<char> {
+pub(crate) fn choseong_to_compat_jamo(idx: u8) -> Option<char> {
     const TABLE: [char; 19] = [
         'ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ',
         'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ',
@@ -87,7 +87,7 @@ pub fn choseong_to_compat_jamo(idx: u8) -> Option<char> {
 }
 
 /// Maps a jungseong index (`0..21`) to its Unicode Hangul Compatibility Jamo (`ㅏ..ㅣ`).
-pub fn jungseong_to_compat_jamo(idx: u8) -> Option<char> {
+pub(crate) fn jungseong_to_compat_jamo(idx: u8) -> Option<char> {
     const TABLE: [char; 21] = [
         'ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ',
         'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ',
@@ -96,7 +96,7 @@ pub fn jungseong_to_compat_jamo(idx: u8) -> Option<char> {
 }
 
 /// Maps a non-zero jongseong index (`1..28`) to its Unicode Hangul Compatibility Jamo.
-pub fn jongseong_to_compat_jamo(idx: u8) -> Option<char> {
+pub(crate) fn jongseong_to_compat_jamo(idx: u8) -> Option<char> {
     const TABLE: [char; 27] = [
         'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ',
         'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ',
@@ -484,22 +484,22 @@ impl JosaPair {
     /// Selects the harmonizing particle form for `stem`.
     pub fn select(self, stem: &str) -> &'static str {
         let (with_bat, without_bat, rieul_as_vowel) = self.forms();
-        match infer_korean_final_sound(stem).unwrap_or(FinalSound::NoBatchim) {
-            FinalSound::NoBatchim => without_bat,
-            FinalSound::RieulBatchim => {
+        match infer_korean_final_sound(stem).unwrap_or(FinalSound::None) {
+            FinalSound::None => without_bat,
+            FinalSound::Rieul => {
                 if rieul_as_vowel {
                     without_bat
                 } else {
                     with_bat
                 }
             }
-            FinalSound::NonRieulBatchim => with_bat,
+            FinalSound::NonRieul => with_bat,
         }
     }
 }
 
 /// Infers the phonological final sound of a Korean stem, Arabic number, or Latin acronym.
-pub fn infer_korean_final_sound(stem: &str) -> Option<FinalSound> {
+pub(crate) fn infer_korean_final_sound(stem: &str) -> Option<FinalSound> {
     let trimmed = stem.trim_end_matches([')', ']', '}', '"', '\'', '”', '’', '」', '』']);
     let last = trimmed.chars().last()?;
     if let Some(syl) = decompose_syllable(last) {
@@ -516,12 +516,12 @@ fn infer_numeric_final_sound(trimmed: &str) -> FinalSound {
     let mut rev_digits = trimmed.chars().rev().take_while(|c| c.is_ascii_digit());
     let last = rev_digits.next().unwrap_or('0');
     if rev_digits.next().is_some() && last == '0' {
-        return FinalSound::NonRieulBatchim;
+        return FinalSound::NonRieul;
     }
     match last {
-        '1' | '7' | '8' => FinalSound::RieulBatchim,
-        '0' | '3' | '6' => FinalSound::NonRieulBatchim,
-        _ => FinalSound::NoBatchim,
+        '1' | '7' | '8' => FinalSound::Rieul,
+        '0' | '3' | '6' => FinalSound::NonRieul,
+        _ => FinalSound::None,
     }
 }
 
@@ -531,18 +531,18 @@ fn infer_latin_final_sound(trimmed: &str, last: char) -> FinalSound {
         .iter()
         .any(|s| u.ends_with(s))
     {
-        return FinalSound::RieulBatchim;
+        return FinalSound::Rieul;
     }
     if ["JSON", "RAM", "ROM", "DOM", "LLVM"]
         .iter()
         .any(|s| u.ends_with(s))
     {
-        return FinalSound::NonRieulBatchim;
+        return FinalSound::NonRieul;
     }
     match last.to_ascii_uppercase() {
-        'L' => FinalSound::RieulBatchim,
-        'M' | 'N' => FinalSound::NonRieulBatchim,
-        _ => FinalSound::NoBatchim,
+        'L' => FinalSound::Rieul,
+        'M' | 'N' => FinalSound::NonRieul,
+        _ => FinalSound::None,
     }
 }
 

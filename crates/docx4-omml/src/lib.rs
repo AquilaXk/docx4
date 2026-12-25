@@ -7,16 +7,17 @@
 
 use docx4_units::{AabbTwip, HalfPt, PointTwip, Twip};
 
-pub mod box_builders;
-pub mod latex_math;
+mod box_builders;
+mod latex_math;
+#[doc(hidden)]
 pub mod line_break;
 pub mod math_constants;
 pub mod mathml_bridge;
-pub mod matrix_eqarr;
+mod matrix_eqarr;
 pub mod omml_xml_writer;
-pub mod stretched_ops;
-pub mod symbols;
-pub mod unicodemath;
+mod stretched_ops;
+mod symbols;
+mod unicodemath;
 
 pub use latex_math::{format_omml_to_latex, parse_latex_math_to_omml};
 pub use line_break::{
@@ -476,8 +477,8 @@ impl LaidOutMath {
     }
 }
 
-pub mod layout;
-pub mod parser;
+mod layout;
+mod parser;
 pub use layout::{
     convert_unicodemath_roundtrip, layout_math_expr, layout_math_expr_with_constants,
 };

@@ -51,7 +51,7 @@ impl PdfDestination {
         }
     }
 
-    pub fn format_pdf_array(&self, page_obj_ids: &[u32]) -> String {
+    pub(crate) fn format_pdf_array(&self, page_obj_ids: &[u32]) -> String {
         if page_obj_ids.is_empty() {
             return String::from("[null /Fit]");
         }
@@ -120,7 +120,7 @@ impl PdfOutlineItem {
         }
     }
 
-    pub fn visible_descendant_count(&self) -> usize {
+    pub(crate) fn visible_descendant_count(&self) -> usize {
         if !self.open || self.children.is_empty() {
             return 0;
         }

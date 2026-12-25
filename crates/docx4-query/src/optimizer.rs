@@ -1256,6 +1256,7 @@ fn collect_doc_stats(
                 *style_hist.entry(sid).or_insert(0) += 1;
             }
             Block::Table(_) => t_cnt += 1,
+            Block::Sdt(_) => {}
             Block::Opaque(_) => {}
         }
 
@@ -1419,6 +1420,7 @@ fn block_has_author(block: &Block, author: &str) -> bool {
                     .any(|b| matches!(b, Block::Paragraph(p) if para_has_author(p, author)))
             })
         }),
+        Block::Sdt(s) => s.blocks.iter().any(|b| block_has_author(b, author)),
         Block::Opaque(_) => false,
     }
 }
@@ -1453,6 +1455,7 @@ fn extract_block_plain_text(block: &Block) -> String {
             }
             out
         }
+        Block::Sdt(s) => s.plain_text(),
         Block::Opaque(el) => el.deep_text_concat(),
     }
 }

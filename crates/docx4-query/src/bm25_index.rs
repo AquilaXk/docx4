@@ -75,7 +75,7 @@ impl InvertedTextIndex {
 
     /// Returns the average token length per block.
     #[inline]
-    pub fn avg_doc_len(&self) -> f64 {
+    pub(crate) fn avg_doc_len(&self) -> f64 {
         if self.block_lengths.is_empty() {
             1.0
         } else {
@@ -90,7 +90,7 @@ impl InvertedTextIndex {
     }
 
     /// Computes approximate heap memory usage in bytes for cost-model budget enforcement.
-    pub fn memory_bytes(&self) -> usize {
+    pub(crate) fn memory_bytes(&self) -> usize {
         let tok_bytes: usize = self
             .token_postings
             .iter()
@@ -111,13 +111,13 @@ impl InvertedTextIndex {
     }
 
     /// Returns the document frequency (number of blocks) containing `term`.
-    pub fn doc_freq(&self, term: &str) -> usize {
+    pub(crate) fn doc_freq(&self, term: &str) -> usize {
         let norm = term.to_ascii_lowercase();
         self.token_postings.get(&norm).map(Vec::len).unwrap_or(0)
     }
 
     /// Estimates selectivity in `(0.0, 1.0]` for an AND conjunction of `terms`.
-    pub fn estimate_and_selectivity(&self, terms: &[String]) -> f64 {
+    pub(crate) fn estimate_and_selectivity(&self, terms: &[String]) -> f64 {
         let n = self.block_lengths.len().max(1) as f64;
         if terms.is_empty() {
             return 1.0;
@@ -145,7 +145,7 @@ impl InvertedTextIndex {
     }
 
     /// Removes all postings belonging to `block_id`.
-    pub fn invalidate_block(&mut self, block_id: u32) {
+    pub(crate) fn invalidate_block(&mut self, block_id: u32) {
         let bi = block_id as usize;
         if bi >= self.block_lengths.len() {
             return;
@@ -366,7 +366,7 @@ fn intersect_sorted_u32(a: &[u32], b: &[u32]) -> Vec<u32> {
 }
 
 /// Extracts overlapping 3-character trigrams from normalized text.
-pub fn extract_char_trigrams(text: &str) -> Vec<String> {
+pub(crate) fn extract_char_trigrams(text: &str) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     if chars.len() < 3 {
         return Vec::new();
@@ -383,7 +383,7 @@ pub fn extract_char_trigrams(text: &str) -> Vec<String> {
 }
 
 /// Tokenizes Unicode text (Latin, Hangul, Greek, math symbols) into lowercase index terms.
-pub fn tokenize_bm25_terms(text: &str) -> Vec<String> {
+pub(crate) fn tokenize_bm25_terms(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     for ch in text.chars() {

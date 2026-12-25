@@ -378,7 +378,7 @@ impl Hyphenator {
         h
     }
 
-    pub fn from_patterns(patterns: &[&str], left_min: usize, right_min: usize) -> Self {
+    pub(crate) fn from_patterns(patterns: &[&str], left_min: usize, right_min: usize) -> Self {
         let mut h = Self {
             nodes: vec![TrieNode::default()],
             exceptions: HashMap::new(),
@@ -404,7 +404,7 @@ impl Hyphenator {
         Self::from_patterns(&pats, left_min, right_min)
     }
 
-    pub fn add_exception(&mut self, hyphenated_spec: &str) {
+    pub(crate) fn add_exception(&mut self, hyphenated_spec: &str) {
         let mut plain = String::new();
         let mut breaks = Vec::new();
         let mut char_count = 0usize;
@@ -479,7 +479,7 @@ impl Hyphenator {
         }
     }
 
-    pub fn hyphenate_char_indices(&self, word: &str) -> Vec<usize> {
+    pub(crate) fn hyphenate_char_indices(&self, word: &str) -> Vec<usize> {
         let chars: Vec<char> = word.chars().collect();
         let n = chars.len();
         if n < self.left_min + self.right_min || !chars.iter().all(|c| c.is_alphabetic()) {
@@ -547,7 +547,7 @@ impl Hyphenator {
             .collect()
     }
 
-    pub fn hyphenate_joined(&self, word: &str, sep: &str) -> String {
+    pub(crate) fn hyphenate_joined(&self, word: &str, sep: &str) -> String {
         let offsets = self.hyphenate_byte_offsets(word);
         if offsets.is_empty() {
             return word.to_string();

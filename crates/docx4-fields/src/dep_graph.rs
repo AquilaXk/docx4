@@ -95,7 +95,12 @@ impl FieldDependencyGraph {
     }
 
     /// Manually registers an explicit dependency edge `from -> to`.
-    pub fn add_edge(&mut self, from: FieldNodeId, to: FieldNodeId, kind: FieldDependencyKind) {
+    pub(crate) fn add_edge(
+        &mut self,
+        from: FieldNodeId,
+        to: FieldNodeId,
+        kind: FieldDependencyKind,
+    ) {
         if from != to {
             self.edges.insert(FieldDependencyEdge { from, to, kind });
         }

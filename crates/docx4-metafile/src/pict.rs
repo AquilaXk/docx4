@@ -21,7 +21,10 @@ fn r_i16_be(b: &[u8], off: usize) -> Result<i16, MetafileError> {
     r_u16_be(b, off).map(|v| v as i16)
 }
 
-pub fn parse_pict(bytes: &[u8], limits: &MetafileLimits) -> Result<MetafilePicture, MetafileError> {
+pub(crate) fn parse_pict(
+    bytes: &[u8],
+    limits: &MetafileLimits,
+) -> Result<MetafilePicture, MetafileError> {
     let mut base = 0usize;
     let mut format = MetafileFormat::MacPictV2;
     for cand in [0usize, 512usize] {

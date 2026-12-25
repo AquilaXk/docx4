@@ -33,7 +33,7 @@ impl Point2F {
         }
     }
 
-    pub fn distance_sq(self, other: Self) -> f64 {
+    pub(crate) fn distance_sq(self, other: Self) -> f64 {
         let dx = self.x - other.x;
         let dy = self.y - other.y;
         dx * dx + dy * dy

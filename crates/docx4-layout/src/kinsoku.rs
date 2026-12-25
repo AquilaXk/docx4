@@ -38,7 +38,7 @@ impl Default for KinsokuPolicy {
     }
 }
 
-pub fn is_leading_prohibited(ch: char, policy: &KinsokuPolicy) -> bool {
+pub(crate) fn is_leading_prohibited(ch: char, policy: &KinsokuPolicy) -> bool {
     if !policy.enabled {
         return false;
     }
@@ -128,7 +128,7 @@ pub fn is_leading_prohibited(ch: char, policy: &KinsokuPolicy) -> bool {
     }
 }
 
-pub fn is_trailing_prohibited(ch: char, policy: &KinsokuPolicy) -> bool {
+pub(crate) fn is_trailing_prohibited(ch: char, policy: &KinsokuPolicy) -> bool {
     if !policy.enabled {
         return false;
     }
@@ -162,14 +162,14 @@ pub fn is_trailing_prohibited(ch: char, policy: &KinsokuPolicy) -> bool {
     )
 }
 
-pub fn is_hanging_eligible_punct(ch: char) -> bool {
+pub(crate) fn is_hanging_eligible_punct(ch: char) -> bool {
     matches!(
         ch,
         ',' | '.' | '\u{3001}' | '\u{3002}' | '\u{FF0C}' | '\u{FF0E}'
     )
 }
 
-pub fn is_cjk_ideograph_or_syllable(ch: char) -> bool {
+pub(crate) fn is_cjk_ideograph_or_syllable(ch: char) -> bool {
     let u = ch as u32;
     (0xAC00..=0xD7A3).contains(&u)
         || (0x3040..=0x30FF).contains(&u)
@@ -246,7 +246,7 @@ pub fn resolve_kinsoku_break_index(
     }
 }
 
-pub fn top_line_opening_punct_compression_twip(
+pub(crate) fn top_line_opening_punct_compression_twip(
     first_ch: char,
     full_advance: Twip,
     policy: &KinsokuPolicy,

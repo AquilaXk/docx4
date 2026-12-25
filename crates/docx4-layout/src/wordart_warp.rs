@@ -99,7 +99,6 @@ impl WordArtWarpPreset {
 #[derive(Debug, Clone, Copy)]
 pub struct WarpedSample {
     pub pos: PointTwip,
-    pub tangent_radians: f64,
     pub vertical_scale: f64,
 }
 
@@ -139,31 +138,18 @@ pub fn evaluate_wordart_warp(
         let r_factor = 1.0 - band * v;
         let px = cx + rx_outer * r_factor * theta.cos();
         let py = cy + ry_outer * r_factor * theta.sin();
-        let dx = -rx_outer * theta.sin() * (theta_end - theta_start);
-        let dy = ry_outer * theta.cos() * (theta_end - theta_start);
         return WarpedSample {
             pos: PointTwip::new(px.round() as i32, py.round() as i32),
-            tangent_radians: dy.atan2(dx),
             vertical_scale: band.max(0.2),
         };
     }
 
     let (top_y, bot_y) = envelope_top_bottom(preset, u, amp);
-    let du = 0.002;
-    let u2 = (u + du).min(1.0);
-    let u1 = (u - du).max(0.0);
-    let (t1, b1) = envelope_top_bottom(preset, u1, amp);
-    let (t2, b2) = envelope_top_bottom(preset, u2, amp);
-    let mid1 = t1 + (b1 - t1) * v;
-    let mid2 = t2 + (b2 - t2) * v;
-    let slope_y = ((mid2 - mid1) * h) / (((u2 - u1).max(1e-6)) * w);
-
     let y_frac = top_y + (bot_y - top_y) * v;
     let px = (bounds.min_x.0 as f64) + u * w;
     let py = (bounds.min_y.0 as f64) + y_frac * h;
     WarpedSample {
         pos: PointTwip::new(px.round() as i32, py.round() as i32),
-        tangent_radians: slope_y.atan(),
         vertical_scale: (bot_y - top_y).abs().max(0.1),
     }
 }

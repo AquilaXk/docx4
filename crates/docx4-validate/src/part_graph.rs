@@ -121,7 +121,7 @@ pub fn role_from_rel_tail(tail: &str) -> PartRole {
     }
 }
 
-pub fn expected_mime_substring_for_role(role: PartRole) -> Option<&'static str> {
+pub(crate) fn expected_mime_substring_for_role(role: PartRole) -> Option<&'static str> {
     match role {
         PartRole::MainDocument => Some("wordprocessingml.document.main+xml"),
         PartRole::GlossaryDocument => Some("wordprocessingml.glossary+xml"),
@@ -146,7 +146,7 @@ pub fn expected_mime_substring_for_role(role: PartRole) -> Option<&'static str> 
     }
 }
 
-pub fn build_and_audit_part_graph(
+pub(crate) fn build_and_audit_part_graph(
     pkg: &OpcPackage,
     ct: &ContentTypesManifest,
     emit_findings: bool,

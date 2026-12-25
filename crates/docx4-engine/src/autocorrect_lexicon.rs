@@ -73,7 +73,7 @@ pub const MATH_AUTOCORRECT_CORE: &[MathAutoCorrectRule] = &[
     },
 ];
 
-pub fn expand_math_autocorrect(input: &str) -> String {
+pub(crate) fn expand_math_autocorrect(input: &str) -> String {
     let mut out = input.to_string();
     for rule in MATH_AUTOCORRECT_CORE {
         if out.contains(rule.trigger) {
@@ -83,7 +83,7 @@ pub fn expand_math_autocorrect(input: &str) -> String {
     out
 }
 
-pub fn lookup_autotext_expansion(locale: &str, token: &str) -> Option<&'static str> {
+pub(crate) fn lookup_autotext_expansion(locale: &str, token: &str) -> Option<&'static str> {
     let is_ko = locale.starts_with("ko");
     match token.trim() {
         "attn" => Some(if is_ko {
@@ -108,42 +108,4 @@ pub fn lookup_autotext_expansion(locale: &str, token: &str) -> Option<&'static s
         }),
         _ => None,
     }
-}
-
-pub fn apply_locale_case_fold(locale: &str, text: &str, uppercase: bool) -> String {
-    let turkic = locale.starts_with("tr") || locale.starts_with("az");
-    let mut out = String::with_capacity(text.len());
-    for ch in text.chars() {
-        if turkic {
-            match (uppercase, ch) {
-                (true, 'i') => {
-                    out.push('\u{0130}');
-                    continue;
-                }
-                (true, '\u{0131}') => {
-                    out.push('I');
-                    continue;
-                }
-                (false, 'I') => {
-                    out.push('\u{0131}');
-                    continue;
-                }
-                (false, '\u{0130}') => {
-                    out.push('i');
-                    continue;
-                }
-                _ => {}
-            }
-        }
-        if uppercase {
-            for u in ch.to_uppercase() {
-                out.push(u);
-            }
-        } else {
-            for l in ch.to_lowercase() {
-                out.push(l);
-            }
-        }
-    }
-    out
 }

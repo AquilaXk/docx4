@@ -116,7 +116,11 @@ pub fn nfc_to_wml_num_fmt(nfc: u8) -> &'static str {
 }
 
 /// Decodes all `ChpxFkp` 512-byte pages referenced by `PlcfBteChpx`.
-pub fn parse_chpx_fkps(word_doc: &[u8], table_stream: &[u8], fib: &WordFib) -> Vec<FcChpRun> {
+pub(crate) fn parse_chpx_fkps(
+    word_doc: &[u8],
+    table_stream: &[u8],
+    fib: &WordFib,
+) -> Vec<FcChpRun> {
     let mut out = Vec::new();
     let is_w95 = fib.is_word6_or_95();
     let src = if is_w95 { word_doc } else { table_stream };
@@ -179,7 +183,11 @@ fn decode_chpx_fkp_page(fkp: &[u8], is_w95: bool, out: &mut Vec<FcChpRun>) {
 }
 
 /// Decodes all `PapxFkp` 512-byte pages referenced by `PlcfBtePapx`.
-pub fn parse_papx_fkps(word_doc: &[u8], table_stream: &[u8], fib: &WordFib) -> Vec<FcPapRun> {
+pub(crate) fn parse_papx_fkps(
+    word_doc: &[u8],
+    table_stream: &[u8],
+    fib: &WordFib,
+) -> Vec<FcPapRun> {
     let mut out = Vec::new();
     let is_w95 = fib.is_word6_or_95();
     let src = if is_w95 { word_doc } else { table_stream };
@@ -263,7 +271,7 @@ fn decode_papx_fkp_page(fkp: &[u8], bx_size: usize, is_w95: bool, out: &mut Vec<
 }
 
 /// Parses `SttbfFfn` font table supporting both [MS-DOC] 97-2003 (UTF-16LE `FFN`) and [MS-DOC] legacy 6/95 (ANSI `FFN`).
-pub fn parse_sttbf_ffn(table_stream: &[u8], fib: &WordFib) -> Vec<String> {
+pub(crate) fn parse_sttbf_ffn(table_stream: &[u8], fib: &WordFib) -> Vec<String> {
     let mut fonts = Vec::new();
     let s = match fib.fc_lcb.sttbf_ffn.slice(table_stream) {
         Some(v) if v.len() >= 4 => v,
@@ -356,7 +364,7 @@ pub fn sti_to_wml_style_id(sti: u16, fallback_name: &str) -> String {
 }
 
 /// Extracts the `[MS-DOC]` `STSHI` default ASCII font index (`ftcAsci` at offset 14 of `STSH`).
-pub fn parse_stshi_default_font_idx(table_stream: &[u8], fib: &WordFib) -> Option<u16> {
+pub(crate) fn parse_stshi_default_font_idx(table_stream: &[u8], fib: &WordFib) -> Option<u16> {
     let s = fib.fc_lcb.stshf.slice(table_stream)?;
     if s.len() < 16 {
         return None;
@@ -369,7 +377,7 @@ pub fn parse_stshi_default_font_idx(table_stream: &[u8], fib: &WordFib) -> Optio
 }
 
 /// Parses the `[MS-DOC]` `STSH` stylesheet including paragraph, character, and table styles.
-pub fn parse_stsh_styles(table_stream: &[u8], fib: &WordFib) -> Vec<DocStyleEntry> {
+pub(crate) fn parse_stsh_styles(table_stream: &[u8], fib: &WordFib) -> Vec<DocStyleEntry> {
     let mut styles = Vec::new();
     let s = match fib.fc_lcb.stshf.slice(table_stream) {
         Some(v) if v.len() >= 16 => v,
@@ -515,7 +523,7 @@ fn read_std_name(
 }
 
 /// Resolves style inheritance chain (up to depth 16, cycle-safe) into effective PAP and CHP properties.
-pub fn resolve_style_pap_chp(
+pub(crate) fn resolve_style_pap_chp(
     styles: &[DocStyleEntry],
     istd: u16,
 ) -> (Option<String>, DocPapProps, DocChpProps) {
@@ -546,7 +554,7 @@ pub fn resolve_style_pap_chp(
 }
 
 /// Parses `[MS-DOC]` `PlfLst` + `PlfLfo` (`LFO` + `LFOLVL` overrides) into resolved list override definitions.
-pub fn parse_plcf_lists(table_stream: &[u8], fib: &WordFib) -> Vec<DocListOverride> {
+pub(crate) fn parse_plcf_lists(table_stream: &[u8], fib: &WordFib) -> Vec<DocListOverride> {
     let mut out = Vec::new();
     let fc_lst = fib.fc_lcb.plf_lst.fc as usize;
     let lcb_lst = fib.fc_lcb.plf_lst.lcb as usize;

@@ -70,7 +70,7 @@ impl TblLookMask {
     }
 
     /// Formats the canonical 4-digit uppercase hex value for `w:tblLook/@w:val`.
-    pub fn to_hex_val(self) -> String {
+    pub(crate) fn to_hex_val(self) -> String {
         format!("{:04X}", self.0)
     }
 
@@ -289,7 +289,7 @@ impl TableRegionMask {
     }
 
     /// Returns active regions ordered from highest precedence (`SeCell`) down to `WholeTable`.
-    pub fn to_reverse_ordered_vec(self) -> Vec<TableConditionRegion> {
+    pub(crate) fn to_reverse_ordered_vec(self) -> Vec<TableConditionRegion> {
         let mut out = self.to_ordered_vec();
         out.reverse();
         out

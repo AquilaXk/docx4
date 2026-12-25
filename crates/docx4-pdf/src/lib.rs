@@ -17,7 +17,7 @@ pub mod imposition;
 pub mod links;
 pub mod metadata;
 pub mod outlines;
-pub mod pdf_inspector;
+mod pdf_inspector;
 pub mod security_xref;
 pub mod shading_gstate;
 pub mod subset_cff;

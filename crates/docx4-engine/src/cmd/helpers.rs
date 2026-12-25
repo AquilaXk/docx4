@@ -13,7 +13,7 @@ use docx4_xml::{XmlElement, XmlNode};
 use std::collections::BTreeMap;
 
 /// Builds a standard OOXML border edge specification.
-pub fn make_border_edge(val: &str, sz_eighth_pt: u16, color_hex: &str) -> ModelBorderEdge {
+pub(crate) fn make_border_edge(val: &str, sz_eighth_pt: u16, color_hex: &str) -> ModelBorderEdge {
     ModelBorderEdge {
         val: val.to_string(),
         sz_eighth_pt,
@@ -26,7 +26,7 @@ pub fn make_border_edge(val: &str, sz_eighth_pt: u16, color_hex: &str) -> ModelB
 }
 
 /// Builds a paragraph containing a single text run with optional properties.
-pub fn make_text_paragraph(
+pub(crate) fn make_text_paragraph(
     text: impl Into<String>,
     props: ParagraphProps,
     r_pr: RunProps,
@@ -47,7 +47,7 @@ pub fn make_text_paragraph(
 }
 
 /// Builds an OOXML `<w:fldSimple>` element with instruction and cached text.
-pub fn make_simple_field_element(instr: &str, cached: &str) -> XmlElement {
+pub(crate) fn make_simple_field_element(instr: &str, cached: &str) -> XmlElement {
     let mut fld = XmlElement::new("w:fldSimple");
     fld.set_attr("w:instr", format!(" {} ", instr.trim()));
     let mut r = XmlElement::new("w:r");
@@ -60,7 +60,7 @@ pub fn make_simple_field_element(instr: &str, cached: &str) -> XmlElement {
 }
 
 /// Builds an OOXML `<w:hyperlink>` element with anchor or external URL hint.
-pub fn make_hyperlink_element(target: &str, display: &str) -> XmlElement {
+pub(crate) fn make_hyperlink_element(target: &str, display: &str) -> XmlElement {
     let mut hl = XmlElement::new("w:hyperlink");
     if let Some(anchor) = target.strip_prefix('#') {
         hl.set_attr("w:anchor", anchor);
@@ -85,7 +85,13 @@ pub fn make_hyperlink_element(target: &str, display: &str) -> XmlElement {
 }
 
 /// Builds a valid OOXML `<w:sdt>` content control element.
-pub fn make_sdt_element(id: u32, kind: &str, tag: &str, title: &str, value: &str) -> XmlElement {
+pub(crate) fn make_sdt_element(
+    id: u32,
+    kind: &str,
+    tag: &str,
+    title: &str,
+    value: &str,
+) -> XmlElement {
     let mut sdt = XmlElement::new("w:sdt");
     let mut sdt_pr = XmlElement::new("w:sdtPr");
     let mut id_el = XmlElement::new("w:id");
@@ -141,7 +147,7 @@ pub fn make_sdt_element(id: u32, kind: &str, tag: &str, title: &str, value: &str
 }
 
 /// Ensures at least one paragraph exists at `blk_idx` and returns a valid paragraph index.
-pub fn ensure_paragraph_at(doc: &mut WordDocument, blk_idx: usize) -> usize {
+pub(crate) fn ensure_paragraph_at(doc: &mut WordDocument, blk_idx: usize) -> usize {
     if doc.body.blocks.is_empty() {
         let mut p = Paragraph::default();
         p.inlines.push(InlineNode::Run(Run {
@@ -189,7 +195,7 @@ pub fn replace_paragraph_text(p: &mut Paragraph, new_text: String) {
 }
 
 /// Applies a character-level string transform to every text item in a paragraph.
-pub fn transform_paragraph_runs<F: Fn(&str) -> String>(p: &mut Paragraph, f: F) {
+pub(crate) fn transform_paragraph_runs<F: Fn(&str) -> String>(p: &mut Paragraph, f: F) {
     for node in &mut p.inlines {
         if let InlineNode::Run(r) = node {
             for item in &mut r.items {
@@ -202,16 +208,8 @@ pub fn transform_paragraph_runs<F: Fn(&str) -> String>(p: &mut Paragraph, f: F) 
     p.recompute_summary_mask();
 }
 
-/// Inserts a text fragment into a paragraph at a UTF-8 byte boundary.
-pub fn insert_text_into_paragraph(p: &mut Paragraph, utf8_offset: usize, text: &str) {
-    let mut plain = paragraph_plain_text(p);
-    let pos = snap_char_boundary(&plain, utf8_offset);
-    plain.insert_str(pos, text);
-    replace_paragraph_text(p, plain);
-}
-
 /// Snaps an arbitrary byte index down to the nearest valid UTF-8 character boundary.
-pub fn snap_char_boundary(s: &str, idx: usize) -> usize {
+pub(crate) fn snap_char_boundary(s: &str, idx: usize) -> usize {
     let mut cur = idx.min(s.len());
     while cur > 0 && !s.is_char_boundary(cur) {
         cur -= 1;
@@ -220,7 +218,7 @@ pub fn snap_char_boundary(s: &str, idx: usize) -> usize {
 }
 
 /// Extracts the currently selected text (or current paragraph text if collapsed).
-pub fn selected_or_paragraph_text(tab: &ManagedDocumentTab) -> String {
+pub(crate) fn selected_or_paragraph_text(tab: &ManagedDocumentTab) -> String {
     match &tab.session.selection {
         Selection::Collapsed(c) => tab
             .session
@@ -263,7 +261,7 @@ pub fn selected_or_paragraph_text(tab: &ManagedDocumentTab) -> String {
 }
 
 /// Orders two carets into `(start, end)` in document reading order.
-pub fn ordered_carets(a: CaretPos, b: CaretPos) -> (CaretPos, CaretPos) {
+pub(crate) fn ordered_carets(a: CaretPos, b: CaretPos) -> (CaretPos, CaretPos) {
     if (a.block_index, a.utf8_offset) <= (b.block_index, b.utf8_offset) {
         (a, b)
     } else {
@@ -272,7 +270,10 @@ pub fn ordered_carets(a: CaretPos, b: CaretPos) -> (CaretPos, CaretPos) {
 }
 
 /// Extracts the target block index from command args or the active caret.
-pub fn resolve_block_index(tab: &ManagedDocumentTab, args: &BTreeMap<String, CmdVal>) -> usize {
+pub(crate) fn resolve_block_index(
+    tab: &ManagedDocumentTab,
+    args: &BTreeMap<String, CmdVal>,
+) -> usize {
     args.get("block")
         .and_then(CmdVal::as_i64)
         .map(|v| v.max(0) as usize)
@@ -280,7 +281,7 @@ pub fn resolve_block_index(tab: &ManagedDocumentTab, args: &BTreeMap<String, Cmd
 }
 
 /// Converts text to sentence case (first letter of each sentence uppercase).
-pub fn to_sentence_case(input: &str) -> String {
+pub(crate) fn to_sentence_case(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     let mut cap_next = true;
     for ch in input.chars() {
@@ -302,7 +303,7 @@ pub fn to_sentence_case(input: &str) -> String {
 }
 
 /// Capitalizes the first character of every whitespace-delimited word.
-pub fn to_title_words(input: &str) -> String {
+pub(crate) fn to_title_words(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     let mut at_word_start = true;
     for ch in input.chars() {
@@ -324,7 +325,7 @@ pub fn to_title_words(input: &str) -> String {
 }
 
 /// Inverts ASCII and Unicode letter casing.
-pub fn toggle_case_str(input: &str) -> String {
+pub(crate) fn toggle_case_str(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for ch in input.chars() {
         if ch.is_uppercase() {
@@ -343,7 +344,7 @@ pub fn toggle_case_str(input: &str) -> String {
 }
 
 /// Toggles fullwidth ASCII/ideographic space to halfwidth (or vice-versa if `to_fullwidth`).
-pub fn convert_width_str(input: &str, to_fullwidth: bool) -> String {
+pub(crate) fn convert_width_str(input: &str, to_fullwidth: bool) -> String {
     let mut out = String::with_capacity(input.len());
     for ch in input.chars() {
         let code = ch as u32;
@@ -371,7 +372,7 @@ pub fn convert_width_str(input: &str, to_fullwidth: bool) -> String {
 }
 
 /// Toggles Japanese Hiragana (U+3041..=U+3096) and Katakana (U+30A1..=U+30F6).
-pub fn toggle_kana_str(input: &str) -> String {
+pub(crate) fn toggle_kana_str(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for ch in input.chars() {
         let code = ch as u32;
@@ -427,7 +428,7 @@ pub fn compose_hangul_jamo(input: &str) -> String {
 }
 
 /// Composes common Latin base + combining mark sequences and Hangul Jamo into NFC.
-pub fn normalize_basic_nfc(input: &str) -> String {
+pub(crate) fn normalize_basic_nfc(input: &str) -> String {
     let stage1 = compose_hangul_jamo(input);
     let chars: Vec<char> = stage1.chars().collect();
     let mut out = String::with_capacity(stage1.len());
@@ -471,7 +472,7 @@ fn compose_latin_pair(base: char, comb: char) -> Option<char> {
 }
 
 /// Maps common Korean words to Hanja candidates for `text.hangulHanjaLookup`.
-pub fn lookup_hanja_candidate(word: &str) -> Option<&'static str> {
+pub(crate) fn lookup_hanja_candidate(word: &str) -> Option<&'static str> {
     match word.trim() {
         "문서" => Some("文書"),
         "한글" => Some("韓글"),
@@ -488,7 +489,11 @@ pub fn lookup_hanja_candidate(word: &str) -> Option<&'static str> {
 }
 
 /// Sets a collapsed caret on a tab safely clamped to document bounds.
-pub fn set_collapsed_caret(tab: &mut ManagedDocumentTab, block_index: usize, utf8_offset: usize) {
+pub(crate) fn set_collapsed_caret(
+    tab: &mut ManagedDocumentTab,
+    block_index: usize,
+    utf8_offset: usize,
+) {
     let max_blk = tab.session.doc.body.blocks.len().saturating_sub(1);
     let bi = block_index.min(max_blk);
     let max_off = tab
@@ -521,7 +526,7 @@ pub fn set_collapsed_caret(tab: &mut ManagedDocumentTab, block_index: usize, utf
 }
 
 /// Computes a deterministic FNV-1a 64-bit digest over a serialized WordDocument XML.
-pub fn document_ast_digest(doc: &WordDocument) -> u64 {
+pub(crate) fn document_ast_digest(doc: &WordDocument) -> u64 {
     let xml = docx4_model::serialize_document_xml(doc);
     let mut hash: u64 = 0xcbf29ce484222325;
     for &b in &xml {

@@ -13,7 +13,7 @@ pub fn optimal_string_alignment(a: &str, b: &str) -> usize {
 }
 
 /// Optimal String Alignment distance over pre-collected character slices.
-pub fn osa_chars(a: &[char], b: &[char]) -> usize {
+pub(crate) fn osa_chars(a: &[char], b: &[char]) -> usize {
     let (la, lb) = (a.len(), b.len());
     if la == 0 || lb == 0 {
         return la.max(lb);
@@ -49,7 +49,7 @@ pub fn true_damerau_levenshtein(a: &str, b: &str) -> usize {
 }
 
 /// True unrestricted Damerau-Levenshtein distance over character slices.
-pub fn true_dl_chars(a: &[char], b: &[char]) -> usize {
+pub(crate) fn true_dl_chars(a: &[char], b: &[char]) -> usize {
     let (la, lb) = (a.len(), b.len());
     if la == 0 || lb == 0 {
         return la.max(lb);
@@ -637,7 +637,7 @@ pub struct KeyCoord {
 }
 
 /// Returns the staggered QWERTY coordinate for an ASCII letter or digit.
-pub fn qwerty_coord(ch: char) -> Option<KeyCoord> {
+pub(crate) fn qwerty_coord(ch: char) -> Option<KeyCoord> {
     let low = ch.to_ascii_lowercase();
     const ROWS: [(&str, i32, i32); 4] = [
         ("1234567890", 0, 0),
@@ -739,7 +739,7 @@ impl FuzzySuggester {
     }
 
     /// Builds a `FuzzySuggester` populated from suggestible dictionary stems.
-    pub fn from_dictionary(dict: &HunspellDictionary) -> Self {
+    pub(crate) fn from_dictionary(dict: &HunspellDictionary) -> Self {
         let mut s = Self::new();
         for (stem, flag_sets) in &dict.stems {
             if flag_sets.iter().any(|fs| {
@@ -766,11 +766,6 @@ impl FuzzySuggester {
     /// Returns true if no vocabulary entries are indexed.
     pub fn is_empty(&self) -> bool {
         self.bk_tree.is_empty()
-    }
-
-    /// Returns a reference to the underlying BK-tree.
-    pub fn bk_tree(&self) -> &BkTree {
-        &self.bk_tree
     }
 
     /// Returns a reference to the underlying phonetic index.

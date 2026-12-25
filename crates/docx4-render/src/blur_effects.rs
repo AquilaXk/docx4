@@ -11,7 +11,7 @@ use crate::RgbaPixmap;
 const MAX_BLUR_SIGMA: f32 = 64.0;
 
 /// Builds a normalized symmetric 1D Gaussian kernel of length `2 * radius + 1`.
-pub fn build_gaussian_kernel(sigma: f32) -> Vec<f32> {
+pub(crate) fn build_gaussian_kernel(sigma: f32) -> Vec<f32> {
     let s = sigma.clamp(0.1, MAX_BLUR_SIGMA);
     let radius = (s * 3.0).ceil() as usize;
     let len = radius * 2 + 1;
@@ -34,7 +34,7 @@ pub fn build_gaussian_kernel(sigma: f32) -> Vec<f32> {
 }
 
 /// Computes optimal 3-pass integer box-blur widths approximating a Gaussian of std-dev `sigma`.
-pub fn compute_box_blur_widths(sigma: f32) -> [u32; 3] {
+pub(crate) fn compute_box_blur_widths(sigma: f32) -> [u32; 3] {
     let s = sigma.clamp(0.1, MAX_BLUR_SIGMA);
     let w_ideal = ((12.0 * s * s / 3.0) + 1.0).sqrt();
     let mut wl = w_ideal.floor() as u32;

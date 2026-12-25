@@ -22,7 +22,7 @@ use docx4_model::{Block, InlineNode, ParagraphProps, Run, RunItem, RunProps};
 use std::collections::BTreeMap;
 
 /// Dispatches all `review.*`, `mailings.*`, `developer.*`, and `proof.*` commands.
-pub fn dispatch_review_mailings_dev(
+pub(crate) fn dispatch_review_mailings_dev(
     tab: &mut ManagedDocumentTab,
     cmd_id: &str,
     args: &BTreeMap<String, CmdVal>,

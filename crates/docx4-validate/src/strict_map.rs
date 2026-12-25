@@ -108,7 +108,7 @@ pub fn map_transitional_uri_to_strict(uri: &str) -> String {
     uri.to_string()
 }
 
-pub fn audit_package_conformance_class(
+pub(crate) fn audit_package_conformance_class(
     pkg: &OpcPackage,
     strict_mode_required: bool,
     rep: &mut ValidationReport,

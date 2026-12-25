@@ -94,7 +94,7 @@ impl BigUint {
     }
 
     /// Returns true if the integer is odd.
-    pub fn is_odd(&self) -> bool {
+    pub(crate) fn is_odd(&self) -> bool {
         self.limbs.first().is_some_and(|&w| (w & 1) == 1)
     }
 
@@ -306,7 +306,7 @@ impl<'a> DerReader<'a> {
     }
 
     /// Reads the next TLV element returning `(tag, value_slice)`.
-    pub fn read_tlv(&mut self) -> Result<(u8, &'a [u8]), CryptoError> {
+    pub(crate) fn read_tlv(&mut self) -> Result<(u8, &'a [u8]), CryptoError> {
         if self.pos >= self.bytes.len() {
             return Err(CryptoError::TruncatedStream("DER TLV header"));
         }
@@ -326,7 +326,7 @@ impl<'a> DerReader<'a> {
     }
 
     /// Reads a DER `SEQUENCE` (tag `0x30`) and returns a sub-reader over its contents.
-    pub fn read_sequence(&mut self) -> Result<Self, CryptoError> {
+    pub(crate) fn read_sequence(&mut self) -> Result<Self, CryptoError> {
         let (tag, val) = self.read_tlv()?;
         if tag != 0x30 {
             return Err(CryptoError::MalformedDescriptor("expected DER SEQUENCE"));
@@ -335,7 +335,7 @@ impl<'a> DerReader<'a> {
     }
 
     /// Reads a positive DER `INTEGER` (tag `0x02`) and strips a valid single leading zero sign byte.
-    pub fn read_positive_integer(&mut self) -> Result<&'a [u8], CryptoError> {
+    pub(crate) fn read_positive_integer(&mut self) -> Result<&'a [u8], CryptoError> {
         let (tag, val) = self.read_tlv()?;
         if tag != 0x02 || val.is_empty() {
             return Err(CryptoError::MalformedDescriptor("expected DER INTEGER"));
@@ -357,7 +357,7 @@ impl<'a> DerReader<'a> {
     }
 
     /// Reads a DER `BIT STRING` (tag `0x03`), requiring zero unused trailing bits.
-    pub fn read_bit_string_aligned(&mut self) -> Result<&'a [u8], CryptoError> {
+    pub(crate) fn read_bit_string_aligned(&mut self) -> Result<&'a [u8], CryptoError> {
         let (tag, val) = self.read_tlv()?;
         if tag != 0x03 || val.is_empty() || val[0] != 0 {
             return Err(CryptoError::MalformedDescriptor(
@@ -494,7 +494,7 @@ impl RsaPublicKey {
     }
 
     /// Verifies an RSASSA-PKCS1-v1_5 signature over an already-computed `digest`.
-    pub fn verify_pkcs1v15_prehashed(
+    pub(crate) fn verify_pkcs1v15_prehashed(
         &self,
         alg: HashAlgorithm,
         digest: &[u8],

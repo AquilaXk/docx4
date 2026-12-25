@@ -5,9 +5,9 @@
 #![forbid(unsafe_code)]
 
 pub mod bidi_layout;
-pub mod calibrated_font_metrics;
+mod calibrated_font_metrics;
 pub mod columns_balance;
-pub mod drawing_anchor_flow;
+mod drawing_anchor_flow;
 pub mod drop_cap;
 pub mod floating_exclusion;
 pub mod footnote_endnote_engine;
@@ -25,19 +25,19 @@ pub mod multicolumn_balancer;
 pub mod page_decor;
 pub mod pagination_solver;
 pub mod paragraph_layout_passes;
-pub mod preset_shapes_parametric;
+mod preset_shapes_parametric;
 pub mod ruby;
 pub mod smartart_algorithms;
 pub mod spatial_hit_index;
 pub mod tab_leader_solver;
 pub mod table_autofit;
-pub mod table_border_grid_solver;
+mod table_border_grid_solver;
 pub mod table_split_engine;
 pub mod textbox_chain;
 pub mod typography_engine;
 pub mod vertical_tbrl;
 pub mod view_modes;
-pub mod wordart_warp;
+mod wordart_warp;
 pub mod wrap_polygon;
 
 use std::collections::HashMap;
@@ -125,13 +125,19 @@ impl OpenTypeVerticalMetrics {
         } else {
             (self.us_win_ascent as i64, self.us_win_descent as i64, 0i64)
         };
-        let asc = ((asc_u * size_twip) + upem / 2) / upem;
-        let desc = ((desc_u * size_twip) + upem / 2) / upem;
-        let gap = ((gap_u * size_twip) + upem / 2) / upem;
+        let total_h = (((asc_u + desc_u + gap_u) * size_twip) + upem / 2) / upem;
+        let baseline_asc_u = if self.s_typo_ascender > 0 {
+            self.s_typo_ascender as i64
+        } else {
+            asc_u
+        };
+        let baseline_asc = (((baseline_asc_u * size_twip) + upem / 2) / upem).min(total_h);
+        let raw_desc = ((desc_u * size_twip) + upem / 2) / upem;
+        let eff_desc = (total_h - baseline_asc).max(raw_desc);
         (
-            Twip((asc + gap) as i32),
-            Twip(desc as i32),
-            Twip((asc + desc + gap).max(20) as i32),
+            Twip(baseline_asc as i32),
+            Twip(eff_desc as i32),
+            Twip(total_h.max(20) as i32),
         )
     }
 }
@@ -167,20 +173,20 @@ pub trait FontMetricsProvider {
     }
 }
 
-pub mod engine_cache;
-pub mod floating_stories;
+mod engine_cache;
+mod floating_stories;
 pub mod font_registry;
-pub mod hit_test;
-pub mod line_break_hash;
-pub mod line_emit;
-pub mod pagination_core;
-pub mod paragraph_layout;
-pub mod table_layout;
+mod hit_test;
+mod line_break_hash;
+mod line_emit;
+mod pagination_core;
+mod paragraph_layout;
+mod table_layout;
 
 pub use engine_cache::{
     IncrementalLayoutResult, LayoutEngine, SelectionHighlightRect, PARA_CACHE_MAX_ENTRIES,
 };
-pub use font_registry::{DeterministicFontOracle, TrueTypeFontRegistry};
+pub use font_registry::{DeterministicFontOracle, EmbeddedFontSlot, TrueTypeFontRegistry};
 pub use hit_test::{
     caret_visual_rect, hit_test_page, hit_test_page_linear_baseline, selection_visual_rects,
     PageHitIndex, ViewportHitIndex,

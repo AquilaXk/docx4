@@ -464,7 +464,7 @@ impl EngineTabState {
     }
 
     /// Returns a mutable reference to the currently selected drawing object, or the latest one.
-    pub fn active_object_mut(&mut self) -> Option<&mut DrawingObject> {
+    pub(crate) fn active_object_mut(&mut self) -> Option<&mut DrawingObject> {
         if let Some(target_id) = self.active_object_id {
             if let Some(pos) = self.objects.iter().position(|o| o.id == target_id) {
                 return self.objects.get_mut(pos);
@@ -474,7 +474,7 @@ impl EngineTabState {
     }
 
     /// Returns a mutable reference to the active drawing object matching a specific kind, or creates one.
-    pub fn ensure_object_of_kind(
+    pub(crate) fn ensure_object_of_kind(
         &mut self,
         kind: DrawingObjectKind,
         default_preset: &str,

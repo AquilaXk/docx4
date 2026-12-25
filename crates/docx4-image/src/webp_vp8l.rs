@@ -151,7 +151,7 @@ pub fn decode_webp_vp8l_with_budget(
 }
 
 /// Extracts the `VP8L` chunk payload from a RIFF `WEBP` container.
-pub fn extract_vp8l_chunk(bytes: &[u8]) -> Result<&[u8], ImageDecodeError> {
+pub(crate) fn extract_vp8l_chunk(bytes: &[u8]) -> Result<&[u8], ImageDecodeError> {
     if bytes.len() < 12 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WEBP" {
         return Err(ImageDecodeError::InvalidHeader("bad RIFF WEBP header"));
     }

@@ -375,7 +375,7 @@ fn validate_guide_list(
     }
 }
 
-pub fn validate_guide_formula_syntax(
+pub(crate) fn validate_guide_formula_syntax(
     fmla: &str,
     adjust_values_only: bool,
     part_name: &str,

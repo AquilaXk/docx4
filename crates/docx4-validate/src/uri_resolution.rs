@@ -177,7 +177,7 @@ pub fn validate_external_uri_syntax(target: &str) -> Option<PackUriAnomaly> {
     None
 }
 
-pub fn audit_package_uri_resolution(
+pub(crate) fn audit_package_uri_resolution(
     pkg: &OpcPackage,
     strict_mode: bool,
     rep: &mut ValidationReport,

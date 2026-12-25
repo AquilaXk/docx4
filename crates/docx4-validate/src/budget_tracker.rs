@@ -138,78 +138,9 @@ impl CandidateBudgetAccounting {
     pub fn within_all_budgets(&self) -> bool {
         self.exhausted_counters.is_empty()
     }
-
-    pub fn utilization_per_mille(&self, limits: &CandidateBudgetLimits) -> u32 {
-        let ratios = [
-            ratio_per_mille(
-                self.zip_entries_counted as u64,
-                limits.max_zip_entries as u64,
-            ),
-            ratio_per_mille(
-                self.uncompressed_package_bytes,
-                limits.max_uncompressed_package_bytes,
-            ),
-            ratio_per_mille(
-                self.largest_xml_part_bytes as u64,
-                limits.max_single_xml_part_bytes as u64,
-            ),
-            ratio_per_mille(
-                self.total_xml_nodes as u64,
-                limits.max_total_xml_nodes as u64,
-            ),
-            ratio_per_mille(
-                self.total_xml_attributes as u64,
-                limits.max_total_xml_attributes as u64,
-            ),
-            ratio_per_mille(
-                self.total_relationship_edges as u64,
-                limits.max_relationship_edges as u64,
-            ),
-            ratio_per_mille(
-                self.peak_table_nesting_depth as u64,
-                limits.max_table_nesting_depth as u64,
-            ),
-            ratio_per_mille(
-                self.peak_textbox_nesting_depth as u64,
-                limits.max_textbox_nesting_depth as u64,
-            ),
-            ratio_per_mille(self.total_media_bytes, limits.max_total_media_bytes),
-        ];
-        let mut best = 0u32;
-        for r in ratios {
-            if r > best {
-                best = r;
-            }
-        }
-        best
-    }
-
-    pub fn top_heaviest_xml_parts(&self, limit: usize) -> Vec<(String, usize, usize)> {
-        let mut list: Vec<(String, usize, usize)> = self
-            .per_part_samples
-            .values()
-            .filter(|s| s.is_xml)
-            .map(|s| (s.part_name.clone(), s.byte_len, s.xml_nodes))
-            .collect();
-        list.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| b.2.cmp(&a.2)));
-        list.truncate(limit);
-        list
-    }
 }
 
-fn ratio_per_mille(numer: u64, denom: u64) -> u32 {
-    if denom == 0 {
-        return 1000;
-    }
-    let scaled = numer.saturating_mul(1000) / denom;
-    if scaled > u32::MAX as u64 {
-        u32::MAX
-    } else {
-        scaled as u32
-    }
-}
-
-pub fn classify_part_is_xml(part_name: &str, declared_mime: Option<&str>) -> bool {
+pub(crate) fn classify_part_is_xml(part_name: &str, declared_mime: Option<&str>) -> bool {
     if part_name.ends_with(".xml") || part_name.ends_with(".rels") || part_name.ends_with(".vml") {
         return true;
     }
@@ -221,7 +152,7 @@ pub fn classify_part_is_xml(part_name: &str, declared_mime: Option<&str>) -> boo
     false
 }
 
-pub fn classify_part_is_media(part_name: &str, declared_mime: Option<&str>) -> bool {
+pub(crate) fn classify_part_is_media(part_name: &str, declared_mime: Option<&str>) -> bool {
     let lower = part_name.to_ascii_lowercase();
     if lower.starts_with("word/media/")
         || lower.starts_with("word/embeddings/")
@@ -257,7 +188,7 @@ struct WalkDepthState {
     textbox_depth: usize,
 }
 
-pub fn measure_xml_element_resources(
+pub(crate) fn measure_xml_element_resources(
     part_name: &str,
     byte_len: usize,
     root: &XmlElement,

@@ -44,19 +44,19 @@ impl<'a> BinReader<'a> {
 
     /// Reads an unsigned 8-bit integer at `off`.
     #[inline]
-    pub fn u8_at(&self, off: usize) -> Option<u8> {
+    pub(crate) fn u8_at(&self, off: usize) -> Option<u8> {
         self.data.get(off).copied()
     }
 
     /// Reads a signed 8-bit integer at `off`.
     #[inline]
-    pub fn i8_at(&self, off: usize) -> Option<i8> {
+    pub(crate) fn i8_at(&self, off: usize) -> Option<i8> {
         self.u8_at(off).map(|b| b as i8)
     }
 
     /// Reads an unsigned 16-bit big-endian integer at `off`.
     #[inline]
-    pub fn u16_at(&self, off: usize) -> Option<u16> {
+    pub(crate) fn u16_at(&self, off: usize) -> Option<u16> {
         let end = off.checked_add(2)?;
         if end > self.data.len() {
             return None;
@@ -66,13 +66,13 @@ impl<'a> BinReader<'a> {
 
     /// Reads a signed 16-bit big-endian integer at `off`.
     #[inline]
-    pub fn i16_at(&self, off: usize) -> Option<i16> {
+    pub(crate) fn i16_at(&self, off: usize) -> Option<i16> {
         self.u16_at(off).map(|v| v as i16)
     }
 
     /// Reads an unsigned 24-bit big-endian integer at `off`.
     #[inline]
-    pub fn u24_at(&self, off: usize) -> Option<u32> {
+    pub(crate) fn u24_at(&self, off: usize) -> Option<u32> {
         let end = off.checked_add(3)?;
         if end > self.data.len() {
             return None;
@@ -86,7 +86,7 @@ impl<'a> BinReader<'a> {
 
     /// Reads an unsigned 32-bit big-endian integer at `off`.
     #[inline]
-    pub fn u32_at(&self, off: usize) -> Option<u32> {
+    pub(crate) fn u32_at(&self, off: usize) -> Option<u32> {
         let end = off.checked_add(4)?;
         if end > self.data.len() {
             return None;
@@ -101,13 +101,13 @@ impl<'a> BinReader<'a> {
 
     /// Reads a signed 32-bit big-endian integer at `off`.
     #[inline]
-    pub fn i32_at(&self, off: usize) -> Option<i32> {
+    pub(crate) fn i32_at(&self, off: usize) -> Option<i32> {
         self.u32_at(off).map(|v| v as i32)
     }
 
     /// Reads a 4-byte OpenType tag at `off`.
     #[inline]
-    pub fn tag_at(&self, off: usize) -> Option<[u8; 4]> {
+    pub(crate) fn tag_at(&self, off: usize) -> Option<[u8; 4]> {
         let end = off.checked_add(4)?;
         if end > self.data.len() {
             return None;
@@ -122,19 +122,19 @@ impl<'a> BinReader<'a> {
 
     /// Reads an F2DOT14 fixed-point value as `f32`.
     #[inline]
-    pub fn f2dot14_at(&self, off: usize) -> Option<f32> {
+    pub(crate) fn f2dot14_at(&self, off: usize) -> Option<f32> {
         self.i16_at(off).map(|v| (v as f32) / 16384.0)
     }
 
     /// Reads a Fixed 16.16 signed value as `f32`.
     #[inline]
-    pub fn fixed16_16_at(&self, off: usize) -> Option<f32> {
+    pub(crate) fn fixed16_16_at(&self, off: usize) -> Option<f32> {
         self.i32_at(off).map(|v| (v as f32) / 65536.0)
     }
 
     /// Returns a sub-slice `[off..off + len]` with checked arithmetic.
     #[inline]
-    pub fn slice_at(&self, off: usize, len: usize) -> Option<&'a [u8]> {
+    pub(crate) fn slice_at(&self, off: usize, len: usize) -> Option<&'a [u8]> {
         let end = off.checked_add(len)?;
         self.data.get(off..end)
     }
@@ -412,7 +412,7 @@ impl ScriptList {
     }
 
     /// Resolves the best matching `LangSysTable` for `(script_tag, lang_sys_tag)`.
-    pub fn resolve_lang_sys(
+    pub(crate) fn resolve_lang_sys(
         &self,
         script_tag: [u8; 4],
         lang_tag: [u8; 4],
@@ -495,7 +495,10 @@ fn parse_lang_sys(r: BinReader<'_>, base: usize) -> Option<LangSysTable> {
 }
 
 /// Parses an OpenType `FeatureList` table starting at `base`.
-pub fn parse_ot_feature_list(r: BinReader<'_>, base: usize) -> Option<Vec<FeatureTableRecord>> {
+pub(crate) fn parse_ot_feature_list(
+    r: BinReader<'_>,
+    base: usize,
+) -> Option<Vec<FeatureTableRecord>> {
     if base == 0 || base + 2 > r.len() {
         return Some(Vec::new());
     }
@@ -578,7 +581,7 @@ pub enum GlyphCategory {
 impl GlyphCategory {
     /// Converts a GDEF GlyphClassDef numeric value into `GlyphCategory`.
     #[inline]
-    pub fn from_class_id(id: u16) -> Self {
+    pub(crate) fn from_class_id(id: u16) -> Self {
         match id {
             1 => Self::Base,
             2 => Self::Ligature,
@@ -751,7 +754,7 @@ fn parse_mark_glyph_sets(r: BinReader<'_>, base: usize) -> Option<Vec<CoverageTa
 }
 
 /// Expands a CoverageTable into up to `limit` glyph IDs in coverage index order.
-pub fn expand_coverage_gids(cov: &CoverageTable, limit: usize) -> Vec<u16> {
+pub(crate) fn expand_coverage_gids(cov: &CoverageTable, limit: usize) -> Vec<u16> {
     let mut pairs = Vec::new();
     for range in cov.ranges() {
         let span = (range.end_gid as usize) - (range.start_gid as usize) + 1;
@@ -779,7 +782,7 @@ pub struct SequenceLookupRecord {
 }
 
 /// Parses an array of `SequenceLookupRecord` entries at `off`.
-pub fn parse_seq_lookup_records(
+pub(crate) fn parse_seq_lookup_records(
     r: BinReader<'_>,
     off: usize,
     count: usize,

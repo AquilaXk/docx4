@@ -32,7 +32,7 @@ impl ConfusionMatrix5x5 {
         self.cells[r][c] += 1;
     }
 
-    pub fn total_samples(&self) -> usize {
+    pub(crate) fn total_samples(&self) -> usize {
         let mut s = 0usize;
         for row in &self.cells {
             for &v in row {
@@ -65,7 +65,7 @@ fn tier_index(t: WordConformanceTier) -> usize {
     }
 }
 
-pub fn tier_label(t: WordConformanceTier) -> &'static str {
+pub(crate) fn tier_label(t: WordConformanceTier) -> &'static str {
     match t {
         WordConformanceTier::Clean => "Clean",
         WordConformanceTier::Warning => "Warning",

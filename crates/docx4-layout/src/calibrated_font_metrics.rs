@@ -95,7 +95,7 @@ pub const CALIBRATED_OFFICE_FAMILIES: &[CalibratedFamilyMetrics] = &[
     },
 ];
 
-pub fn lookup_calibrated_family(family: &str) -> CalibratedFamilyMetrics {
+pub(crate) fn lookup_calibrated_family(family: &str) -> CalibratedFamilyMetrics {
     let lower = family.trim().to_ascii_lowercase();
     let target = if lower.contains("aptos") {
         "Aptos"
@@ -129,7 +129,12 @@ pub fn lookup_calibrated_family(family: &str) -> CalibratedFamilyMetrics {
         .unwrap_or(CALIBRATED_OFFICE_FAMILIES[0])
 }
 
-pub fn calibrated_char_advance_twip(family: &str, ch: char, size_hps: i32, bold: bool) -> i32 {
+pub(crate) fn calibrated_char_advance_twip(
+    family: &str,
+    ch: char,
+    size_hps: i32,
+    bold: bool,
+) -> i32 {
     let m = lookup_calibrated_family(family);
     let size_twip = size_hps.max(2) * 10;
     let permille = if m.is_monospace && (ch as u32) < 0x1100 {
@@ -154,7 +159,12 @@ pub fn calibrated_char_advance_twip(family: &str, ch: char, size_hps: i32, bold:
     }
 }
 
-pub fn calibrated_kern_delta_twip(family: &str, left: char, right: char, size_hps: i32) -> i32 {
+pub(crate) fn calibrated_kern_delta_twip(
+    family: &str,
+    left: char,
+    right: char,
+    size_hps: i32,
+) -> i32 {
     let m = lookup_calibrated_family(family);
     if m.is_monospace {
         return 0;
@@ -168,7 +178,7 @@ pub fn calibrated_kern_delta_twip(family: &str, left: char, right: char, size_hp
     (size_hps.max(2) * 10 * kern_pm) / 1000
 }
 
-pub fn calibrated_line_metrics_twip(family: &str, size_hps: i32) -> (i32, i32, i32) {
+pub(crate) fn calibrated_line_metrics_twip(family: &str, size_hps: i32) -> (i32, i32, i32) {
     let m = lookup_calibrated_family(family);
     let sz = size_hps.max(2) * 10;
     let asc = (sz * m.ascent_permille + 500) / 1000;

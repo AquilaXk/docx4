@@ -147,6 +147,7 @@ pub fn analyze_document(doc: &WordDocument) -> DocumentAnalyticsReport {
                     &mut font_inventory,
                 );
             }
+            Block::Sdt(_) => {}
             Block::Opaque(_) => {}
         }
     }

@@ -244,7 +244,7 @@ impl MortonGlyphAtlas {
 
     /// Reads a single alpha texel from `(x, y)` respecting the active Linear / Morton Z-order layout.
     #[inline]
-    pub fn read_alpha_texel(&self, x: u32, y: u32) -> u8 {
+    pub(crate) fn read_alpha_texel(&self, x: u32, y: u32) -> u8 {
         if x >= self.width || y >= self.height {
             return 0;
         }
@@ -266,7 +266,7 @@ impl MortonGlyphAtlas {
     }
 
     /// Blits a cached atlas `slot` directly onto `pixmap` at `(dst_x, dst_y)` using SWAR `u32` blending.
-    pub fn blit_slot_to_pixmap(
+    pub(crate) fn blit_slot_to_pixmap(
         &self,
         pixmap: &mut RgbaPixmap,
         slot: AtlasSlot,

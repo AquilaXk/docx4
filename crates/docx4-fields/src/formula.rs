@@ -52,7 +52,7 @@ pub struct CellRef {
 
 impl CellRef {
     /// Parses an A1 cell identifier such as `"A1"`, `"C12"`, or `"AA3"`.
-    pub fn parse_a1(s: &str) -> Option<Self> {
+    pub(crate) fn parse_a1(s: &str) -> Option<Self> {
         let bytes = s.as_bytes();
         let mut idx = 0usize;
         let mut col = 0usize;
@@ -99,7 +99,7 @@ impl TableFormulaGrid {
     }
 
     /// Collects all numeric values within an inclusive rectangular A1 range.
-    pub fn collect_range(&self, start: CellRef, end: CellRef) -> Vec<f64> {
+    pub(crate) fn collect_range(&self, start: CellRef, end: CellRef) -> Vec<f64> {
         let r0 = start.row.min(end.row);
         let r1 = start.row.max(end.row);
         let c0 = start.col.min(end.col);
@@ -116,7 +116,7 @@ impl TableFormulaGrid {
     }
 
     /// Collects contiguous numeric cells in the given direction from `(current_row, current_col)`.
-    pub fn collect_directional(&self, dir: DirectionalRange) -> Vec<f64> {
+    pub(crate) fn collect_directional(&self, dir: DirectionalRange) -> Vec<f64> {
         let (dr, dc) = match dir {
             DirectionalRange::Above => (-1isize, 0isize),
             DirectionalRange::Below => (1, 0),

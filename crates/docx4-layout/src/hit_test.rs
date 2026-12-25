@@ -139,7 +139,7 @@ impl PageHitIndex {
         self.hit_test_shape_twip(page, x_twip, y_twip)
     }
 
-    pub fn hit_test_shape_twip(
+    pub(crate) fn hit_test_shape_twip(
         &self,
         page: &PageDisplayList,
         x_twip: Twip,
@@ -196,7 +196,7 @@ impl PageHitIndex {
         self.hit_test_chart_twip(page, x_twip, y_twip)
     }
 
-    pub fn hit_test_chart_twip(
+    pub(crate) fn hit_test_chart_twip(
         &self,
         page: &PageDisplayList,
         x_twip: Twip,

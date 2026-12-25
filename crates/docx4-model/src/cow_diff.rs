@@ -62,6 +62,27 @@ impl BlockFingerprint {
         match block {
             Block::Paragraph(p) => Self::for_paragraph(p),
             Block::Table(t) => Self::for_table(t),
+            Block::Sdt(s) => {
+                let mut style_h = mix_u64(0x41, s.blocks.len() as u64);
+                let mut text_h = 0x42u64;
+                let mut text_bytes = 0u32;
+                if let Some(t) = s.tag() {
+                    style_h = mix_bytes(style_h, t.as_bytes());
+                }
+                for cb in &s.blocks {
+                    let cfp = Self::compute(cb);
+                    text_h = mix_u64(text_h, cfp.text_hash);
+                    style_h = mix_u64(style_h, cfp.style_hash);
+                    text_bytes = text_bytes.saturating_add(cfp.text_bytes);
+                }
+                Self {
+                    content_hash: mix_u64(text_h, style_h),
+                    text_hash: text_h,
+                    style_hash: style_h,
+                    kind_tag: 4,
+                    text_bytes,
+                }
+            }
             Block::Opaque(el) => {
                 let mut h = mix_bytes(0x03, el.qname.as_bytes());
                 for (k, v) in &el.attrs {
@@ -172,6 +193,37 @@ fn hash_inline(inline: &InlineNode, text_h: &mut u64, style_h: &mut u64, text_by
         | InlineNode::CommentRangeStart { id, .. }
         | InlineNode::CommentRangeEnd { id, .. } => {
             *style_h = mix_bytes(*style_h, id.as_bytes());
+        }
+        InlineNode::Hyperlink(hl) => {
+            if let Some(rid) = &hl.r_id {
+                *style_h = mix_bytes(*style_h, rid.as_bytes());
+            }
+            if let Some(anc) = &hl.anchor {
+                *style_h = mix_bytes(*style_h, anc.as_bytes());
+            }
+            for ch in &hl.children {
+                hash_inline(ch, text_h, style_h, text_bytes);
+            }
+        }
+        InlineNode::SimpleField(fld) => {
+            *style_h = mix_bytes(*style_h, fld.instr.as_bytes());
+            for ch in &fld.children {
+                hash_inline(ch, text_h, style_h, text_bytes);
+            }
+        }
+        InlineNode::Sdt(sdt) => {
+            if let Some(t) = sdt.tag() {
+                *style_h = mix_bytes(*style_h, t.as_bytes());
+            }
+            for ch in &sdt.children {
+                hash_inline(ch, text_h, style_h, text_bytes);
+            }
+        }
+        InlineNode::SmartTag(st) => {
+            *style_h = mix_bytes(*style_h, st.element.as_bytes());
+            for ch in &st.children {
+                hash_inline(ch, text_h, style_h, text_bytes);
+            }
         }
         InlineNode::Opaque(el) => {
             let txt = el.deep_text_concat();

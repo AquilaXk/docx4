@@ -66,7 +66,7 @@ fn sample_cubic(
 }
 
 /// Synthesizes a vertically stretched delimiter covering `[top_y, bot_y]`.
-pub fn synthesize_stretched_delimiter_vec(
+pub(crate) fn synthesize_stretched_delimiter_vec(
     chr: char,
     top_y: i32,
     bot_y: i32,
@@ -385,7 +385,7 @@ fn push_vertical_arrow(
 
 /// Synthesizes wide or narrow accent primitives spanning `[x_l, x_r]` above `base_top_y`.
 /// Returns `(primitives, extra_ascent_twip)`.
-pub fn synthesize_accent_primitives(
+pub(crate) fn synthesize_accent_primitives(
     chr: char,
     x_l: i32,
     x_r: i32,
@@ -682,7 +682,7 @@ fn push_accent_tick(
 /// Synthesizes horizontal stretchy grouping symbols (`⏞`, `⏟`, `⎴`, `⎵`, `⏜`, `⏝`, arrows)
 /// spanning `[x_l, x_r]`. Returns `(primitives, height_twip)`.
 #[allow(clippy::too_many_arguments)]
-pub fn synthesize_horizontal_group_chr(
+pub(crate) fn synthesize_horizontal_group_chr(
     chr: char,
     x_l: i32,
     x_r: i32,
@@ -845,7 +845,6 @@ fn push_horizontal_brace(
 /// Geometry result for a stretched radical surd + vinculum bar.
 #[derive(Debug, Clone)]
 pub struct RadicalSurdLayout {
-    pub surd_width: i32,
     pub bar_top_y: i32,
     pub valley_y: i32,
     pub radicand_x: i32,
@@ -856,7 +855,7 @@ pub struct RadicalSurdLayout {
 
 /// Computes OpenType-`MATH` guided stretched radical surd, vinculum bar, and degree anchor.
 #[allow(clippy::too_many_arguments)]
-pub fn synthesize_radical_surd(
+pub(crate) fn synthesize_radical_surd(
     rad_width: i32,
     rad_ascent: i32,
     rad_descent: i32,
@@ -927,7 +926,6 @@ pub fn synthesize_radical_surd(
     });
 
     RadicalSurdLayout {
-        surd_width: top_join_x + rad_pad_l,
         bar_top_y,
         valley_y,
         radicand_x: top_join_x + rad_pad_l,
@@ -938,7 +936,7 @@ pub fn synthesize_radical_surd(
 }
 
 /// Synthesizes large n-ary operators (`∑`, `∏`, `∐`, `∫`, `∬`, `∭`, `∮`, `⋃`, `⋂`, `⋁`, `⋀`, `⨁`, `⨂`).
-pub fn synthesize_nary_operator_vec(
+pub(crate) fn synthesize_nary_operator_vec(
     chr: char,
     em: i32,
     display_style: bool,

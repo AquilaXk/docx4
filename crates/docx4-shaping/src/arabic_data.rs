@@ -631,7 +631,7 @@ pub static ARABIC_PRESENTATION_FORMS: [ArabicFormEntry; 76] = [
     },
 ];
 
-pub fn lookup_arabic_forms(ch: char) -> Option<ArabicFormEntry> {
+pub(crate) fn lookup_arabic_forms(ch: char) -> Option<ArabicFormEntry> {
     let cp = ch as u32;
     ARABIC_PRESENTATION_FORMS
         .binary_search_by_key(&cp, |e| e.base_cp)
@@ -639,7 +639,7 @@ pub fn lookup_arabic_forms(ch: char) -> Option<ArabicFormEntry> {
         .map(|i| ARABIC_PRESENTATION_FORMS[i])
 }
 
-pub fn arabic_joining_type(ch: char) -> ArabicJoiningType {
+pub(crate) fn arabic_joining_type(ch: char) -> ArabicJoiningType {
     let cp = ch as u32;
     if cp == 0x0640 || cp == 0x200D {
         return ArabicJoiningType::JoinCausing;
@@ -653,7 +653,7 @@ pub fn arabic_joining_type(ch: char) -> ArabicJoiningType {
     ArabicJoiningType::NonJoining
 }
 
-pub fn lam_alef_ligature(alef_cp: u32, connect_prev: bool) -> Option<char> {
+pub(crate) fn lam_alef_ligature(alef_cp: u32, connect_prev: bool) -> Option<char> {
     let code = match (alef_cp, connect_prev) {
         (0x0622, false) => 0xFEF5,
         (0x0622, true) => 0xFEF6,

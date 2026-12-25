@@ -160,7 +160,7 @@ impl XmlStreamWriter {
         Some(qname)
     }
 
-    pub fn write_dom_element(&mut self, el: &XmlElement) {
+    pub(crate) fn write_dom_element(&mut self, el: &XmlElement) {
         let mut pairs: Vec<(&str, &str)> = el
             .attrs
             .iter()
@@ -290,7 +290,7 @@ pub fn push_escaped_xml_attr(out: &mut String, val: &str) {
     }
 }
 
-pub fn canonicalize_xml_document(doc: &XmlDocument) -> Vec<u8> {
+pub(crate) fn canonicalize_xml_document(doc: &XmlDocument) -> Vec<u8> {
     let mut writer = XmlStreamWriter::with_config(XmlWriterConfig {
         emit_declaration: doc.declaration.is_some(),
         standalone_yes: true,

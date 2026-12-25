@@ -62,7 +62,7 @@ impl PageComplexityStats {
 
     /// Total number of hit-testable visual entities on the page.
     #[inline]
-    pub fn total_entities(&self) -> usize {
+    pub(crate) fn total_entities(&self) -> usize {
         self.line_count + self.shape_count + self.chart_count + self.math_count
     }
 }
@@ -185,7 +185,7 @@ impl UniformGrid2D {
 
     /// Returns the candidate entry indices mapped into the grid cell containing `(x, y)`.
     #[inline]
-    pub fn cell_candidates(&self, x: Twip, y: Twip) -> &[u32] {
+    pub(crate) fn cell_candidates(&self, x: Twip, y: Twip) -> &[u32] {
         let gx = coord_to_bucket(x.0, self.page_width_twip, self.cols);
         let gy = coord_to_bucket(y.0, self.page_height_twip, self.rows);
         let cid = gy * self.cols + gx;
@@ -207,7 +207,7 @@ impl UniformGrid2D {
     }
 
     /// Collects deduplicated candidate entry indices intersecting `query_rect`.
-    pub fn query_rect_candidates(&self, query_rect: AabbTwip, out: &mut Vec<u32>) {
+    pub(crate) fn query_rect_candidates(&self, query_rect: AabbTwip, out: &mut Vec<u32>) {
         out.clear();
         let (cx0, cy0, cx1, cy1) = cell_range_for_aabb(
             query_rect,
@@ -261,7 +261,7 @@ impl YIntervalTree {
     }
 
     /// Appends all entry indices whose Y-interval covers `[y_min, y_max]`.
-    pub fn query_y_range(&self, y_min: i32, y_max: i32, out: &mut Vec<u32>) {
+    pub(crate) fn query_y_range(&self, y_min: i32, y_max: i32, out: &mut Vec<u32>) {
         out.clear();
         if self.root == NO_NODE {
             return;
@@ -354,7 +354,7 @@ impl SpatialHitIndex {
     }
 
     /// Builds a `SpatialHitIndex` with explicit optimizer thresholds.
-    pub fn build_with_optimizer(page: &PageDisplayList, opt: DocQueryOptimizer) -> Self {
+    pub(crate) fn build_with_optimizer(page: &PageDisplayList, opt: DocQueryOptimizer) -> Self {
         let stats = PageComplexityStats::analyze(page);
         let selected_strategy = opt.select_strategy(stats);
         let entries = collect_spatial_entries(page);
@@ -379,7 +379,7 @@ impl SpatialHitIndex {
     }
 
     /// Dispatches caret hit-testing using the optimizer-selected strategy.
-    pub fn hit_test_caret_optimal(
+    pub(crate) fn hit_test_caret_optimal(
         &self,
         page: &PageDisplayList,
         x_twip: Twip,
@@ -465,7 +465,7 @@ impl SpatialHitIndex {
     }
 
     /// Spatial-grid accelerated shape hit-testing.
-    pub fn hit_test_shape_spatial(
+    pub(crate) fn hit_test_shape_spatial(
         &self,
         page: &PageDisplayList,
         x_twip: Twip,
@@ -504,7 +504,7 @@ impl SpatialHitIndex {
     }
 
     /// Spatial-grid accelerated chart hit-testing.
-    pub fn hit_test_chart_spatial(
+    pub(crate) fn hit_test_chart_spatial(
         &self,
         page: &PageDisplayList,
         x_twip: Twip,

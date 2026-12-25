@@ -306,7 +306,7 @@ impl DirtyTileBitboard {
     }
 
     /// Coalesces horizontally contiguous dirty tiles on each row into minimal pixel rectangles.
-    pub fn coalesced_dirty_rects(&self) -> Vec<PixelRect> {
+    pub(crate) fn coalesced_dirty_rects(&self) -> Vec<PixelRect> {
         let mut rects = Vec::new();
         for ty in 0..self.tiles_y {
             let y0 = (ty * self.tile_size_px) as i32;

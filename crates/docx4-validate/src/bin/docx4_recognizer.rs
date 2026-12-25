@@ -5,19 +5,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process;
 
-use docx4_validate::calibration_contract_suite::verify_builtin_30_calibration_contracts;
-use docx4_validate::deep_suite_orchestrator::run_deep_bundle_from_bytes;
-use docx4_validate::recognizer_cli_report::{
-    render_batch_dossiers_tsv, render_dossier_json, triage_document_buffer,
+use docx4_validate::{
+    execute_surgical_package_repair, format_compact_terminal_summary,
+    format_github_actions_annotations, format_markdown_evidence_report, render_batch_dossiers_tsv,
+    render_dossier_json, run_deep_bundle_from_bytes, triage_document_buffer, validate_docx_bytes,
+    verify_builtin_30_calibration_contracts, SurgicalRepairPolicy, ValidationProfile,
+    WordConformanceTier,
 };
-use docx4_validate::repair_planner_engine::{
-    execute_surgical_package_repair, SurgicalRepairPolicy,
-};
-use docx4_validate::report_formatter_rich::{
-    format_compact_terminal_summary, format_github_actions_annotations,
-    format_markdown_evidence_report,
-};
-use docx4_validate::{validate_docx_bytes, ValidationProfile, WordConformanceTier};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum OutputFormat {

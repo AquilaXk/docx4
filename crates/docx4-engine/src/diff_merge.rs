@@ -92,6 +92,7 @@ pub fn block_plain_text(b: &Block) -> String {
     match b {
         Block::Paragraph(p) => paragraph_plain_text(p),
         Block::Table(t) => table_plain_text(t),
+        Block::Sdt(s) => s.plain_text(),
         Block::Opaque(_) => String::new(),
     }
 }
@@ -131,6 +132,7 @@ pub fn block_fingerprint(b: &Block) -> u64 {
             key.push_str(&table_plain_text(t));
             fnv1a_64(key.as_bytes())
         }
+        Block::Sdt(s) => fnv1a_64(s.plain_text().as_bytes()),
         Block::Opaque(el) => fnv1a_64(el.qname.as_bytes()),
     }
 }

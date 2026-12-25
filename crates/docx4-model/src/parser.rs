@@ -50,15 +50,53 @@ fn parse_body(body_el: &XmlElement) -> Body {
     }
 }
 
+const MAX_CONTAINER_DEPTH: u8 = 32;
+
 pub fn parse_block(el: &XmlElement) -> Block {
+    parse_block_depth(el, 0)
+}
+
+fn parse_block_depth(el: &XmlElement, depth: u8) -> Block {
     match el.qname.as_str() {
-        "w:p" => Block::Paragraph(parse_paragraph(el)),
-        "w:tbl" => Block::Table(parse_table(el)),
+        "w:p" => Block::Paragraph(parse_paragraph_depth(el, depth)),
+        "w:tbl" => Block::Table(parse_table_depth(el, depth)),
+        "w:sdt" if depth < MAX_CONTAINER_DEPTH => Block::Sdt(parse_block_sdt(el, depth + 1)),
         _ => Block::Opaque(el.clone()),
     }
 }
 
-fn parse_paragraph(el: &XmlElement) -> Paragraph {
+fn parse_block_sdt(el: &XmlElement, depth: u8) -> BlockSdt {
+    let mut sdt_pr = None;
+    let mut sdt_end_pr = None;
+    let mut content_attrs = Vec::new();
+    let mut blocks = Vec::new();
+    for c in el.child_elements() {
+        match c.qname.as_str() {
+            "w:sdtPr" => sdt_pr = Some(c.clone()),
+            "w:sdtEndPr" => sdt_end_pr = Some(c.clone()),
+            "w:sdtContent" => {
+                content_attrs = c.attrs.clone();
+                for bc in c.child_elements() {
+                    blocks.push(parse_block_depth(bc, depth));
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut sdt = BlockSdt {
+        attrs: el.attrs.clone(),
+        sdt_pr,
+        sdt_end_pr,
+        content_attrs,
+        blocks,
+        summary_mask: BlockSummaryMask::new(),
+        content_hash: 0,
+    };
+    sdt.recompute_summary_mask();
+    sdt
+}
+
+fn parse_paragraph_depth(el: &XmlElement, depth: u8) -> Paragraph {
     let mut props = ParagraphProps::default();
     let mut inlines = Vec::new();
 
@@ -66,7 +104,7 @@ fn parse_paragraph(el: &XmlElement) -> Paragraph {
         if child.qname == "w:pPr" {
             props = parse_p_pr(child);
         } else {
-            inlines.push(parse_inline(child));
+            inlines.push(parse_inline_depth(child, depth));
         }
     }
 
@@ -398,7 +436,7 @@ pub fn parse_r_pr(el: &XmlElement) -> RunProps {
     r
 }
 
-fn parse_inline(el: &XmlElement) -> InlineNode {
+fn parse_inline_depth(el: &XmlElement, depth: u8) -> InlineNode {
     match el.qname.as_str() {
         "w:r" => InlineNode::Run(parse_run(el, false)),
         "w:ins" => {
@@ -470,6 +508,116 @@ fn parse_inline(el: &XmlElement) -> InlineNode {
                 .cloned()
                 .collect(),
         },
+        "w:hyperlink" if depth < MAX_CONTAINER_DEPTH => {
+            let mut r_id = None;
+            let mut anchor = None;
+            let mut tooltip = None;
+            let mut tgt_frame = None;
+            let mut history = None;
+            let mut extra_attrs = Vec::new();
+            for (k, v) in &el.attrs {
+                match k.as_str() {
+                    "r:id" => r_id = Some(v.clone()),
+                    "w:anchor" => anchor = Some(v.clone()),
+                    "w:tooltip" => tooltip = Some(v.clone()),
+                    "w:tgtFrame" => tgt_frame = Some(v.clone()),
+                    "w:history" => history = Some(!matches!(v.as_str(), "0" | "false" | "off")),
+                    _ => extra_attrs.push((k.clone(), v.clone())),
+                }
+            }
+            let children = el
+                .child_elements()
+                .map(|c| parse_inline_depth(c, depth + 1))
+                .collect();
+            InlineNode::Hyperlink(HyperlinkInline {
+                r_id,
+                anchor,
+                tooltip,
+                tgt_frame,
+                history,
+                extra_attrs,
+                children,
+            })
+        }
+        "w:fldSimple" if depth < MAX_CONTAINER_DEPTH => {
+            let mut instr = String::new();
+            let mut fld_lock = None;
+            let mut dirty = None;
+            let mut extra_attrs = Vec::new();
+            for (k, v) in &el.attrs {
+                match k.as_str() {
+                    "w:instr" => instr = v.clone(),
+                    "w:fldLock" => fld_lock = Some(!matches!(v.as_str(), "0" | "false" | "off")),
+                    "w:dirty" => dirty = Some(!matches!(v.as_str(), "0" | "false" | "off")),
+                    _ => extra_attrs.push((k.clone(), v.clone())),
+                }
+            }
+            let children = el
+                .child_elements()
+                .map(|c| parse_inline_depth(c, depth + 1))
+                .collect();
+            InlineNode::SimpleField(SimpleFieldInline {
+                instr,
+                fld_lock,
+                dirty,
+                extra_attrs,
+                children,
+            })
+        }
+        "w:sdt" if depth < MAX_CONTAINER_DEPTH => {
+            let mut sdt_pr = None;
+            let mut sdt_end_pr = None;
+            let mut content_attrs = Vec::new();
+            let mut children = Vec::new();
+            for c in el.child_elements() {
+                match c.qname.as_str() {
+                    "w:sdtPr" => sdt_pr = Some(c.clone()),
+                    "w:sdtEndPr" => sdt_end_pr = Some(c.clone()),
+                    "w:sdtContent" => {
+                        content_attrs = c.attrs.clone();
+                        for ic in c.child_elements() {
+                            children.push(parse_inline_depth(ic, depth + 1));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            InlineNode::Sdt(InlineSdt {
+                attrs: el.attrs.clone(),
+                sdt_pr,
+                sdt_end_pr,
+                content_attrs,
+                children,
+            })
+        }
+        "w:smartTag" if depth < MAX_CONTAINER_DEPTH => {
+            let mut uri = None;
+            let mut element = String::new();
+            let mut extra_attrs = Vec::new();
+            for (k, v) in &el.attrs {
+                match k.as_str() {
+                    "w:uri" => uri = Some(v.clone()),
+                    "w:element" => element = v.clone(),
+                    _ => extra_attrs.push((k.clone(), v.clone())),
+                }
+            }
+            let mut smart_tag_pr = None;
+            let mut children = Vec::new();
+            for c in el.child_elements() {
+                if c.qname == "w:smartTagPr" {
+                    smart_tag_pr = Some(c.clone());
+                } else {
+                    children.push(parse_inline_depth(c, depth + 1));
+                }
+            }
+            InlineNode::SmartTag(SmartTagInline {
+                uri,
+                element,
+                extra_attrs,
+                smart_tag_pr,
+                children,
+            })
+        }
         _ => InlineNode::Opaque(el.clone()),
     }
 }
@@ -573,7 +721,7 @@ pub(crate) fn parse_run(el: &XmlElement, expect_deleted_text: bool) -> Run {
     }
 }
 
-fn parse_table(el: &XmlElement) -> Table {
+fn parse_table_depth(el: &XmlElement, depth: u8) -> Table {
     let mut tbl_pr = None;
     let mut tbl_grid = Vec::new();
     let mut tbl_grid_raw = None;
@@ -593,7 +741,7 @@ fn parse_table(el: &XmlElement) -> Table {
                     }
                 }
             }
-            "w:tr" => rows.push(parse_table_row(c)),
+            "w:tr" => rows.push(parse_table_row_depth(c, depth)),
             _ => extra_children.push(c.clone()),
         }
     }
@@ -611,7 +759,7 @@ fn parse_table(el: &XmlElement) -> Table {
     tbl
 }
 
-fn parse_table_row(el: &XmlElement) -> TableRow {
+fn parse_table_row_depth(el: &XmlElement, depth: u8) -> TableRow {
     let mut tr_pr = None;
     let mut is_header = false;
     let mut cant_split = false;
@@ -628,7 +776,7 @@ fn parse_table_row(el: &XmlElement) -> TableRow {
             }
             tr_pr = Some(c.clone());
         } else if c.qname == "w:tc" {
-            cells.push(parse_table_cell(c));
+            cells.push(parse_table_cell_depth(c, depth));
         }
     }
 
@@ -641,7 +789,7 @@ fn parse_table_row(el: &XmlElement) -> TableRow {
     }
 }
 
-fn parse_table_cell(el: &XmlElement) -> TableCell {
+fn parse_table_cell_depth(el: &XmlElement, depth: u8) -> TableCell {
     let mut tc_pr = None;
     let mut width_twip = None;
     let mut shading_fill_hex = None;
@@ -685,7 +833,7 @@ fn parse_table_cell(el: &XmlElement) -> TableCell {
             }
             tc_pr = Some(c.clone());
         } else {
-            blocks.push(parse_block(c));
+            blocks.push(parse_block_depth(c, depth));
         }
     }
 

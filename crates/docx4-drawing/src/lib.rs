@@ -5,11 +5,11 @@
 
 #![forbid(unsafe_code)]
 
-pub mod connector_routing;
-pub mod formula_vm;
-pub mod paint_effects;
-pub mod preset_geometry;
-pub mod smartart_layouts;
+mod connector_routing;
+mod formula_vm;
+mod paint_effects;
+mod preset_geometry;
+mod smartart_layouts;
 
 pub use connector_routing::{
     apply_line_ends_and_trim, build_single_arrowhead, route_orthogonal_avoiding_obstacles,
@@ -438,9 +438,9 @@ impl DrawingScene {
     }
 }
 
-pub mod scene_parser;
-pub mod smartart;
-pub mod tessellate;
+mod scene_parser;
+mod smartart;
+mod tessellate;
 pub use scene_parser::{compile_drawing_scene, parse_drawing_scene};
 pub use smartart::{
     extract_smartart_plain_tokens, parse_smartart_dgm_data_model, parse_smartart_dsp_drawing,

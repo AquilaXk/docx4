@@ -234,15 +234,8 @@ impl StyleCascadeCache {
 
     /// Approximate memory footprint in bytes.
     #[inline]
-    pub fn memory_bytes(&self) -> usize {
+    pub(crate) fn memory_bytes(&self) -> usize {
         self.map.len() * StyleCascadeCachePolicy::BYTES_PER_ENTRY
-    }
-
-    /// Invalidates a single block entry.
-    pub fn invalidate_block(&mut self, block_idx: usize) {
-        if self.map.remove(&block_idx).is_some() {
-            self.stats.invalidations += 1;
-        }
     }
 
     /// Invalidates all entries in O(1) by advancing the epoch generation.
@@ -253,7 +246,7 @@ impl StyleCascadeCache {
     }
 
     /// Populates the cache up to `max_entries` from `doc`.
-    pub fn warm_from_document(&mut self, doc: &WordDocument) {
+    pub(crate) fn warm_from_document(&mut self, doc: &WordDocument) {
         if self.max_entries == 0 {
             return;
         }
@@ -284,7 +277,7 @@ impl StyleCascadeCache {
     }
 
     /// Resolves paragraph + first run direct overrides over the base style without mutating cache state.
-    pub fn resolve_paragraph_uncached(&self, p: &Paragraph) -> ResolvedBlockStyle {
+    pub(crate) fn resolve_paragraph_uncached(&self, p: &Paragraph) -> ResolvedBlockStyle {
         let base_key = p
             .props
             .style_id

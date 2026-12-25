@@ -231,7 +231,7 @@ fn determine_base_level(
 }
 
 /// Implements UAX #9 P2/P3 first-strong lookup, skipping over nested isolate scopes.
-pub fn first_strong_direction(classes: &[BidiClass], start: usize, end: usize) -> u8 {
+pub(crate) fn first_strong_direction(classes: &[BidiClass], start: usize, end: usize) -> u8 {
     let limit = end.min(classes.len());
     let mut depth: u32 = 0;
     for &bc in classes.get(start..limit).unwrap_or(&[]) {

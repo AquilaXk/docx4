@@ -10,7 +10,7 @@ pub struct FcLcb {
 
 impl FcLcb {
     /// Returns true if the table entry has a non-zero byte length.
-    pub fn is_present(self) -> bool {
+    pub(crate) fn is_present(self) -> bool {
         self.lcb > 0
     }
 
@@ -484,7 +484,7 @@ impl WordFib {
     }
 
     /// Returns the active table stream name (`"1Table"` or `"0Table"`).
-    pub fn table_stream_name(&self) -> &'static str {
+    pub(crate) fn table_stream_name(&self) -> &'static str {
         if self.base.use_1table {
             "1Table"
         } else {

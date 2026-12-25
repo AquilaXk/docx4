@@ -2,22 +2,22 @@
 //! Stateful handlers for `text.*` (24), `edit.*` (32), `caret.*` (16), and `select.*` (15) commands.
 
 use crate::cmd::helpers::{
-    compose_hangul_jamo, convert_width_str, ensure_paragraph_at, insert_text_into_paragraph,
-    lookup_hanja_candidate, make_text_paragraph, normalize_basic_nfc, ordered_carets,
-    replace_paragraph_text, resolve_block_index, selected_or_paragraph_text, set_collapsed_caret,
-    snap_char_boundary, toggle_kana_str, transform_paragraph_runs,
+    compose_hangul_jamo, convert_width_str, ensure_paragraph_at, lookup_hanja_candidate,
+    normalize_basic_nfc, ordered_carets, replace_paragraph_text, resolve_block_index,
+    selected_or_paragraph_text, set_collapsed_caret, snap_char_boundary, toggle_kana_str,
+    transform_paragraph_runs,
 };
 use crate::compare_combine::paragraph_plain_text;
 use crate::find_autocorrect_recovery::{find_all_in_document, replace_all_in_document};
 use crate::normal_session::{CmdResult, CmdVal, EngineCommandError, ManagedDocumentTab};
 use docx4_layout::CaretAffinity;
-use docx4_model::{Block, InlineNode, ParagraphProps, Run, RunItem, RunProps};
+use docx4_model::{Block, InlineNode, Run, RunItem, RunProps};
 use docx4_session::{CaretPos, Selection};
 use docx4_xml::XmlElement;
 use std::collections::BTreeMap;
 
 /// Dispatches all `text.*`, `edit.*`, `caret.*`, and `select.*` commands.
-pub fn dispatch_text_edit_nav(
+pub(crate) fn dispatch_text_edit_nav(
     tab: &mut ManagedDocumentTab,
     cmd_id: &str,
     args: &BTreeMap<String, CmdVal>,
@@ -818,22 +818,4 @@ fn next_word_boundary(s: &str, pos: usize) -> usize {
         iter.next();
     }
     cur
-}
-
-/// Inserts text directly into the target paragraph block (used by helper callers).
-pub fn insert_text_into_block(tab: &mut ManagedDocumentTab, blk_idx: usize, text: &str) {
-    let p_idx = ensure_paragraph_at(&mut tab.session.doc, blk_idx);
-    if let Some(Block::Paragraph(p)) = tab.session.doc.body.blocks.get_mut(p_idx) {
-        let off = paragraph_plain_text(p).len();
-        insert_text_into_paragraph(p, off, text);
-    }
-}
-
-/// Creates a blank paragraph block ready for insertion.
-pub fn blank_paragraph_block() -> Block {
-    Block::Paragraph(make_text_paragraph(
-        "",
-        ParagraphProps::default(),
-        RunProps::default(),
-    ))
 }

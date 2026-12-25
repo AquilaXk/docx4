@@ -42,7 +42,7 @@ impl DirtyBlockSpan {
 
     /// Returns true if global two-pass references (TOC, bookmarks, continuous line numbers)
     /// were touched and require a full document pass.
-    pub fn requires_global_second_pass(&self) -> bool {
+    pub(crate) fn requires_global_second_pass(&self) -> bool {
         self.reasons.iter().any(|r| {
             matches!(
                 r,
@@ -74,6 +74,11 @@ impl DocumentDependencyGraph {
                 Block::Paragraph(p) => graph.index_paragraph(idx, p),
                 Block::Table(t) => {
                     if t.summary_mask.may_match(BlockSummaryMask::HAS_FIELD, 0) {
+                        graph.field_consumer_blocks.push(idx);
+                    }
+                }
+                Block::Sdt(s) => {
+                    if s.summary_mask.may_match(BlockSummaryMask::HAS_FIELD, 0) {
                         graph.field_consumer_blocks.push(idx);
                     }
                 }

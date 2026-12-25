@@ -976,7 +976,7 @@ modern|jump/SMDG|test/SMDG|check/SMDG|example/SM|this|it|we|he|she|they|document
 engine/SM|font/SM|render/SDG|receive/SGD|separate/SGDY|achieve/SGD|believe/SGD|occurrence/SM|necessary/Y|algorithm/SM|architecture/SM|benchmark/SMDG|conformance/M|hyphenation/M|university/SM|hour/SM
 honest/Y|unique/Y|world/SM|hello|quick/Y|brown|fox/SM|able|gone|think|lab/SM|user/SM|bump/SM|dump/SM|cover/SM|code/SMR"##;
 
-pub fn unpack_embedded_en_us_dic() -> String {
+pub(crate) fn unpack_embedded_en_us_dic() -> String {
     let mut out = String::with_capacity(EMBEDDED_EN_US_PACKED_STEMS.len() + 32);
     out.push_str(EMBEDDED_EN_US_HEADER_COUNT);
     out.push('\n');

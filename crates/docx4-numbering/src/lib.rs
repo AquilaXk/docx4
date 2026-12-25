@@ -7,10 +7,11 @@
 
 #![forbid(unsafe_code)]
 
-pub mod builder;
-pub mod formats;
+mod builder;
+mod formats;
+#[doc(hidden)]
 pub mod indent;
-pub mod style_link;
+mod style_link;
 
 pub use builder::{
     serialize_abstract_num, serialize_num_instance, serialize_num_level,

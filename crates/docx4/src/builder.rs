@@ -1110,6 +1110,9 @@ pub(crate) fn collect_diagram_specs_in_blocks(
                     }
                 }
             }
+            Block::Sdt(sdt) => {
+                collect_diagram_specs_in_blocks(&sdt.blocks, out);
+            }
             Block::Opaque(_) => {}
         }
     }
@@ -1150,6 +1153,15 @@ pub(crate) fn materialize_fields_in_block(block: &mut Block, fctx: &mut FieldEva
             }
             changed
         }
+        Block::Sdt(sdt) => {
+            let mut changed = false;
+            for cb in &mut sdt.blocks {
+                if materialize_fields_in_block(cb, fctx) {
+                    changed = true;
+                }
+            }
+            changed
+        }
         Block::Opaque(_) => false,
     }
 }
@@ -1157,6 +1169,48 @@ pub(crate) fn materialize_fields_in_block(block: &mut Block, fctx: &mut FieldEva
 fn materialize_fields_in_paragraph(p: &mut Paragraph, fctx: &mut FieldEvalContext) -> bool {
     let mut changed = false;
     for node in &mut p.inlines {
+        if let InlineNode::SimpleField(fld) = node {
+            let pf = ParsedField::parse(&fld.instr);
+            if matches!(
+                pf.kind,
+                FieldKind::Toc { .. }
+                    | FieldKind::PageRef { .. }
+                    | FieldKind::Ref { .. }
+                    | FieldKind::NumPages
+                    | FieldKind::SectionPages
+                    | FieldKind::Index { .. }
+                    | FieldKind::Citation { .. }
+                    | FieldKind::If { .. }
+            ) {
+                let cached = fld.plain_text();
+                let eval = fctx.evaluate(&pf, Some(&cached));
+                if !eval.is_empty() && eval != cached {
+                    let template_props = fld
+                        .children
+                        .iter()
+                        .find_map(|c| match c {
+                            InlineNode::Run(r) => Some(r.props.clone()),
+                            _ => None,
+                        })
+                        .unwrap_or_default();
+                    let parts: Vec<&str> = eval.split('\n').collect();
+                    let mut items = Vec::with_capacity(parts.len() * 2);
+                    for (idx, line) in parts.iter().enumerate() {
+                        if idx > 0 {
+                            items.push(RunItem::Break(None));
+                        }
+                        items.push(RunItem::Text((*line).to_string()));
+                    }
+                    fld.children = vec![InlineNode::Run(Run {
+                        attrs: Vec::new(),
+                        props: template_props,
+                        items,
+                    })];
+                    changed = true;
+                }
+            }
+            continue;
+        }
         if let InlineNode::Opaque(el) = node {
             if el.qname == "w:fldSimple" {
                 let instr = el.attr("w:instr").unwrap_or("");

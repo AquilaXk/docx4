@@ -48,7 +48,7 @@ pub enum NumberFormatKind {
 }
 
 impl NumberFormatKind {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "decimal" => Some(Self::Decimal),
             "upperRoman" => Some(Self::UpperRoman),
@@ -97,7 +97,7 @@ impl NumberFormatKind {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::Decimal => "decimal",
             Self::UpperRoman => "upperRoman",
@@ -145,13 +145,15 @@ impl NumberFormatKind {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_number_format_kind_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_number_format_kind_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match NumberFormatKind::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -169,7 +171,7 @@ pub enum LevelSuffixKind {
 }
 
 impl LevelSuffixKind {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "tab" => Some(Self::Tab),
             "space" => Some(Self::Space),
@@ -178,7 +180,7 @@ impl LevelSuffixKind {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::Tab => "tab",
             Self::Space => "space",
@@ -186,13 +188,15 @@ impl LevelSuffixKind {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_level_suffix_kind_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_level_suffix_kind_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match LevelSuffixKind::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -210,7 +214,7 @@ pub enum MultiLevelKind {
 }
 
 impl MultiLevelKind {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "singleLevel" => Some(Self::SingleLevel),
             "multilevel" => Some(Self::Multilevel),
@@ -219,7 +223,7 @@ impl MultiLevelKind {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::SingleLevel => "singleLevel",
             Self::Multilevel => "multilevel",
@@ -227,13 +231,15 @@ impl MultiLevelKind {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_multi_level_kind_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_multi_level_kind_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match MultiLevelKind::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -251,7 +257,7 @@ pub enum FieldCharKind {
 }
 
 impl FieldCharKind {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "begin" => Some(Self::Begin),
             "separate" => Some(Self::Separate),
@@ -260,7 +266,7 @@ impl FieldCharKind {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::Begin => "begin",
             Self::Separate => "separate",
@@ -268,13 +274,15 @@ impl FieldCharKind {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_field_char_kind_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_field_char_kind_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match FieldCharKind::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -293,7 +301,7 @@ pub enum SdtLockMode {
 }
 
 impl SdtLockMode {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "locked" => Some(Self::Locked),
             "sdtLocked" => Some(Self::SdtLocked),
@@ -303,7 +311,7 @@ impl SdtLockMode {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::Locked => "locked",
             Self::SdtLocked => "sdtLocked",
@@ -312,13 +320,15 @@ impl SdtLockMode {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_sdt_lock_mode_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_sdt_lock_mode_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match SdtLockMode::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -336,7 +346,7 @@ pub enum HeaderFooterSlot {
 }
 
 impl HeaderFooterSlot {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "default" => Some(Self::Default),
             "first" => Some(Self::First),
@@ -345,7 +355,7 @@ impl HeaderFooterSlot {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::Default => "default",
             Self::First => "first",
@@ -353,13 +363,15 @@ impl HeaderFooterSlot {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_header_footer_slot_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_header_footer_slot_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match HeaderFooterSlot::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -403,16 +415,6 @@ impl NotePlacementKind {
     }
 }
 
-pub fn validate_note_placement_kind_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
-    match NotePlacementKind::parse_ooxml(raw) {
-        Some(v) => Ok((
-            v.strict_canonical_str(),
-            NotePlacementKind::is_transitional_only_alias(raw),
-        )),
-        None => Err("unrecognized note_placement_kind enumeration token"),
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum NoteSpecialKind {
     Normal,
@@ -422,7 +424,7 @@ pub enum NoteSpecialKind {
 }
 
 impl NoteSpecialKind {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "normal" => Some(Self::Normal),
             "separator" => Some(Self::Separator),
@@ -432,7 +434,7 @@ impl NoteSpecialKind {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::Normal => "normal",
             Self::Separator => "separator",
@@ -441,13 +443,15 @@ impl NoteSpecialKind {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_note_special_kind_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_note_special_kind_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match NoteSpecialKind::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -468,7 +472,7 @@ pub enum RubyAlignMode {
 }
 
 impl RubyAlignMode {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "center" => Some(Self::Center),
             "distributeLetter" => Some(Self::DistributeLetter),
@@ -480,7 +484,7 @@ impl RubyAlignMode {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::Center => "center",
             Self::DistributeLetter => "distributeLetter",
@@ -491,13 +495,15 @@ impl RubyAlignMode {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_ruby_align_mode_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_ruby_align_mode_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match RubyAlignMode::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -515,7 +521,7 @@ pub enum DropCapMode {
 }
 
 impl DropCapMode {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "none" => Some(Self::None),
             "drop" => Some(Self::Drop),
@@ -524,7 +530,7 @@ impl DropCapMode {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::None => "none",
             Self::Drop => "drop",
@@ -532,13 +538,15 @@ impl DropCapMode {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_drop_cap_mode_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_drop_cap_mode_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match DropCapMode::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -557,7 +565,7 @@ pub enum WrapTextSide {
 }
 
 impl WrapTextSide {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "bothSides" => Some(Self::BothSides),
             "left" => Some(Self::Left),
@@ -567,7 +575,7 @@ impl WrapTextSide {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::BothSides => "bothSides",
             Self::Left => "left",
@@ -576,13 +584,15 @@ impl WrapTextSide {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_wrap_text_side_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_wrap_text_side_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match WrapTextSide::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -605,7 +615,7 @@ pub enum AnchorRelFromH {
 }
 
 impl AnchorRelFromH {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "margin" => Some(Self::Margin),
             "page" => Some(Self::Page),
@@ -619,7 +629,7 @@ impl AnchorRelFromH {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::Margin => "margin",
             Self::Page => "page",
@@ -632,13 +642,15 @@ impl AnchorRelFromH {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_anchor_rel_from_h_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_anchor_rel_from_h_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match AnchorRelFromH::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -661,7 +673,7 @@ pub enum AnchorRelFromV {
 }
 
 impl AnchorRelFromV {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "margin" => Some(Self::Margin),
             "page" => Some(Self::Page),
@@ -675,7 +687,7 @@ impl AnchorRelFromV {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::Margin => "margin",
             Self::Page => "page",
@@ -688,13 +700,15 @@ impl AnchorRelFromV {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_anchor_rel_from_v_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_anchor_rel_from_v_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match AnchorRelFromV::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -720,7 +734,7 @@ pub enum DrawingDashPreset {
 }
 
 impl DrawingDashPreset {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "solid" => Some(Self::Solid),
             "dot" => Some(Self::Dot),
@@ -737,7 +751,7 @@ impl DrawingDashPreset {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::Solid => "solid",
             Self::Dot => "dot",
@@ -753,13 +767,15 @@ impl DrawingDashPreset {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_drawing_dash_preset_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_drawing_dash_preset_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match DrawingDashPreset::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -780,7 +796,7 @@ pub enum DrawingArrowKind {
 }
 
 impl DrawingArrowKind {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "none" => Some(Self::None),
             "triangle" => Some(Self::Triangle),
@@ -792,7 +808,7 @@ impl DrawingArrowKind {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::None => "none",
             Self::Triangle => "triangle",
@@ -803,13 +819,15 @@ impl DrawingArrowKind {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_drawing_arrow_kind_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_drawing_arrow_kind_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match DrawingArrowKind::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -828,7 +846,7 @@ pub enum ChartGroupingKind {
 }
 
 impl ChartGroupingKind {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "percentStacked" => Some(Self::PercentStacked),
             "clustered" => Some(Self::Clustered),
@@ -838,7 +856,7 @@ impl ChartGroupingKind {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::PercentStacked => "percentStacked",
             Self::Clustered => "clustered",
@@ -847,13 +865,15 @@ impl ChartGroupingKind {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_chart_grouping_kind_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_chart_grouping_kind_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match ChartGroupingKind::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -870,7 +890,7 @@ pub enum ChartBarDirection {
 }
 
 impl ChartBarDirection {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "bar" => Some(Self::Bar),
             "col" => Some(Self::Col),
@@ -878,20 +898,22 @@ impl ChartBarDirection {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::Bar => "bar",
             Self::Col => "col",
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_chart_bar_direction_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_chart_bar_direction_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match ChartBarDirection::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -911,7 +933,7 @@ pub enum ChartLegendSide {
 }
 
 impl ChartLegendSide {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "b" => Some(Self::B),
             "tr" => Some(Self::Tr),
@@ -922,7 +944,7 @@ impl ChartLegendSide {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::B => "b",
             Self::Tr => "tr",
@@ -932,13 +954,15 @@ impl ChartLegendSide {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_chart_legend_side_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_chart_legend_side_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match ChartLegendSide::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -957,7 +981,7 @@ pub enum MathJustification {
 }
 
 impl MathJustification {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "left" => Some(Self::Left),
             "right" => Some(Self::Right),
@@ -967,7 +991,7 @@ impl MathJustification {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::Left => "left",
             Self::Right => "right",
@@ -976,13 +1000,15 @@ impl MathJustification {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_math_justification_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_math_justification_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match MathJustification::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -1026,16 +1052,6 @@ impl MathFractionKind {
     }
 }
 
-pub fn validate_math_fraction_kind_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
-    match MathFractionKind::parse_ooxml(raw) {
-        Some(v) => Ok((
-            v.strict_canonical_str(),
-            MathFractionKind::is_transitional_only_alias(raw),
-        )),
-        None => Err("unrecognized math_fraction_kind enumeration token"),
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum MathStyleKind {
     P,
@@ -1045,7 +1061,7 @@ pub enum MathStyleKind {
 }
 
 impl MathStyleKind {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "p" => Some(Self::P),
             "b" => Some(Self::B),
@@ -1055,7 +1071,7 @@ impl MathStyleKind {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::P => "p",
             Self::B => "b",
@@ -1064,13 +1080,15 @@ impl MathStyleKind {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_math_style_kind_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_math_style_kind_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match MathStyleKind::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -1091,7 +1109,7 @@ pub enum MathScriptKind {
 }
 
 impl MathScriptKind {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "roman" => Some(Self::Roman),
             "script" => Some(Self::Script),
@@ -1103,7 +1121,7 @@ impl MathScriptKind {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::Roman => "roman",
             Self::Script => "script",
@@ -1114,13 +1132,15 @@ impl MathScriptKind {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_math_script_kind_value(raw: &str) -> Result<(&'static str, bool), &'static str> {
+pub(crate) fn validate_math_script_kind_value(
+    raw: &str,
+) -> Result<(&'static str, bool), &'static str> {
     match MathScriptKind::parse_ooxml(raw) {
         Some(v) => Ok((
             v.strict_canonical_str(),
@@ -1140,7 +1160,7 @@ pub enum DocProtectEditMode {
 }
 
 impl DocProtectEditMode {
-    pub fn parse_ooxml(raw: &str) -> Option<Self> {
+    pub(crate) fn parse_ooxml(raw: &str) -> Option<Self> {
         match raw.trim() {
             "none" => Some(Self::None),
             "readOnly" => Some(Self::ReadOnly),
@@ -1151,7 +1171,7 @@ impl DocProtectEditMode {
         }
     }
 
-    pub fn strict_canonical_str(self) -> &'static str {
+    pub(crate) fn strict_canonical_str(self) -> &'static str {
         match self {
             Self::None => "none",
             Self::ReadOnly => "readOnly",
@@ -1161,13 +1181,13 @@ impl DocProtectEditMode {
         }
     }
 
-    pub fn is_transitional_only_alias(raw: &str) -> bool {
+    pub(crate) fn is_transitional_only_alias(raw: &str) -> bool {
         let _ = raw;
         false
     }
 }
 
-pub fn validate_doc_protect_edit_mode_value(
+pub(crate) fn validate_doc_protect_edit_mode_value(
     raw: &str,
 ) -> Result<(&'static str, bool), &'static str> {
     match DocProtectEditMode::parse_ooxml(raw) {

@@ -13,7 +13,7 @@ use docx4_xml::XmlElement;
 use std::collections::BTreeMap;
 
 /// Dispatches every `para.*` command against the active document tab.
-pub fn dispatch_para(
+pub(crate) fn dispatch_para(
     tab: &mut ManagedDocumentTab,
     cmd_id: &str,
     args: &BTreeMap<String, CmdVal>,

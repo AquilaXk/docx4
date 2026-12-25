@@ -40,7 +40,7 @@ pub enum WidgetTextAlign {
 
 impl WidgetTextAlign {
     /// Returns the PDF `/Q` integer code (0 = left, 1 = centered, 2 = right).
-    pub fn pdf_code(self) -> u8 {
+    pub(crate) fn pdf_code(self) -> u8 {
         match self {
             Self::Left => 0,
             Self::Center => 1,
@@ -71,7 +71,7 @@ pub enum AcroFormAction {
 
 impl AcroFormAction {
     /// Serializes the PDF `/A << ... >>` action dictionary fragment.
-    pub fn to_pdf_dict(&self) -> String {
+    pub(crate) fn to_pdf_dict(&self) -> String {
         match self {
             Self::Uri(u) => format!(
                 "<< /Type /Action /S /URI /URI ({}) >>",
@@ -215,7 +215,7 @@ pub struct CompiledRichWidgets {
 }
 
 /// Compiles `RichWidgetSpec` entries into widget dictionaries and `/AP` Form XObjects.
-pub fn compile_rich_widgets(
+pub(crate) fn compile_rich_widgets(
     widgets: &[RichWidgetSpec],
     first_free_id: u32,
     helv_font_id: u32,

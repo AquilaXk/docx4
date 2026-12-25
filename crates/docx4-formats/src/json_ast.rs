@@ -132,7 +132,7 @@ impl JsonValue {
     }
 
     /// Returns the inner slice if this value is `JsonValue::Array`.
-    pub fn as_array(&self) -> Option<&[JsonValue]> {
+    pub(crate) fn as_array(&self) -> Option<&[JsonValue]> {
         match self {
             Self::Array(arr) => Some(arr.as_slice()),
             _ => None,
@@ -140,7 +140,7 @@ impl JsonValue {
     }
 
     /// Returns the inner map if this value is `JsonValue::Object`.
-    pub fn as_object(&self) -> Option<&BTreeMap<String, JsonValue>> {
+    pub(crate) fn as_object(&self) -> Option<&BTreeMap<String, JsonValue>> {
         match self {
             Self::Object(obj) => Some(obj),
             _ => None,

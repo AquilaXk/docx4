@@ -17,7 +17,7 @@ use docx4_xml::{XmlElement, XmlNode};
 use std::collections::BTreeMap;
 
 /// Dispatches all 48 `table.*` commands against the active document tab.
-pub fn dispatch_table(
+pub(crate) fn dispatch_table(
     tab: &mut ManagedDocumentTab,
     cmd_id: &str,
     args: &BTreeMap<String, CmdVal>,
@@ -82,7 +82,7 @@ fn make_empty_cell(width_twip: i32) -> TableCell {
 }
 
 /// Builds a fresh `Table` of `rows x cols` with equal column widths.
-pub fn build_default_table(rows: usize, cols: usize) -> Table {
+pub(crate) fn build_default_table(rows: usize, cols: usize) -> Table {
     let col_w = (9000 / (cols.max(1) as i32)).max(540);
     let mut tbl = Table {
         tbl_grid: vec![Twip(col_w); cols],

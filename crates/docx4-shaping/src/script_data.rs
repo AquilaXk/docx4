@@ -997,7 +997,7 @@ pub static SCRIPT_SLOT_RANGES: [(u32, u32, ScriptTag, EastAsianWidth, WordFontSl
     ( 0x2FA1E, 0x2FA1F, ScriptTag::Han, EastAsianWidth::Fullwidth, WordFontSlot::EastAsia, ), ( 0x2FA20, 0x2FFFF, ScriptTag::Common, EastAsianWidth::Fullwidth, WordFontSlot::EastAsia, ),
 ];
 
-pub fn classify_char_script_and_slot(ch: char) -> (ScriptTag, EastAsianWidth, WordFontSlot) {
+pub(crate) fn classify_char_script_and_slot(ch: char) -> (ScriptTag, EastAsianWidth, WordFontSlot) {
     let cp = ch as u32;
     if cp >= 0x30000 {
         return (ScriptTag::Han, EastAsianWidth::Wide, WordFontSlot::EastAsia);

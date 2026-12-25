@@ -211,7 +211,7 @@ impl Rc4Cipher {
 }
 
 /// Inspects FIB flags and table stream encryption header to classify the document's encryption scheme.
-pub fn detect_doc_encryption(fib: &WordFib, table_stream: &[u8]) -> DocEncryptionScheme {
+pub(crate) fn detect_doc_encryption(fib: &WordFib, table_stream: &[u8]) -> DocEncryptionScheme {
     if !fib.base.is_encrypted {
         return DocEncryptionScheme::None;
     }

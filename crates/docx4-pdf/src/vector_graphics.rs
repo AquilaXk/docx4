@@ -92,7 +92,7 @@ impl PdfMatrix {
 }
 
 /// Parses a 6-digit (`#RRGGBB`) or 8-digit (`#RRGGBBAA`) hex color into `(r, g, b, alpha)`.
-pub fn parse_rgba_hex(hex: &str) -> (f64, f64, f64, f32) {
+pub(crate) fn parse_rgba_hex(hex: &str) -> (f64, f64, f64, f32) {
     let h = hex.trim_start_matches('#');
     if h.len() < 6 {
         return (0.0, 0.0, 0.0, 1.0);
@@ -177,7 +177,7 @@ impl PdfPathBuilder {
     }
 
     /// Appends an elliptical arc centered at `(cx, cy)` with radii `(rx, ry)` from `start_rad` over `sweep_rad`.
-    pub fn elliptical_arc(
+    pub(crate) fn elliptical_arc(
         &mut self,
         cx: f64,
         cy: f64,
@@ -330,7 +330,7 @@ impl ExtGStateRegistry {
     }
 
     /// Registers a `PdfExtGState` and returns its PDF resource name (e.g. `"GS0"`).
-    pub fn register_state(&mut self, gs: &PdfExtGState) -> String {
+    pub(crate) fn register_state(&mut self, gs: &PdfExtGState) -> String {
         let dict = gs.to_pdf_dict_bytes();
         self.register_raw_dict(dict)
     }
@@ -463,7 +463,7 @@ pub fn sample_gradient_rgb(stops: &[GradientStopRgb], t: f32) -> [f32; 3] {
 pub type HatchTilingSpec = (HatchTilingKind, f64, [f32; 3], Option<[f32; 3]>);
 
 /// Compiles gradients and tiling patterns into PDF objects and `/Shading` + `/Pattern` resources.
-pub fn compile_shading_and_tiling_resources(
+pub(crate) fn compile_shading_and_tiling_resources(
     gradients: &[PdfGradientSpec],
     tilings: &[HatchTilingSpec],
     first_free_id: u32,
@@ -515,7 +515,7 @@ fn extract_gradient_stops(spec: &PdfGradientSpec) -> &[GradientStopRgb] {
 }
 
 /// Formats `/ExtGState << ... >>`, `/Shading << ... >>`, `/Pattern << ... >>` resource fragments.
-pub fn format_graphics_resource_clauses(
+pub(crate) fn format_graphics_resource_clauses(
     ext_gstates: &[(String, u32)],
     shadings: &[(String, u32)],
     patterns: &[(String, u32)],

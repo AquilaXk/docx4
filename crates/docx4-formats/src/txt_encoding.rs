@@ -280,7 +280,7 @@ pub fn encode_with_encoding(text: &str, enc: TextEncoding) -> Vec<u8> {
 }
 
 /// Computes terminal display width of a Unicode character (2 for CJK/Fullwidth, 0 for combining, 1 otherwise).
-pub fn char_display_width(ch: char) -> usize {
+pub(crate) fn char_display_width(ch: char) -> usize {
     let u = ch as u32;
     if (0x0300..=0x036F).contains(&u) || u == 0x200B || u == 0xFEFF {
         return 0;

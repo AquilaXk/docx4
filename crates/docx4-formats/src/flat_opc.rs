@@ -113,7 +113,7 @@ pub struct FlatOpcPart {
 
 impl FlatOpcPart {
     /// Returns the normalized ZIP archive entry path (stripped of leading `/`).
-    pub fn zip_entry_name(&self) -> &str {
+    pub(crate) fn zip_entry_name(&self) -> &str {
         self.name.trim_start_matches('/')
     }
 
@@ -320,7 +320,7 @@ fn strip_ascii_ws(s: &str) -> String {
 }
 
 /// Formats Base64 text wrapped at 76 columns per RFC 2045 / MS-OPC conventions.
-pub fn wrap_base64_76(bytes: &[u8]) -> String {
+pub(crate) fn wrap_base64_76(bytes: &[u8]) -> String {
     let b64 = b64_encode(bytes);
     if b64.len() <= 76 {
         return b64;

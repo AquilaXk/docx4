@@ -21,6 +21,7 @@
 pub mod bezier_clip;
 pub mod bezier_math;
 pub mod exact_units;
+#[doc(hidden)]
 pub mod fixed24_8;
 pub mod matrix3d_proj;
 pub mod matrix_decomp;

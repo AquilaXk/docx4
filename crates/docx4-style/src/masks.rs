@@ -1034,7 +1034,7 @@ impl MaskedParagraphAccumulator {
 
 /// Synchronizes legacy boolean `Option<bool>` toggle fields on `RunProps` into `ToggleBitset16`.
 #[inline]
-pub fn sync_legacy_toggles_mask(r: &RunProps) -> ToggleBitset16 {
+pub(crate) fn sync_legacy_toggles_mask(r: &RunProps) -> ToggleBitset16 {
     let mut tb = r.toggles;
     if r.bold.is_some() {
         tb.set(ToggleBitset16::BOLD, r.bold);

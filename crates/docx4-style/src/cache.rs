@@ -107,7 +107,7 @@ impl StyleCascadeCacheKey {
     }
 
     /// Builds a cache key for a run resolution query.
-    pub fn for_run(
+    pub(crate) fn for_run(
         epoch: u64,
         sheet_fingerprint: u64,
         para_direct: &ParagraphProps,
@@ -250,7 +250,7 @@ impl StyleCascadeCache {
     }
 
     /// Synchronizes cache state with `sheet_fingerprint`, advancing epoch on stylesheet mutation.
-    pub fn sync_fingerprint(&mut self, sheet_fingerprint: u64) {
+    pub(crate) fn sync_fingerprint(&mut self, sheet_fingerprint: u64) {
         if let Some(prev) = self.last_fingerprint {
             if prev != sheet_fingerprint {
                 self.invalidate_all();

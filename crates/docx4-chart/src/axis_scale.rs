@@ -169,7 +169,7 @@ impl Default for ChartNumberFormat {
 
 impl ResolvedAxis {
     /// Maps a data value onto `[0.0, 1.0]` respecting linear/log scale and axis orientation.
-    pub fn value_to_fraction(&self, val: f64) -> f64 {
+    pub(crate) fn value_to_fraction(&self, val: f64) -> f64 {
         let raw = match self.scale {
             AxisScaleKind::Logarithmic { base } => {
                 let b = sanitize_log_base(base);
@@ -190,7 +190,7 @@ impl ResolvedAxis {
     }
 
     /// Formats a tick value according to this axis's resolved number format.
-    pub fn format_tick(&self, val: f64) -> String {
+    pub(crate) fn format_tick(&self, val: f64) -> String {
         self.format.format_value(val)
     }
 }
@@ -627,7 +627,7 @@ impl ChartNumberFormat {
     }
 
     /// Formats a numeric value using the parsed OOXML formatting rules.
-    pub fn format_value(&self, val: f64) -> String {
+    pub(crate) fn format_value(&self, val: f64) -> String {
         if !val.is_finite() {
             return "0".to_string();
         }

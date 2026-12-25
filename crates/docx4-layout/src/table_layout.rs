@@ -465,7 +465,10 @@ pub(crate) fn layout_table_with_merges_depth(
         total_tbl_w,
         avail_width,
     );
-    if tbl_align == crate::table_split_engine::TableHorizontalAlign::Start && has_tbl_ind {
+    if tbl_align == crate::table_split_engine::TableHorizontalAlign::Start
+        && has_tbl_ind
+        && depth == 0
+    {
         eff_indent = Twip(eff_indent.0 - def_left.0);
     }
 

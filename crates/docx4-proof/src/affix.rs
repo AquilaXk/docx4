@@ -112,7 +112,7 @@ impl HunspellDictionary {
         dict
     }
 
-    pub fn parse_single_flag(&self, token: &str) -> Option<u32> {
+    pub(crate) fn parse_single_flag(&self, token: &str) -> Option<u32> {
         let t = token.trim();
         if t.is_empty() {
             return None;
@@ -129,7 +129,7 @@ impl HunspellDictionary {
         }
     }
 
-    pub fn decode_flag_set(&self, spec: &str) -> Vec<u32> {
+    pub(crate) fn decode_flag_set(&self, spec: &str) -> Vec<u32> {
         let s = spec.trim();
         if s.is_empty() {
             return Vec::new();
@@ -361,7 +361,7 @@ impl HunspellDictionary {
         self.stems.entry(stem).or_default().push(flags);
     }
 
-    pub fn normalize_input(&self, text: &str) -> String {
+    pub(crate) fn normalize_input(&self, text: &str) -> String {
         let mut s = text.to_string();
         for (from, to) in &self.iconv {
             if !from.is_empty() && s.contains(from.as_str()) {
@@ -377,7 +377,7 @@ impl HunspellDictionary {
         s
     }
 
-    pub fn normalize_output(&self, text: &str) -> String {
+    pub(crate) fn normalize_output(&self, text: &str) -> String {
         let mut s = text.to_string();
         for (from, to) in &self.oconv {
             if !from.is_empty() && s.contains(from.as_str()) {
@@ -725,7 +725,7 @@ fn atom_matches(atom: &CondAtom, ch: char) -> bool {
     }
 }
 
-pub fn matches_prefix_condition(stem: &str, cond: &[CondAtom]) -> bool {
+pub(crate) fn matches_prefix_condition(stem: &str, cond: &[CondAtom]) -> bool {
     if cond.is_empty() {
         return true;
     }
@@ -741,7 +741,7 @@ pub fn matches_prefix_condition(stem: &str, cond: &[CondAtom]) -> bool {
     true
 }
 
-pub fn matches_suffix_condition(stem: &str, cond: &[CondAtom]) -> bool {
+pub(crate) fn matches_suffix_condition(stem: &str, cond: &[CondAtom]) -> bool {
     if cond.is_empty() {
         return true;
     }

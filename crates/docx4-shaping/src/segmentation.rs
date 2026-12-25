@@ -156,7 +156,7 @@ pub struct BreakOpportunity {
 }
 
 /// Classifies a character into UAX #29 [`GraphemeBreakClass`].
-pub fn grapheme_break_class(ch: char) -> GraphemeBreakClass {
+pub(crate) fn grapheme_break_class(ch: char) -> GraphemeBreakClass {
     let cp = ch as u32;
     match cp {
         0x000D => GraphemeBreakClass::Cr,
@@ -221,7 +221,7 @@ fn is_extended_pictographic(cp: u32) -> bool {
 }
 
 /// Classifies a character for UAX #29 GB9c Indic Conjunct Break (`InCB`).
-pub fn indic_conjunct_class(ch: char) -> IndicConjunctClass {
+pub(crate) fn indic_conjunct_class(ch: char) -> IndicConjunctClass {
     let cp = ch as u32;
     if matches!(cp, 0x094D | 0x09CD | 0x0ACD | 0x0B4D | 0x0C4D | 0x0D4D) {
         return IndicConjunctClass::Linker;
@@ -382,7 +382,7 @@ fn count_preceding_ri(chars: &[(usize, char)], idx: usize) -> usize {
 }
 
 /// Classifies a character into UAX #29 [`WordBreakClass`].
-pub fn word_break_class(ch: char) -> WordBreakClass {
+pub(crate) fn word_break_class(ch: char) -> WordBreakClass {
     let cp = ch as u32;
     match cp {
         0x000D => WordBreakClass::Cr,
@@ -650,7 +650,7 @@ fn count_wb_ri(classes: &[WordBreakClass], mut k: usize) -> usize {
 }
 
 /// Classifies a character into UAX #29 [`SentenceBreakClass`].
-pub fn sentence_break_class(ch: char) -> SentenceBreakClass {
+pub(crate) fn sentence_break_class(ch: char) -> SentenceBreakClass {
     let cp = ch as u32;
     match cp {
         0x000D => SentenceBreakClass::Cr,
@@ -848,7 +848,7 @@ fn next_is_lowercase_after_sp(classes: &[SentenceBreakClass], mut idx: usize) ->
 }
 
 /// Classifies a character into UAX #14 [`LineBreakClass`].
-pub fn line_break_class(ch: char) -> LineBreakClass {
+pub(crate) fn line_break_class(ch: char) -> LineBreakClass {
     let cp = ch as u32;
     match cp {
         0x000D => LineBreakClass::Cr,

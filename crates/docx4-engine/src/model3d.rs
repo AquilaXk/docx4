@@ -46,7 +46,7 @@ pub struct Mesh3d {
 }
 
 impl Mesh3d {
-    pub fn unit_cube() -> Self {
+    pub(crate) fn unit_cube() -> Self {
         let v = vec![
             Vec3f::new(-1.0, -1.0, -1.0),
             Vec3f::new(1.0, -1.0, -1.0),

@@ -50,7 +50,7 @@ impl FormatPatch {
     }
 
     /// Applies this sparse patch onto a `RunProps`.
-    pub fn apply_to_run_props(&self, rp: &mut RunProps) {
+    pub(crate) fn apply_to_run_props(&self, rp: &mut RunProps) {
         if self.is_empty() {
             return;
         }
@@ -93,7 +93,7 @@ impl FormatPatch {
     }
 
     /// Strips fields present in `winner` so two concurrent patches converge deterministically.
-    pub fn subtract_overridden_by(&self, winner: &Self) -> Self {
+    pub(crate) fn subtract_overridden_by(&self, winner: &Self) -> Self {
         Self {
             bold: if winner.bold.is_some() {
                 None
@@ -177,7 +177,7 @@ impl ParagraphPropsPatch {
     }
 
     /// Applies this patch onto a `ParagraphProps`.
-    pub fn apply_to_para_props(&self, pp: &mut ParagraphProps) {
+    pub(crate) fn apply_to_para_props(&self, pp: &mut ParagraphProps) {
         if self.is_empty() {
             return;
         }
@@ -218,7 +218,7 @@ impl ParagraphPropsPatch {
     }
 
     /// Strips fields overridden by a higher-priority concurrent patch.
-    pub fn subtract_overridden_by(&self, winner: &Self) -> Self {
+    pub(crate) fn subtract_overridden_by(&self, winner: &Self) -> Self {
         Self {
             style_id: if winner.style_id.is_some() {
                 None
@@ -300,7 +300,7 @@ impl TableCellPatch {
     }
 
     /// Applies this patch to an OOXML `TableCell`.
-    pub fn apply_to_cell(&self, cell: &mut TableCell) {
+    pub(crate) fn apply_to_cell(&self, cell: &mut TableCell) {
         if let Some(v) = &self.shading_fill_hex {
             cell.shading_fill_hex = v.clone();
         }
@@ -319,7 +319,7 @@ impl TableCellPatch {
     }
 
     /// Strips fields overridden by a higher-priority concurrent cell patch.
-    pub fn subtract_overridden_by(&self, winner: &Self) -> Self {
+    pub(crate) fn subtract_overridden_by(&self, winner: &Self) -> Self {
         Self {
             shading_fill_hex: if winner.shading_fill_hex.is_some() {
                 None

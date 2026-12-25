@@ -132,7 +132,7 @@ impl PdfFormField {
         }
     }
 
-    pub fn field_flags(&self) -> u32 {
+    pub(crate) fn field_flags(&self) -> u32 {
         let mut ff: u32 = if self.required { 1 << 1 } else { 0 };
         match &self.kind {
             PdfFormFieldKind::TextInput {
@@ -206,7 +206,7 @@ pub struct CompiledAcroForm {
     pub page_widget_ids: Vec<(usize, u32)>,
 }
 
-pub fn compile_acroform_objects(
+pub(crate) fn compile_acroform_objects(
     fields: &[PdfFormField],
     first_free_id: u32,
     page_obj_ids: &[u32],

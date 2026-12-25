@@ -1060,6 +1060,55 @@ impl LayoutEngine {
                     prev_style_id = None;
                     prev_contextual = false;
                 }
+                Block::Sdt(sdt) => {
+                    for inner in &sdt.blocks {
+                        if let Block::Paragraph(p) = inner {
+                            let pl = layout_paragraph_full(
+                                p,
+                                styles,
+                                fonts,
+                                cols[col_idx].1,
+                                sections[active_sect_idx as usize].line_pitch,
+                                self.compat_mode,
+                                stories.markup_mode,
+                                None,
+                                visual_assets,
+                                &mut live_fctx,
+                            );
+                            for (l_idx, line) in pl.lines.iter().enumerate() {
+                                let eff_limit_now = body_bottom.0 - reserved_footnote_h;
+                                if cur_y > col_top_anchor
+                                    && cur_y.0 + line.height_twip.0 > eff_limit_now
+                                {
+                                    if col_idx + 1 < cols.len() {
+                                        col_idx += 1;
+                                        cur_y = col_top_anchor;
+                                        at_auto_wrap = true;
+                                    } else {
+                                        let _ =
+                                            flush_and_advance_page!(None, active_sect_idx, true);
+                                    }
+                                }
+                                emit_line_to_page(
+                                    &mut cur_page,
+                                    b_idx,
+                                    l_idx,
+                                    cols[col_idx].0,
+                                    cur_y,
+                                    line,
+                                );
+                                cur_y += line.height_twip;
+                                at_auto_wrap = false;
+                                if cur_y > max_col_y_seen {
+                                    max_col_y_seen = cur_y;
+                                }
+                            }
+                            prev_after = pl.space_after;
+                            prev_style_id = pl.style_id.clone();
+                            prev_contextual = pl.p_style.contextual_spacing;
+                        }
+                    }
+                }
                 Block::Opaque(_) => {}
             }
         }

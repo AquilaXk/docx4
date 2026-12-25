@@ -766,6 +766,79 @@ pub(crate) fn layout_paragraph_full(
                     byte_cursor += rb.base_text.len().max(1);
                 }
             }
+            InlineNode::Hyperlink(hl) => {
+                for ch in &hl.children {
+                    if let InlineNode::Run(r) = ch {
+                        process_run(
+                            r,
+                            RevisionDecoration::HyperlinkUnderline,
+                            false,
+                            &mut cf_stack,
+                            &mut atoms,
+                            &mut floating_anchors,
+                            &mut field_dirty,
+                            &mut byte_cursor,
+                            field_ctx,
+                        );
+                    }
+                }
+            }
+            InlineNode::SimpleField(fld) => {
+                let pf = ParsedField::parse(&fld.instr);
+                field_dirty = field_dirty.union(pf.dirty_mask);
+                let cached = fld.plain_text();
+                let eval_str = field_ctx.evaluate(&pf, Some(&cached));
+                let sample_rpr = fld
+                    .children
+                    .iter()
+                    .find_map(|c| match c {
+                        InlineNode::Run(r) => Some(r.props.clone()),
+                        _ => None,
+                    })
+                    .unwrap_or_default();
+                let rs = styles.resolve_run(&para.props, &sample_rpr, None);
+                push_text_chars(
+                    &eval_str,
+                    rs,
+                    RevisionDecoration::None,
+                    &mut atoms,
+                    &mut byte_cursor,
+                );
+            }
+            InlineNode::Sdt(sdt) => {
+                for ch in &sdt.children {
+                    if let InlineNode::Run(r) = ch {
+                        process_run(
+                            r,
+                            RevisionDecoration::None,
+                            false,
+                            &mut cf_stack,
+                            &mut atoms,
+                            &mut floating_anchors,
+                            &mut field_dirty,
+                            &mut byte_cursor,
+                            field_ctx,
+                        );
+                    }
+                }
+            }
+            InlineNode::SmartTag(st) => {
+                for ch in &st.children {
+                    if let InlineNode::Run(r) = ch {
+                        process_run(
+                            r,
+                            RevisionDecoration::None,
+                            false,
+                            &mut cf_stack,
+                            &mut atoms,
+                            &mut floating_anchors,
+                            &mut field_dirty,
+                            &mut byte_cursor,
+                            field_ctx,
+                        );
+                    }
+                }
+            }
             InlineNode::Opaque(el) if el.qname == "w:hyperlink" => {
                 for r in extract_child_runs_from_element(el) {
                     process_run(

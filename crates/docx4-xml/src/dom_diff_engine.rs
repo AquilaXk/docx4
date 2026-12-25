@@ -28,7 +28,7 @@ fn fnv_mix_u64(h: u64, v: u64) -> u64 {
 }
 
 /// Computes a deterministic structural fingerprint of an `XmlNode`.
-pub fn fingerprint_node(node: &XmlNode) -> NodeFingerprint {
+pub(crate) fn fingerprint_node(node: &XmlNode) -> NodeFingerprint {
     match node {
         XmlNode::Text(t) => {
             let h = fnv_mix_bytes(FNV_OFFSET ^ 0x54, t.as_bytes());

@@ -22,7 +22,7 @@ pub struct VariationRegion {
 
 impl VariationRegion {
     /// Evaluates the scalar contribution `[0.0, 1.0]` at normalized `coords`.
-    pub fn evaluate_scalar(&self, coords: &[f32]) -> f32 {
+    pub(crate) fn evaluate_scalar(&self, coords: &[f32]) -> f32 {
         let mut scalar = 1.0f32;
         for (i, axis) in self.axes.iter().enumerate() {
             let v = coords.get(i).copied().unwrap_or(0.0);
@@ -86,7 +86,7 @@ impl ItemVariationStore {
     }
 
     /// Computes the interpolated delta for `(outer_idx, inner_idx)` at normalized `coords`.
-    pub fn compute_delta(&self, outer_idx: u16, inner_idx: u16, coords: &[f32]) -> f32 {
+    pub(crate) fn compute_delta(&self, outer_idx: u16, inner_idx: u16, coords: &[f32]) -> f32 {
         let sub = match self.data_subtables.get(outer_idx as usize) {
             Some(s) => s,
             None => return 0.0,
@@ -209,7 +209,7 @@ impl DeltaSetIndexMap {
     }
 
     /// Maps `index` to `(outer, inner)`, clamping to the final entry per spec.
-    pub fn map_index(&self, index: u16) -> (u16, u16) {
+    pub(crate) fn map_index(&self, index: u16) -> (u16, u16) {
         if self.entries.is_empty() {
             return (0, index);
         }

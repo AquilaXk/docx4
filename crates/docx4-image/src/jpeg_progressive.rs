@@ -181,11 +181,7 @@ fn huff_extend(v: i32, bits: u8) -> i32 {
     }
 }
 
-pub fn decode_jpeg_progressive(bytes: &[u8]) -> Result<DecodedImage, ImageDecodeError> {
-    decode_jpeg_progressive_with_budget(bytes, &PixelBudget::default())
-}
-
-pub fn decode_jpeg_progressive_with_budget(
+pub(crate) fn decode_jpeg_progressive_with_budget(
     bytes: &[u8],
     budget: &PixelBudget,
 ) -> Result<DecodedImage, ImageDecodeError> {
@@ -776,88 +772,4 @@ fn idct_8x8_q13(coeffs: &[i32; 64], out: &mut [u8; 64]) {
             out[y * 8 + x] = sample.clamp(0, 255) as u8;
         }
     }
-}
-
-pub fn synthesize_progressive_jpeg_gray_8x8(dc_val: i16, ac1_val: i16) -> Vec<u8> {
-    let mut out = vec![0xFF, 0xD8];
-    out.extend_from_slice(&[0xFF, 0xDB, 0x00, 67, 0x00]);
-    out.extend_from_slice(&[16u8; 64]);
-    out.extend_from_slice(&[0xFF, 0xC2, 0x00, 11, 8, 0, 8, 0, 8, 1, 1, 0x11, 0]);
-
-    let mut write_dht = |tc_th: u8, sym: u8| {
-        out.extend_from_slice(&[0xFF, 0xC4, 0x00, 20, tc_th]);
-        let mut counts = [0u8; 16];
-        counts[0] = 1;
-        out.extend_from_slice(&counts);
-        out.push(sym);
-    };
-    let dc_cat = if dc_val == 0 {
-        0u8
-    } else {
-        (16 - dc_val.unsigned_abs().leading_zeros()) as u8
-    };
-    write_dht(0x00, dc_cat);
-
-    out.extend_from_slice(&[0xFF, 0xDA, 0x00, 8, 1, 1, 0x00, 0, 0, 0]);
-    if dc_cat == 0 {
-        out.push(0x00);
-    } else {
-        let mag = if dc_val > 0 {
-            dc_val as u16
-        } else {
-            ((1u16 << dc_cat) - 1).wrapping_add(dc_val as u16)
-        };
-        let shift = 7u8.saturating_sub(dc_cat);
-        let byte = ((mag << shift) & 0x7F) as u8;
-        out.push(byte);
-        if byte == 0xFF {
-            out.push(0x00);
-        }
-    }
-
-    let ac_cat = if ac1_val == 0 {
-        0u8
-    } else {
-        (16 - ac1_val.unsigned_abs().leading_zeros()) as u8
-    };
-    out.extend_from_slice(&[0xFF, 0xC4, 0x00, 21, 0x10]);
-    let mut ac_counts = [0u8; 16];
-    if ac_cat == 0 {
-        let patch_idx = out.len() - 2;
-        out[patch_idx] = 20;
-        ac_counts[0] = 1;
-        out.extend_from_slice(&ac_counts);
-        out.push(0x00);
-    } else {
-        ac_counts[1] = 2;
-        out.extend_from_slice(&ac_counts);
-        out.push(ac_cat);
-        out.push(0x00);
-    }
-    out.extend_from_slice(&[0xFF, 0xDA, 0x00, 8, 1, 1, 0x00, 1, 63, 0]);
-    if ac_cat == 0 {
-        out.push(0x00);
-    } else {
-        let mag = if ac1_val > 0 {
-            ac1_val as u32
-        } else {
-            ((1u32 << ac_cat) - 1).wrapping_add(ac1_val as i32 as u32)
-        };
-        let total_bits = 2 + ac_cat + 2;
-        let bits = (mag << 2) | 0b01;
-        let aligned = bits << (16 - total_bits);
-        let b0 = ((aligned >> 8) & 0xFF) as u8;
-        let b1 = (aligned & 0xFF) as u8;
-        out.push(b0);
-        if b0 == 0xFF {
-            out.push(0x00);
-        }
-        out.push(b1);
-        if b1 == 0xFF {
-            out.push(0x00);
-        }
-    }
-
-    out.extend_from_slice(&[0xFF, 0xD9]);
-    out
 }

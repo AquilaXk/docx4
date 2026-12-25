@@ -16,7 +16,7 @@ pub struct ChartDiagramAuditSummary {
     pub total_series_checked: usize,
 }
 
-pub fn validate_package_charts_and_diagrams(
+pub(crate) fn validate_package_charts_and_diagrams(
     pkg: &OpcPackage,
     limits: &XmlLimits,
     rep: &mut ValidationReport,

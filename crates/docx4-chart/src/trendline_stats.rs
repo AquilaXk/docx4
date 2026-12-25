@@ -460,7 +460,7 @@ impl TrendlineFit {
     }
 
     /// Samples `(x, y)` curve vertices including optional backward and forward extrapolation.
-    pub fn sample_curve(
+    pub(crate) fn sample_curve(
         &self,
         backward: f64,
         forward: f64,
@@ -494,7 +494,7 @@ impl TrendlineFit {
     }
 
     /// Formats a clean human-readable equation string matching ECMA-376 chart equation style.
-    pub fn format_equation(&self) -> String {
+    pub(crate) fn format_equation(&self) -> String {
         match self.kind {
             TrendlineKind::Linear => format_linear_eq(&self.coefficients),
             TrendlineKind::Polynomial { .. } => format_poly_eq(&self.coefficients),
@@ -506,7 +506,7 @@ impl TrendlineFit {
     }
 
     /// Formats the coefficient of determination as `R² = ...` when defined.
-    pub fn format_r_squared(&self) -> Option<String> {
+    pub(crate) fn format_r_squared(&self) -> Option<String> {
         let r2 = self.r_squared?;
         let clamped = r2.clamp(0.0, 1.0);
         if (clamped - 1.0).abs() < 1e-6 {
@@ -517,7 +517,7 @@ impl TrendlineFit {
     }
 
     /// Returns the default OOXML legend label for this trendline and series name.
-    pub fn default_legend_label(&self, series_name: &str) -> String {
+    pub(crate) fn default_legend_label(&self, series_name: &str) -> String {
         let sname = if series_name.trim().is_empty() {
             "Series 1"
         } else {

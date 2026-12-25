@@ -16,7 +16,7 @@
 
 #![forbid(unsafe_code)]
 
-pub mod deflate;
+mod deflate;
 
 pub use deflate::{
     adler32_rfc1950, deflate_raw, deflate_raw_vec, deflate_zlib, inflate_raw_bounded,

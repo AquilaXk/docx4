@@ -58,7 +58,7 @@ impl Affine2x3 {
     }
 
     /// Creates a counter-clockwise rotation matrix by `angle_half_turns` (1.0 = 180 deg) around `(cx, cy)`.
-    pub fn rotate_around(angle_half_turns: f32, cx: f32, cy: f32) -> Self {
+    pub(crate) fn rotate_around(angle_half_turns: f32, cx: f32, cy: f32) -> Self {
         let rad = angle_half_turns * std::f32::consts::PI;
         let (sin_a, cos_a) = rad.sin_cos();
         Self::translate(cx, cy)
@@ -74,7 +74,12 @@ impl Affine2x3 {
     }
 
     /// Creates a skew matrix around `(cx, cy)` per OpenType `PaintSkew` specification.
-    pub fn skew_around(x_skew_half_turns: f32, y_skew_half_turns: f32, cx: f32, cy: f32) -> Self {
+    pub(crate) fn skew_around(
+        x_skew_half_turns: f32,
+        y_skew_half_turns: f32,
+        cx: f32,
+        cy: f32,
+    ) -> Self {
         let tx = (x_skew_half_turns * std::f32::consts::PI).tan();
         let ty = (y_skew_half_turns * std::f32::consts::PI).tan();
         Self::translate(cx, cy)
@@ -121,7 +126,7 @@ pub enum ColrExtendMode {
 
 impl ColrExtendMode {
     /// Decodes a raw `COLR` v1 extend mode byte.
-    pub fn from_u8(v: u8) -> Self {
+    pub(crate) fn from_u8(v: u8) -> Self {
         match v {
             1 => Self::Repeat,
             2 => Self::Reflect,
@@ -174,7 +179,7 @@ pub enum ColrCompositeMode {
 
 impl ColrCompositeMode {
     /// Converts an OpenType `CompositeMode` numeric code into `ColrCompositeMode`.
-    pub fn from_u8(v: u8) -> Self {
+    pub(crate) fn from_u8(v: u8) -> Self {
         match v {
             0 => Self::Clear,
             1 => Self::Src,

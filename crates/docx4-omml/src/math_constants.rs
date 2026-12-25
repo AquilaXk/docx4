@@ -295,14 +295,14 @@ impl MathConstantsProfile {
 
     /// Scales an unsigned design-unit metric into twips at the given `em_twip` size.
     #[inline]
-    pub fn scale_u16_twip(&self, metric: u16, em_twip: i32) -> i32 {
+    pub(crate) fn scale_u16_twip(&self, metric: u16, em_twip: i32) -> i32 {
         let denom = self.design_em.max(1) as i64;
         (((metric as i64) * (em_twip as i64) + denom / 2) / denom) as i32
     }
 
     /// Computes script font size in half-points at the requested script depth (`0`, `1`, `2+`).
     #[inline]
-    pub fn script_size_hps(&self, base_hps: HalfPt, script_depth: u8) -> HalfPt {
+    pub(crate) fn script_size_hps(&self, base_hps: HalfPt, script_depth: u8) -> HalfPt {
         let base = base_hps.0;
         let pct = match script_depth {
             0 => 100i32,
@@ -314,13 +314,13 @@ impl MathConstantsProfile {
 
     /// Returns axis height in twips for `em_twip`.
     #[inline]
-    pub fn axis_height_twip(&self, em_twip: i32) -> i32 {
+    pub(crate) fn axis_height_twip(&self, em_twip: i32) -> i32 {
         self.scale_twip(self.axis_height, em_twip)
     }
 
     /// Returns fraction rule thickness in twips clamped to at least 12 twips.
     #[inline]
-    pub fn rule_thickness_twip(&self, em_twip: i32) -> i32 {
+    pub(crate) fn rule_thickness_twip(&self, em_twip: i32) -> i32 {
         self.scale_twip(self.fraction_rule_thickness, em_twip)
             .max(12)
     }
@@ -344,7 +344,7 @@ pub struct MathKernStaircase {
 
 impl MathKernStaircase {
     /// Evaluates the kern adjustment at `correction_height` using binary search on staircase steps.
-    pub fn kern_at_height(&self, correction_height: i16) -> i16 {
+    pub(crate) fn kern_at_height(&self, correction_height: i16) -> i16 {
         if self.kern_values.is_empty() {
             return 0;
         }
@@ -539,7 +539,7 @@ pub enum BaseOpticalClass {
 }
 
 /// Classifies a single character's optical height category for superscript placement.
-pub fn classify_char_optical_class(ch: char) -> BaseOpticalClass {
+pub(crate) fn classify_char_optical_class(ch: char) -> BaseOpticalClass {
     match ch {
         'a' | 'c' | 'e' | 'm' | 'n' | 'o' | 'r' | 's' | 'u' | 'v' | 'w' | 'x' | 'z' | 'ı' | 'α'
         | 'γ' | 'ε' | 'η' | 'ι' | 'κ' | 'μ' | 'ν' | 'ο' | 'π' | 'ρ' | 'σ' | 'ς' | 'τ' | 'υ'
@@ -550,7 +550,10 @@ pub fn classify_char_optical_class(ch: char) -> BaseOpticalClass {
 }
 
 /// Computes effective optical ascent and descent (in twips) for a run's text string.
-pub fn run_optical_vertical_extents(text: &str, em_twip: i32) -> (i32, i32, BaseOpticalClass) {
+pub(crate) fn run_optical_vertical_extents(
+    text: &str,
+    em_twip: i32,
+) -> (i32, i32, BaseOpticalClass) {
     let mut has_tall = false;
     let mut has_desc = false;
     let mut saw_char = false;

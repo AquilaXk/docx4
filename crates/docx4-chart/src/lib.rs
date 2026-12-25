@@ -6,10 +6,10 @@
 
 #![forbid(unsafe_code)]
 
-pub mod advanced_plots;
-pub mod annotations;
-pub mod axis_scale;
-pub mod trendline_stats;
+mod advanced_plots;
+mod annotations;
+mod axis_scale;
+mod trendline_stats;
 
 pub use advanced_plots::{
     compile_box_whisker_chart, compile_bubble_chart, compile_combo_chart, compile_funnel_chart,
@@ -313,8 +313,8 @@ impl CompiledChart {
     }
 }
 
-pub mod compiler;
-pub mod parser;
+mod compiler;
+mod parser;
 pub use compiler::{
     compile_chart_layout, compile_chart_layout_with_theme, compute_auto_chart_axis,
     compute_nice_axis, format_axis_number, solve_linear_ols,

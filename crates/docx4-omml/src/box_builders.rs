@@ -97,7 +97,7 @@ impl MathBox {
     }
 
     /// Translates `child` by `(dx, dy)` and merges its geometry, metrics, and atoms into `self`.
-    pub fn absorb(&mut self, mut child: MathBox, dx: i32, dy: i32) {
+    pub(crate) fn absorb(&mut self, mut child: MathBox, dx: i32, dy: i32) {
         child.translate(dx, dy);
         let child_top_ascent = child.ascent - dy;
         let child_bot_descent = child.descent + dy;
@@ -123,7 +123,7 @@ impl MathBox {
     }
 
     /// Converts a `VectorMathPiece` into a `MathBox` marked as a compound vector operator.
-    pub fn from_vector_piece(piece: VectorMathPiece) -> Self {
+    pub(crate) fn from_vector_piece(piece: VectorMathPiece) -> Self {
         Self {
             width: piece.width,
             ascent: piece.ascent,
@@ -143,7 +143,7 @@ impl MathBox {
 /// Uses optical height so lowercase x-height bases like `e` (`e^{iπ}+1=0`) receive
 /// a compact `0.34..0.38 em` lift rather than floating at full font ascender height.
 #[allow(clippy::too_many_arguments)]
-pub fn compute_superscript_shift_up(
+pub(crate) fn compute_superscript_shift_up(
     em: i32,
     base_ascent: i32,
     base_optical_ascent: i32,
@@ -186,7 +186,7 @@ pub fn compute_superscript_shift_up(
 }
 
 /// Computes calibrated vertical shift-down for a subscript attached to `base`.
-pub fn compute_subscript_shift_down(
+pub(crate) fn compute_subscript_shift_down(
     em: i32,
     base_descent: i32,
     base_optical_descent: i32,

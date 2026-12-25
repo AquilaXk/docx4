@@ -250,7 +250,7 @@ fn owner_part_from_rels_path(rels_path: &str) -> Option<String> {
     None
 }
 
-pub fn audit_package_part_ownership(
+pub(crate) fn audit_package_part_ownership(
     pkg: &OpcPackage,
     strict_mode: bool,
     rep: &mut ValidationReport,

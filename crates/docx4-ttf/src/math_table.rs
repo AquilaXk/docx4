@@ -67,7 +67,7 @@ pub struct MathConstants {
 }
 
 impl MathConstants {
-    pub fn cambria_defaults_for_upem(upem: u16) -> Self {
+    pub(crate) fn cambria_defaults_for_upem(upem: u16) -> Self {
         let s = |v_2048: i32| ((v_2048 * (upem as i32)) / 2048) as i16;
         let su = |v_2048: u32| ((v_2048 * (upem as u32)) / 2048) as u16;
         Self {
@@ -178,7 +178,7 @@ pub struct OpenTypeMathTable {
 }
 
 impl OpenTypeMathTable {
-    pub fn fallback_for_upem(upem: u16) -> Self {
+    pub(crate) fn fallback_for_upem(upem: u16) -> Self {
         Self {
             constants: MathConstants::cambria_defaults_for_upem(upem),
             min_connector_overlap: ((40 * (upem as u32)) / 1000).max(8) as u16,
@@ -223,7 +223,7 @@ impl OpenTypeMathTable {
         solve_construction(cons, self.min_connector_overlap, target_height_units)
     }
 
-    pub fn solve_horizontal_stretch(
+    pub(crate) fn solve_horizontal_stretch(
         &self,
         base_gid: u16,
         target_width_units: u16,
@@ -233,7 +233,7 @@ impl OpenTypeMathTable {
     }
 }
 
-pub fn solve_construction(
+pub(crate) fn solve_construction(
     cons: &MathGlyphConstruction,
     min_overlap: u16,
     target_units: u16,

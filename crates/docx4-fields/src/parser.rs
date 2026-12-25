@@ -26,15 +26,6 @@ impl FieldArgNode {
             Self::Composite(parts) => parts.iter().map(Self::to_plain_string).collect(),
         }
     }
-
-    /// Returns `true` when this argument contains any nested `{ ... }` field.
-    pub fn has_nested_field(&self) -> bool {
-        match self {
-            Self::Nested(_) => true,
-            Self::Composite(parts) => parts.iter().any(Self::has_nested_field),
-            _ => false,
-        }
-    }
 }
 
 /// Parsed field switch (`\*`, `\#`, `\@`, `\o`, `\h`, `\c`, `\r`, `\p`, `\f`, `\s`, `\n`, `\y`, `\b`, `\t`, `\m`, `\v`, etc.).
@@ -65,7 +56,7 @@ impl FieldAst {
     }
 
     /// Returns the first switch matching `flag` (ASCII case-insensitive for letters).
-    pub fn find_switch(&self, flag: char) -> Option<&FieldSwitch> {
+    pub(crate) fn find_switch(&self, flag: char) -> Option<&FieldSwitch> {
         let lower = flag.to_ascii_lowercase();
         self.switches
             .iter()

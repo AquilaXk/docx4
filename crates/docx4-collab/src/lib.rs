@@ -5,11 +5,12 @@
 
 #![forbid(unsafe_code)]
 
-pub mod crdt_clock;
+mod crdt_clock;
+#[doc(hidden)]
 pub mod crdt_network;
-pub mod crdt_peritext;
-pub mod crdt_rga;
-pub mod structural_ot;
+mod crdt_peritext;
+mod crdt_rga;
+mod structural_ot;
 
 pub use crdt_clock::{
     CausalDeliveryBuffer, CausalEnvelope, ElemId, LamportClock, LwwRegister, SiteId, VectorClock,

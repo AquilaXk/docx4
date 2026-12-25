@@ -240,6 +240,7 @@ pub fn audit_document_accessibility(doc: &WordDocument) -> AccessibilityReport {
                     alt_text: None,
                 });
             }
+            Block::Sdt(_) => {}
             Block::Opaque(_) => {}
         }
     }

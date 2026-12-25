@@ -27,7 +27,9 @@ pub fn serialize_document_xml(doc: &WordDocument) -> Vec<u8> {
             .push(XmlNode::Element(serialize_block(block)));
     }
     if let Some(sect) = &doc.body.final_sect_pr {
-        body_el.children.push(XmlNode::Element(sect.raw.clone()));
+        body_el
+            .children
+            .push(XmlNode::Element(serialize_sect_pr(sect)));
     }
     root.children.push(XmlNode::Element(body_el));
     for post in &doc.post_body_elements {
@@ -46,8 +48,105 @@ pub fn serialize_block(block: &Block) -> XmlElement {
     match block {
         Block::Paragraph(p) => serialize_paragraph(p),
         Block::Table(t) => serialize_table(t),
+        Block::Sdt(s) => serialize_block_sdt(s),
         Block::Opaque(el) => el.clone(),
     }
+}
+
+fn serialize_block_sdt(s: &BlockSdt) -> XmlElement {
+    let mut el = XmlElement {
+        qname: "w:sdt".to_string(),
+        attrs: s.attrs.clone(),
+        children: Vec::new(),
+    };
+    if let Some(pr) = &s.sdt_pr {
+        el.children.push(XmlNode::Element(pr.clone()));
+    }
+    if let Some(epr) = &s.sdt_end_pr {
+        el.children.push(XmlNode::Element(epr.clone()));
+    }
+    let mut content = XmlElement {
+        qname: "w:sdtContent".to_string(),
+        attrs: s.content_attrs.clone(),
+        children: Vec::new(),
+    };
+    for b in &s.blocks {
+        content.children.push(XmlNode::Element(serialize_block(b)));
+    }
+    el.children.push(XmlNode::Element(content));
+    el
+}
+
+fn serialize_sect_pr(sect: &SectPr) -> XmlElement {
+    let mut el = sect.raw.clone();
+    if el.qname.is_empty() {
+        el.qname = "w:sectPr".to_string();
+    }
+    // Synchronize header_footer_refs when mutated (e.g. via Docx::add_header / add_footer)
+    let existing_refs: Vec<(bool, &str, &str)> = el
+        .child_elements()
+        .filter_map(|c| match c.qname.as_str() {
+            "w:headerReference" => Some((
+                false,
+                c.attr("w:type").unwrap_or("default"),
+                c.attr("r:id").unwrap_or(""),
+            )),
+            "w:footerReference" => Some((
+                true,
+                c.attr("w:type").unwrap_or("default"),
+                c.attr("r:id").unwrap_or(""),
+            )),
+            _ => None,
+        })
+        .collect();
+    let desired_refs: Vec<(bool, &str, &str)> = sect
+        .header_footer_refs
+        .iter()
+        .map(|r| {
+            let slot_s = match r.slot {
+                HeaderFooterSlot::Default => "default",
+                HeaderFooterSlot::First => "first",
+                HeaderFooterSlot::Even => "even",
+            };
+            (r.is_footer, slot_s, r.rel_id.as_str())
+        })
+        .collect();
+    if existing_refs != desired_refs {
+        el.children.retain(|n| {
+            !matches!(
+                n,
+                XmlNode::Element(c)
+                    if c.qname == "w:headerReference" || c.qname == "w:footerReference"
+            )
+        });
+        let mut ref_nodes = Vec::with_capacity(sect.header_footer_refs.len());
+        let mut needs_title_pg = false;
+        for r in &sect.header_footer_refs {
+            let mut ref_el = XmlElement::new(if r.is_footer {
+                "w:footerReference"
+            } else {
+                "w:headerReference"
+            });
+            let slot_s = match r.slot {
+                HeaderFooterSlot::Default => "default",
+                HeaderFooterSlot::First => {
+                    needs_title_pg = true;
+                    "first"
+                }
+                HeaderFooterSlot::Even => "even",
+            };
+            ref_el.set_attr("w:type", slot_s);
+            ref_el.set_attr("r:id", &r.rel_id);
+            ref_nodes.push(XmlNode::Element(ref_el));
+        }
+        ref_nodes.append(&mut el.children);
+        el.children = ref_nodes;
+        if needs_title_pg && el.find_child("w:titlePg").is_none() {
+            el.children
+                .push(XmlNode::Element(XmlElement::new("w:titlePg")));
+        }
+    }
+    el
 }
 
 fn serialize_paragraph(p: &Paragraph) -> XmlElement {
@@ -539,6 +638,90 @@ fn serialize_inline(node: &InlineNode) -> XmlElement {
             el.set_attr("w:id", id);
             for (k, v) in extra_attrs {
                 el.set_attr(k, v);
+            }
+            el
+        }
+        InlineNode::Hyperlink(hl) => {
+            let mut el = XmlElement::new("w:hyperlink");
+            if let Some(rid) = &hl.r_id {
+                el.set_attr("r:id", rid);
+            }
+            if let Some(anc) = &hl.anchor {
+                el.set_attr("w:anchor", anc);
+            }
+            if let Some(tt) = &hl.tooltip {
+                el.set_attr("w:tooltip", tt);
+            }
+            if let Some(tf) = &hl.tgt_frame {
+                el.set_attr("w:tgtFrame", tf);
+            }
+            if let Some(h) = hl.history {
+                el.set_attr("w:history", if h { "1" } else { "0" });
+            }
+            for (k, v) in &hl.extra_attrs {
+                el.set_attr(k, v);
+            }
+            for ch in &hl.children {
+                el.children.push(XmlNode::Element(serialize_inline(ch)));
+            }
+            el
+        }
+        InlineNode::SimpleField(fld) => {
+            let mut el = XmlElement::new("w:fldSimple");
+            el.set_attr("w:instr", &fld.instr);
+            if let Some(l) = fld.fld_lock {
+                el.set_attr("w:fldLock", if l { "1" } else { "0" });
+            }
+            if let Some(d) = fld.dirty {
+                el.set_attr("w:dirty", if d { "1" } else { "0" });
+            }
+            for (k, v) in &fld.extra_attrs {
+                el.set_attr(k, v);
+            }
+            for ch in &fld.children {
+                el.children.push(XmlNode::Element(serialize_inline(ch)));
+            }
+            el
+        }
+        InlineNode::Sdt(sdt) => {
+            let mut el = XmlElement {
+                qname: "w:sdt".to_string(),
+                attrs: sdt.attrs.clone(),
+                children: Vec::new(),
+            };
+            if let Some(pr) = &sdt.sdt_pr {
+                el.children.push(XmlNode::Element(pr.clone()));
+            }
+            if let Some(epr) = &sdt.sdt_end_pr {
+                el.children.push(XmlNode::Element(epr.clone()));
+            }
+            let mut content = XmlElement {
+                qname: "w:sdtContent".to_string(),
+                attrs: sdt.content_attrs.clone(),
+                children: Vec::new(),
+            };
+            for ch in &sdt.children {
+                content
+                    .children
+                    .push(XmlNode::Element(serialize_inline(ch)));
+            }
+            el.children.push(XmlNode::Element(content));
+            el
+        }
+        InlineNode::SmartTag(st) => {
+            let mut el = XmlElement::new("w:smartTag");
+            if let Some(u) = &st.uri {
+                el.set_attr("w:uri", u);
+            }
+            el.set_attr("w:element", &st.element);
+            for (k, v) in &st.extra_attrs {
+                el.set_attr(k, v);
+            }
+            if let Some(pr) = &st.smart_tag_pr {
+                el.children.push(XmlNode::Element(pr.clone()));
+            }
+            for ch in &st.children {
+                el.children.push(XmlNode::Element(serialize_inline(ch)));
             }
             el
         }

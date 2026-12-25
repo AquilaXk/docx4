@@ -7,7 +7,10 @@ use crate::budget::PixelBudget;
 use crate::{DecodedImage, ImageDecodeError};
 use docx4_flate::{self as zlib_ffi, crc32_ieee};
 
-pub fn decode_ico(bytes: &[u8], budget: &PixelBudget) -> Result<DecodedImage, ImageDecodeError> {
+pub(crate) fn decode_ico(
+    bytes: &[u8],
+    budget: &PixelBudget,
+) -> Result<DecodedImage, ImageDecodeError> {
     if bytes.len() < 6 {
         return Err(ImageDecodeError::TruncatedData);
     }

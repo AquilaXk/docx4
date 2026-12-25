@@ -72,12 +72,10 @@ fn import_mht_bytes_to_docx_inner(mht_bytes: &[u8]) -> Result<Vec<u8>, String> {
 #[derive(Debug, Clone)]
 pub struct MimePart {
     pub content_type: String,
-    pub transfer_encoding: String,
-    pub content_location: String,
     pub body: Vec<u8>,
 }
 
-pub fn unpack_mht_parts(mht_bytes: &[u8]) -> Result<Vec<MimePart>, crate::FormatError> {
+pub(crate) fn unpack_mht_parts(mht_bytes: &[u8]) -> Result<Vec<MimePart>, crate::FormatError> {
     unpack_mht_parts_inner(mht_bytes).map_err(crate::FormatError::from)
 }
 
@@ -111,7 +109,6 @@ fn unpack_mht_parts_inner(mht_bytes: &[u8]) -> Result<Vec<MimePart>, String> {
             .cloned()
             .unwrap_or_default()
             .to_ascii_lowercase();
-        let loc = hdrs.get("content-location").cloned().unwrap_or_default();
         let trimmed_body = body_text.trim_end_matches("\r\n").trim_end_matches('\n');
         let decoded = if te.contains("quoted-printable") {
             decode_quoted_printable(trimmed_body.as_bytes())
@@ -127,8 +124,6 @@ fn unpack_mht_parts_inner(mht_bytes: &[u8]) -> Result<Vec<MimePart>, String> {
         if !decoded.is_empty() || !ct.is_empty() {
             out.push(MimePart {
                 content_type: ct,
-                transfer_encoding: te,
-                content_location: loc,
                 body: decoded,
             });
         }
@@ -185,7 +180,7 @@ fn extract_boundary_token(hdr_block: &str) -> Option<String> {
     None
 }
 
-pub fn encode_quoted_printable(input: &[u8]) -> String {
+pub(crate) fn encode_quoted_printable(input: &[u8]) -> String {
     let mut out = String::with_capacity(input.len() + input.len() / 8);
     let mut col = 0usize;
     for &b in input {
@@ -216,7 +211,7 @@ pub fn encode_quoted_printable(input: &[u8]) -> String {
     out
 }
 
-pub fn decode_quoted_printable(input: &[u8]) -> Vec<u8> {
+pub(crate) fn decode_quoted_printable(input: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(input.len());
     let mut i = 0usize;
     while i < input.len() {
@@ -260,7 +255,7 @@ fn from_hex(b: u8) -> Option<u8> {
     }
 }
 
-pub fn render_ir_to_html_string(ir: &IntermediateDoc) -> String {
+pub(crate) fn render_ir_to_html_string(ir: &IntermediateDoc) -> String {
     let mut s =
         String::from("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\"/>\n");
     if let Some(t) = &ir.title {
@@ -659,7 +654,7 @@ fn parse_html_open_attrs(inner: &str) -> (String, Vec<(String, String)>) {
     (name, attrs)
 }
 
-pub fn decode_html_entities(s: &str) -> String {
+pub(crate) fn decode_html_entities(s: &str) -> String {
     if !s.contains('&') {
         return s.to_string();
     }
@@ -796,7 +791,7 @@ fn parse_inline_css(css: &str) -> CssStyleProps {
     props
 }
 
-pub fn parse_css_color_hex(v: &str) -> Option<String> {
+pub(crate) fn parse_css_color_hex(v: &str) -> Option<String> {
     let t = v.trim();
     if let Some(hex) = t.strip_prefix('#') {
         if hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit()) {
@@ -854,7 +849,7 @@ fn parse_css_font_size_hps(v: &str) -> Option<i32> {
     None
 }
 
-pub fn parse_html_str_to_ir(src: &str) -> IntermediateDoc {
+pub(crate) fn parse_html_str_to_ir(src: &str) -> IntermediateDoc {
     let toks = tokenize_html(src);
     let mut footnote_defs: BTreeMap<String, String> = BTreeMap::new();
     let mut i = 0usize;

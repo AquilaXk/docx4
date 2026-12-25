@@ -125,7 +125,7 @@ impl CrdtParagraphProps {
     }
 
     /// Materializes CRDT registers into an OOXML `ParagraphProps`.
-    pub fn to_ooxml(&self) -> ParagraphProps {
+    pub(crate) fn to_ooxml(&self) -> ParagraphProps {
         let mut p = ParagraphProps::default();
         p.style_id = self.style_id.value.clone();
         p.justification = self.justification.value;
@@ -217,7 +217,7 @@ impl RichCrdtParagraph {
     }
 
     /// Converts this rich CRDT paragraph into an OOXML `Paragraph` with fresh `summary_mask`.
-    pub fn to_ooxml_paragraph(&self) -> Paragraph {
+    pub(crate) fn to_ooxml_paragraph(&self) -> Paragraph {
         let spans = self.materialize_styled_spans();
         let mut p = Paragraph {
             props: self.props.to_ooxml(),
@@ -451,7 +451,7 @@ impl RichCrdtDocument {
     }
 
     /// Inserts a new empty paragraph at visible index `visible_idx`.
-    pub fn local_insert_paragraph_at(&mut self, visible_idx: usize) -> (ElemId, RichCrdtOp) {
+    pub(crate) fn local_insert_paragraph_at(&mut self, visible_idx: usize) -> (ElemId, RichCrdtOp) {
         let vis = self.visible_paragraph_ids();
         let after_para = if visible_idx == 0 || vis.is_empty() {
             ElemId::ROOT

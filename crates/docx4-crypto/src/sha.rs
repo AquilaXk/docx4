@@ -9,7 +9,7 @@ pub enum HashAlgorithm {
 }
 
 impl HashAlgorithm {
-    pub fn from_ooxml_name(raw: &str) -> Option<Self> {
+    pub(crate) fn from_ooxml_name(raw: &str) -> Option<Self> {
         match raw.trim().to_ascii_uppercase().as_str() {
             "SHA1" | "SHA-1" => Some(Self::Sha1),
             "SHA256" | "SHA-256" => Some(Self::Sha256),
@@ -19,7 +19,7 @@ impl HashAlgorithm {
         }
     }
 
-    pub fn ooxml_name(self) -> &'static str {
+    pub(crate) fn ooxml_name(self) -> &'static str {
         match self {
             Self::Sha1 => "SHA1",
             Self::Sha256 => "SHA256",
@@ -28,7 +28,7 @@ impl HashAlgorithm {
         }
     }
 
-    pub fn digest_len(self) -> usize {
+    pub(crate) fn digest_len(self) -> usize {
         match self {
             Self::Sha1 => 20,
             Self::Sha256 => 32,
@@ -37,7 +37,7 @@ impl HashAlgorithm {
         }
     }
 
-    pub fn block_len(self) -> usize {
+    pub(crate) fn block_len(self) -> usize {
         match self {
             Self::Sha1 | Self::Sha256 => 64,
             Self::Sha384 | Self::Sha512 => 128,
@@ -53,7 +53,7 @@ impl HashAlgorithm {
         }
     }
 
-    pub fn digest_pair(self, a: &[u8], b: &[u8]) -> Vec<u8> {
+    pub(crate) fn digest_pair(self, a: &[u8], b: &[u8]) -> Vec<u8> {
         let mut buf = Vec::with_capacity(a.len() + b.len());
         buf.extend_from_slice(a);
         buf.extend_from_slice(b);

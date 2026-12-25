@@ -5,10 +5,11 @@
 
 #![forbid(unsafe_code)]
 
-pub mod cache;
-pub mod graph;
-pub mod masks;
-pub mod table_look;
+mod cache;
+mod graph;
+mod masks;
+mod table_look;
+#[doc(hidden)]
 pub mod theme;
 
 pub use cache::{

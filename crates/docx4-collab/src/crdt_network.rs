@@ -41,7 +41,7 @@ impl PeerSelection {
     }
 
     /// Projects both endpoints across a `CollabOp`.
-    pub fn project_against_collab_op(&self, op: &CollabOp) -> Self {
+    pub(crate) fn project_against_collab_op(&self, op: &CollabOp) -> Self {
         if self.is_collapsed() {
             let p = transform_doc_pos(self.focus, op, true);
             Self::collapsed(p)
@@ -54,7 +54,7 @@ impl PeerSelection {
     }
 
     /// Projects both endpoints across a `StructuralOp`.
-    pub fn project_against_structural_op(&self, op: &StructuralOp) -> Self {
+    pub(crate) fn project_against_structural_op(&self, op: &StructuralOp) -> Self {
         if self.is_collapsed() {
             let p = transform_doc_pos_structural(self.focus, op, true);
             Self::collapsed(p)
@@ -78,7 +78,7 @@ pub struct CrdtAnchoredSelection {
 
 impl CrdtAnchoredSelection {
     /// Resolves this CRDT-anchored selection into current `(anchor_utf8, focus_utf8)` offsets.
-    pub fn resolve_utf8_in(&self, crdt: &RgaTextCrdt) -> (usize, usize) {
+    pub(crate) fn resolve_utf8_in(&self, crdt: &RgaTextCrdt) -> (usize, usize) {
         let a = self
             .anchor_elem
             .and_then(|id| crdt.utf8_offset_of_elem(id))
@@ -262,7 +262,7 @@ impl CrdtPeerNode {
 
     /// Receives a potentially out-of-order or duplicate causal envelope and applies
     /// every packet that becomes causally ready.
-    pub fn receive_envelope(
+    pub(crate) fn receive_envelope(
         &mut self,
         env: CausalEnvelope<RichCrdtOp>,
     ) -> Result<usize, &'static str> {

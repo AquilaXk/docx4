@@ -41,7 +41,7 @@ pub fn decode_bmp(bytes: &[u8]) -> Result<DecodedImage, ImageDecodeError> {
     decode_bmp_with_budget(bytes, &PixelBudget::default())
 }
 
-pub fn decode_bmp_with_budget(
+pub(crate) fn decode_bmp_with_budget(
     bytes: &[u8],
     budget: &PixelBudget,
 ) -> Result<DecodedImage, ImageDecodeError> {

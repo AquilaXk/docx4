@@ -138,7 +138,7 @@ impl CmdResult {
     }
 
     /// Attaches a key-value entry to `data` and returns `self`.
-    pub fn with_kv(mut self, k: &str, v: CmdVal) -> Self {
+    pub(crate) fn with_kv(mut self, k: &str, v: CmdVal) -> Self {
         self.data.insert(k.to_string(), v);
         self
     }
@@ -231,7 +231,7 @@ pub struct ManagedDocumentTab {
 
 impl ManagedDocumentTab {
     /// Creates a new blank document initialized from `NormalTemplate`.
-    pub fn new_blank(
+    pub(crate) fn new_blank(
         doc_id: &str,
         title: &str,
         normal: &NormalTemplate,
@@ -264,7 +264,7 @@ impl ManagedDocumentTab {
     }
 
     /// Opens an existing document from any format supported by `docx4-formats`.
-    pub fn from_any_bytes(
+    pub(crate) fn from_any_bytes(
         doc_id: &str,
         title: &str,
         raw_bytes: &[u8],
@@ -360,6 +360,15 @@ impl ManagedDocumentTab {
                     out.push_str(&paragraph_plain_text(p));
                 }
                 Block::Table(t) => append_table_plain_text(t, &mut out),
+                Block::Sdt(s) => {
+                    let t = s.plain_text();
+                    if !t.is_empty() {
+                        if !out.is_empty() {
+                            out.push('\n');
+                        }
+                        out.push_str(&t);
+                    }
+                }
                 Block::Opaque(_) => {}
             }
         }
@@ -388,7 +397,7 @@ impl ManagedDocumentTab {
     }
 
     /// Undoes either the latest structural snapshot or fine-grained session edit.
-    pub fn undo_any(&mut self) -> bool {
+    pub(crate) fn undo_any(&mut self) -> bool {
         if let Some(prev) = self.structural_undo.pop() {
             let cur = std::mem::replace(&mut self.session.doc, prev);
             self.structural_redo.push(cur);
@@ -398,7 +407,7 @@ impl ManagedDocumentTab {
     }
 
     /// Redoes either the latest structural snapshot or fine-grained session edit.
-    pub fn redo_any(&mut self) -> bool {
+    pub(crate) fn redo_any(&mut self) -> bool {
         if let Some(nxt) = self.structural_redo.pop() {
             let cur = std::mem::replace(&mut self.session.doc, nxt);
             self.structural_undo.push(cur);

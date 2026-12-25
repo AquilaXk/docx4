@@ -53,10 +53,6 @@ impl LanguagePackStore {
         self.search_dirs.push(dir.as_ref().to_path_buf());
     }
 
-    pub fn used_bytes(&self) -> usize {
-        self.used_bytes
-    }
-
     pub fn loaded_locales(&self) -> Vec<String> {
         let mut keys: Vec<String> = self.packs.keys().cloned().collect();
         keys.sort();
@@ -81,7 +77,7 @@ impl LanguagePackStore {
         self.insert_pack("en_us".to_string(), dict, approx);
     }
 
-    pub fn register_pack(
+    pub(crate) fn register_pack(
         &mut self,
         bcp47_or_tag: &str,
         aff_text: &str,
@@ -155,7 +151,7 @@ impl LanguagePackStore {
     }
 }
 
-pub fn normalize_locale_key(tag: &str) -> String {
+pub(crate) fn normalize_locale_key(tag: &str) -> String {
     tag.trim().replace('-', "_").to_ascii_lowercase()
 }
 

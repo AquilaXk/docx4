@@ -236,7 +236,7 @@ fn check_bst_node(
     true
 }
 
-pub fn validate_embedded_ole_containers(
+pub(crate) fn validate_embedded_ole_containers(
     pkg: &OpcPackage,
     strict_mode: bool,
     rep: &mut ValidationReport,

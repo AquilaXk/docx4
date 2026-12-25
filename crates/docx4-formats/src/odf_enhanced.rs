@@ -300,7 +300,9 @@ fn resolve_odf_style_chain(
 }
 
 /// Extracts master-page header and footer text from `styles.xml`.
-pub fn extract_odf_master_headers_footers(styles_root: &XmlElement) -> OdfHeaderFooterExtract {
+pub(crate) fn extract_odf_master_headers_footers(
+    styles_root: &XmlElement,
+) -> OdfHeaderFooterExtract {
     let mut out = OdfHeaderFooterExtract::default();
     walk_master_pages(styles_root, &mut out);
     out

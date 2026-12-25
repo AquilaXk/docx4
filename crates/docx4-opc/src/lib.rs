@@ -26,6 +26,7 @@ pub use docx4_flate as zlib_ffi;
 pub use docx4_flate::{crc32_bitwise_baseline, crc32_ieee, FlateError};
 pub mod customxml_digitalsig;
 pub mod diagnostics;
+#[doc(hidden)]
 pub mod docprops_core_app;
 pub mod lenient_recover;
 pub mod opc_part_catalog;
@@ -1639,7 +1640,7 @@ pub fn build_zip_from_named_parts(parts: &[(String, Vec<u8>, bool)]) -> Vec<u8> 
     zip_codec::write_zip_archive(&entries)
 }
 
-pub mod xml_containers;
+mod xml_containers;
 pub use xml_containers::{
     docx_zip_to_flat_opc_xml, docx_zip_to_wordml_2003_xml, flat_opc_xml_to_docx_zip,
     is_strict_ooxml_package, rewrite_opc_package_conformance, sniff_xml_container_kind,

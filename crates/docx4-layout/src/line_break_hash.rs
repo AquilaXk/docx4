@@ -356,6 +356,102 @@ pub(crate) fn hash_paragraph_into(p: &Paragraph, pitch: Option<Twip>, h: &mut im
                 8u8.hash(h);
                 id.hash(h);
             }
+            InlineNode::Hyperlink(hl) => {
+                10u8.hash(h);
+                hl.r_id.hash(h);
+                hl.anchor.hash(h);
+                hash_inline_slice(&hl.children, h);
+            }
+            InlineNode::SimpleField(fld) => {
+                11u8.hash(h);
+                fld.instr.hash(h);
+                hash_inline_slice(&fld.children, h);
+            }
+            InlineNode::Sdt(sdt) => {
+                12u8.hash(h);
+                if let Some(pr) = &sdt.sdt_pr {
+                    hash_xml_element(pr, h);
+                }
+                hash_inline_slice(&sdt.children, h);
+            }
+            InlineNode::SmartTag(st) => {
+                13u8.hash(h);
+                st.element.hash(h);
+                hash_inline_slice(&st.children, h);
+            }
+            InlineNode::Opaque(el) => {
+                9u8.hash(h);
+                hash_xml_element(el, h);
+            }
+        }
+    }
+}
+
+fn hash_inline_slice(inlines: &[InlineNode], h: &mut impl Hasher) {
+    inlines.len().hash(h);
+    for node in inlines {
+        match node {
+            InlineNode::Run(r) => {
+                0u8.hash(h);
+                hash_run_items(std::slice::from_ref(r), h);
+            }
+            InlineNode::Inserted { meta, runs, .. } => {
+                1u8.hash(h);
+                meta.author.hash(h);
+                hash_run_items(runs, h);
+            }
+            InlineNode::Deleted { meta, runs, .. } => {
+                2u8.hash(h);
+                meta.author.hash(h);
+                hash_run_items(runs, h);
+            }
+            InlineNode::MovedFrom { meta, runs, .. } => {
+                3u8.hash(h);
+                meta.author.hash(h);
+                hash_run_items(runs, h);
+            }
+            InlineNode::MovedTo { meta, runs, .. } => {
+                4u8.hash(h);
+                meta.author.hash(h);
+                hash_run_items(runs, h);
+            }
+            InlineNode::BookmarkStart { id, name, .. } => {
+                5u8.hash(h);
+                id.hash(h);
+                name.hash(h);
+            }
+            InlineNode::BookmarkEnd { id, .. } => {
+                6u8.hash(h);
+                id.hash(h);
+            }
+            InlineNode::CommentRangeStart { id, .. } => {
+                7u8.hash(h);
+                id.hash(h);
+            }
+            InlineNode::CommentRangeEnd { id, .. } => {
+                8u8.hash(h);
+                id.hash(h);
+            }
+            InlineNode::Hyperlink(hl) => {
+                10u8.hash(h);
+                hl.r_id.hash(h);
+                hl.anchor.hash(h);
+                hash_inline_slice(&hl.children, h);
+            }
+            InlineNode::SimpleField(fld) => {
+                11u8.hash(h);
+                fld.instr.hash(h);
+                hash_inline_slice(&fld.children, h);
+            }
+            InlineNode::Sdt(sdt) => {
+                12u8.hash(h);
+                hash_inline_slice(&sdt.children, h);
+            }
+            InlineNode::SmartTag(st) => {
+                13u8.hash(h);
+                st.element.hash(h);
+                hash_inline_slice(&st.children, h);
+            }
             InlineNode::Opaque(el) => {
                 9u8.hash(h);
                 hash_xml_element(el, h);
@@ -391,6 +487,14 @@ pub(crate) fn hash_block_into(b: &Block, pitch: Option<Twip>, h: &mut impl Hashe
                         hash_block_into(cb, pitch, h);
                     }
                 }
+            }
+        }
+        Block::Sdt(sdt) => {
+            4u8.hash(h);
+            sdt.summary_mask.0.hash(h);
+            sdt.blocks.len().hash(h);
+            for cb in &sdt.blocks {
+                hash_block_into(cb, pitch, h);
             }
         }
         Block::Opaque(el) => {

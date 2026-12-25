@@ -27,7 +27,7 @@ pub struct WrapPolygon21600 {
 }
 
 impl WrapPolygon21600 {
-    pub fn unit_square() -> Self {
+    pub(crate) fn unit_square() -> Self {
         Self {
             vertices: vec![(0, 0), (21_600, 0), (21_600, 21_600), (0, 21_600)],
         }

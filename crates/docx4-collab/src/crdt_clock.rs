@@ -135,7 +135,7 @@ impl VectorClock {
 
     /// Checks whether all causal dependencies in `deps` are satisfied by `self`,
     /// excluding `origin_site` at `origin_seq` which must be exactly `self.get(origin_site) + 1`.
-    pub fn satisfies_causal_ready(
+    pub(crate) fn satisfies_causal_ready(
         &self,
         origin_site: SiteId,
         origin_seq: u64,
@@ -255,12 +255,12 @@ impl<T> CausalDeliveryBuffer<T> {
 
     /// Returns the current delivered vector clock frontier.
     #[inline]
-    pub fn delivered_clock(&self) -> &VectorClock {
+    pub(crate) fn delivered_clock(&self) -> &VectorClock {
         &self.delivered
     }
 
     /// Records that a local event was already applied directly at this replica.
-    pub fn record_local_event(&mut self, site: SiteId, seq: u64) {
+    pub(crate) fn record_local_event(&mut self, site: SiteId, seq: u64) {
         self.delivered.observe(site, seq);
     }
 
@@ -299,7 +299,7 @@ impl<T> CausalDeliveryBuffer<T> {
     }
 
     /// Drains all buffered envelopes whose causal dependencies are currently met.
-    pub fn drain_ready(&mut self) -> Vec<CausalEnvelope<T>> {
+    pub(crate) fn drain_ready(&mut self) -> Vec<CausalEnvelope<T>> {
         let mut ready_out = Vec::new();
         loop {
             let next_key = self.find_next_ready_key();

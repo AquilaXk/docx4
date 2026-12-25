@@ -14,7 +14,7 @@ use docx4_opc::crc32_ieee;
 use std::collections::BTreeMap;
 
 /// Dispatches workspace-level `file.*` and `document.*` commands that manage tabs.
-pub fn dispatch_workspace_command(
+pub(crate) fn dispatch_workspace_command(
     ws: &mut EngineWorkspace,
     cmd_id: &str,
     args: &BTreeMap<String, CmdVal>,
@@ -58,7 +58,7 @@ pub fn dispatch_workspace_command(
 }
 
 /// Dispatches all tab-level `view.*`, `file.*`, `tools.*`, `readAloud.*`, `document.*`, `test.*`, and `canvas.*` commands.
-pub fn dispatch_view_file_tools(
+pub(crate) fn dispatch_view_file_tools(
     tab: &mut ManagedDocumentTab,
     cmd_id: &str,
     args: &BTreeMap<String, CmdVal>,
@@ -487,6 +487,10 @@ fn dispatch_document(
                     }
                     Block::Table(t) => {
                         t.recompute_summary_mask();
+                        count += 1;
+                    }
+                    Block::Sdt(s) => {
+                        s.recompute_summary_mask();
                         count += 1;
                     }
                     Block::Opaque(_) => {}

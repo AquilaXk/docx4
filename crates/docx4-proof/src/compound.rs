@@ -7,7 +7,7 @@ use crate::affix::HunspellDictionary;
 const MAX_COMPOUND_PARTS: usize = 5;
 const MAX_COMPOUND_VISITS: usize = 256;
 
-pub fn check_compound_word(dict: &HunspellDictionary, word: &str) -> bool {
+pub(crate) fn check_compound_word(dict: &HunspellDictionary, word: &str) -> bool {
     let has_positional = dict.compound_flag.is_some()
         || dict.compound_begin_flag.is_some()
         || dict.compound_end_flag.is_some();

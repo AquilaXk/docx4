@@ -80,7 +80,7 @@ pub enum ExtendedPresetKind {
 
 impl ExtendedPresetKind {
     /// Classifies an OOXML `prst="..."` attribute into an `ExtendedPresetKind` when supported.
-    pub fn from_prst_name(name: &str) -> Option<Self> {
+    pub(crate) fn from_prst_name(name: &str) -> Option<Self> {
         if let Some(star) = parse_star_preset(name) {
             return Some(star);
         }

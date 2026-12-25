@@ -109,16 +109,17 @@ pub use docx4_image::{decode_jpeg, decode_png, DecodedImage, ImageDecodeError};
 pub use docx4_layout::{
     caret_visual_rect, hit_test_page, hit_test_page_linear_baseline, selection_visual_rects,
     CaretAffinity, CaretVisualRect, CompatibilityMode, DocumentLayoutResult, DrawCmd,
-    HitContainerTag, IncrementalLayoutResult, LayoutCaretHit, LayoutEngine, MarkupViewMode,
-    MultiStoryContext, PageDisplayList, PageHitIndex, PlacedChartHit, PlacedChartRef,
-    PlacedMathBoxRef, PlacedShapeHit, PlacedVectorShapeRef, SelectionHighlightRect,
+    EmbeddedFontSlot, HitContainerTag, IncrementalLayoutResult, LayoutCaretHit, LayoutEngine,
+    MarkupViewMode, MultiStoryContext, PageDisplayList, PageHitIndex, PlacedChartHit,
+    PlacedChartRef, PlacedMathBoxRef, PlacedShapeHit, PlacedVectorShapeRef, SelectionHighlightRect,
     TrueTypeFontRegistry, ViewportHitIndex,
 };
 pub use docx4_model::{
-    Block, CellVAlign, ColumnLayoutSpec, CommentsStory, DocumentSettings, DrawingHAlign,
-    DrawingSpec, DrawingWrapMode, HeaderFooterSlot, HeaderFooterStory, InlineNode, Justification,
-    LineRule, NotesStory, Paragraph, Run, RunItem, RunProps, SectPr, SectionBreakKind, StoryKind,
-    Table, VMergeState, WordDocument,
+    Block, BlockSdt, CellVAlign, ColumnLayoutSpec, CommentsStory, DocumentSettings, DrawingHAlign,
+    DrawingSpec, DrawingWrapMode, HeaderFooterSlot, HeaderFooterStory, HyperlinkInline, InlineNode,
+    InlineSdt, Justification, LineRule, NotesStory, Paragraph, Run, RunItem, RunProps, SectPr,
+    SectionBreakKind, SimpleFieldInline, SmartTagInline, StoryKind, Table, VMergeState,
+    WordDocument,
 };
 pub use docx4_numbering::{
     format_number_value, LevelSuffix, NumFmt, NumberingEvaluator, NumberingSheet,
@@ -155,7 +156,8 @@ pub use docx4_units::{
     ScanlineIntervalSet, SymbolInterner, ToggleBitset16, Twip,
 };
 pub use docx4_validate::{
-    validate_docx_bytes, ValidationFinding, ValidationReport, WordConformanceTier,
+    validate_docx_bytes, validate_docx_with_profile, ValidationFinding, ValidationProfile,
+    ValidationReport, WordConformanceTier,
 };
 pub use docx4_xml::{XmlError, XmlLimits};
 
@@ -773,6 +775,15 @@ impl Docx {
         validate_docx_bytes(bytes)
     }
 
+    /// Validates raw `.docx` bytes under the requested conformance profile, executing
+    /// the full deep multi-subsystem ECMA-376 validation suite when strict/authoring is chosen.
+    pub fn validate_bytes_with_profile(
+        bytes: &[u8],
+        profile: ValidationProfile,
+    ) -> ValidationReport {
+        validate_docx_with_profile(bytes, profile)
+    }
+
     pub fn builder() -> DocxBuilder {
         DocxBuilder::new()
     }
@@ -836,6 +847,15 @@ impl Docx {
                         || el.local_name() == "oMath" =>
                 {
                     let t = docx4_omml::extract_omml_plain_tokens(el);
+                    if !t.is_empty() {
+                        if !out.is_empty() {
+                            out.push('\n');
+                        }
+                        out.push_str(&t);
+                    }
+                }
+                Block::Sdt(sdt) => {
+                    let t = sdt.plain_text();
                     if !t.is_empty() {
                         if !out.is_empty() {
                             out.push('\n');
@@ -1034,14 +1054,110 @@ impl Docx {
         ctx
     }
 
+    /// Loads any embedded TrueType/OpenType or ECMA-376 Part 2 `.odttf` fonts referenced
+    /// in `word/fontTable.xml` into `registry`, returning the number of font faces loaded.
+    pub fn load_embedded_fonts_into(&self, registry: &mut TrueTypeFontRegistry) -> usize {
+        let lim = XmlLimits::default();
+        let main_part = self.package.main_document_part_name();
+        let font_table_part = find_related_part_path(&self.package, &main_part, "/fontTable")
+            .unwrap_or_else(|| "word/fontTable.xml".to_string());
+        let Some(ft_bytes) = self.package.part_bytes(&font_table_part) else {
+            return 0;
+        };
+        let Ok(ft_doc) = docx4_xml::parse_xml_bytes(ft_bytes, &lim) else {
+            return 0;
+        };
+        let rels_path = docx4_opc::rels_path_for_part(&font_table_part);
+        let base_dir = docx4_opc::source_dir_for_rels(&rels_path);
+        let Some(rels) = self.package.rels.get(&rels_path) else {
+            return 0;
+        };
+
+        let mut loaded = 0usize;
+        for font_el in ft_doc.root.child_elements() {
+            if font_el.local_name() != "font" {
+                continue;
+            }
+            let Some(family) = font_el.attr("w:name").filter(|n| !n.trim().is_empty()) else {
+                continue;
+            };
+            for child in font_el.child_elements() {
+                let slot = match child.local_name() {
+                    "embedRegular" => EmbeddedFontSlot::Regular,
+                    "embedBold" => EmbeddedFontSlot::Bold,
+                    "embedItalic" => EmbeddedFontSlot::Italic,
+                    "embedBoldItalic" => EmbeddedFontSlot::BoldItalic,
+                    _ => continue,
+                };
+                let Some(rid) = child.attr("r:id").filter(|id| !id.is_empty()) else {
+                    continue;
+                };
+                let Some(target_part) = rels.resolve_target_for_id(&base_dir, rid) else {
+                    continue;
+                };
+                let Some(raw_font) = self.package.part_bytes(&target_part) else {
+                    continue;
+                };
+                let is_odttf = target_part.to_ascii_lowercase().ends_with(".odttf");
+                let font_key = child
+                    .attr("w:fontKey")
+                    .or_else(|| child.attr("fontKey"))
+                    .filter(|k| !k.trim().is_empty());
+                if is_odttf && font_key.is_none() {
+                    continue;
+                }
+                let effective_key = if is_odttf { font_key } else { None };
+                if registry
+                    .register_embedded_font_bytes(family, slot, raw_font, effective_key)
+                    .is_ok()
+                {
+                    loaded += 1;
+                }
+            }
+        }
+        loaded
+    }
+
+    /// Returns a font registry combining `base` with any embedded fonts declared in
+    /// `word/fontTable.xml` (cloning `base` only when embedded fonts are present).
+    fn effective_fonts<'a>(
+        &self,
+        base: &'a TrueTypeFontRegistry,
+    ) -> std::borrow::Cow<'a, TrueTypeFontRegistry> {
+        let main_part = self.package.main_document_part_name();
+        let font_table_part = find_related_part_path(&self.package, &main_part, "/fontTable")
+            .unwrap_or_else(|| "word/fontTable.xml".to_string());
+        let rels_path = docx4_opc::rels_path_for_part(&font_table_part);
+        if self.package.part_bytes(&font_table_part).is_some()
+            && self
+                .package
+                .rels
+                .get(&rels_path)
+                .map(|r| !r.by_id.is_empty())
+                .unwrap_or(false)
+        {
+            let mut merged = base.clone();
+            if self.load_embedded_fonts_into(&mut merged) > 0 {
+                return std::borrow::Cow::Owned(merged);
+            }
+        }
+        std::borrow::Cow::Borrowed(base)
+    }
+
     pub fn layout(
         &self,
         fonts: &TrueTypeFontRegistry,
         markup_mode: MarkupViewMode,
     ) -> Result<DocumentLayoutResult, DocxDiagnostic> {
+        let eff_fonts = self.effective_fonts(fonts);
         let ctx = self.build_multi_story_context(markup_mode);
         let mut engine = LayoutEngine::new(self.compat_mode());
-        Ok(engine.layout_document_with_stories(&self.document, &self.styles, fonts, &ctx))
+        Ok(engine.layout_document_with_stories(
+            &self.document,
+            &self.styles,
+            eff_fonts.as_ref(),
+            &ctx,
+        ))
     }
 
     pub fn layout_incremental(
@@ -1067,12 +1183,15 @@ impl Docx {
         markup_mode: MarkupViewMode,
         opts: &PdfExportOptions,
     ) -> Result<Vec<u8>, DocxDiagnostic> {
-        let laid_out = self.layout(fonts, markup_mode)?;
-        export_pages_to_pdf(&laid_out.pages, fonts, opts).map_err(|msg| DocxDiagnostic {
-            code: "E_EXPORT_PDF",
-            part: None,
-            message: msg.to_string(),
-            hint: "Verify zlib stream compression and TrueType glyph tables.",
+        let eff_fonts = self.effective_fonts(fonts);
+        let laid_out = self.layout(eff_fonts.as_ref(), markup_mode)?;
+        export_pages_to_pdf(&laid_out.pages, eff_fonts.as_ref(), opts).map_err(|msg| {
+            DocxDiagnostic {
+                code: "E_EXPORT_PDF",
+                part: None,
+                message: msg.to_string(),
+                hint: "Verify zlib stream compression and TrueType glyph tables.",
+            }
         })
     }
 
@@ -1142,11 +1261,12 @@ impl Docx {
         config: RenderConfig,
         fonts: &TrueTypeFontRegistry,
     ) -> Result<Vec<Vec<u8>>, DocxDiagnostic> {
-        let laid_out = self.layout(fonts, config.markup_mode)?;
+        let eff_fonts = self.effective_fonts(fonts);
+        let laid_out = self.layout(eff_fonts.as_ref(), config.markup_mode)?;
         let mut renderer = PagePixelRenderer::new();
         let mut out = Vec::with_capacity(laid_out.pages.len());
         for page in &laid_out.pages {
-            let pix = renderer.render_page(page, config.dpi, fonts);
+            let pix = renderer.render_page(page, config.dpi, eff_fonts.as_ref());
             let png = pix.encode_png().map_err(|msg| DocxDiagnostic {
                 code: "E_RENDER_PNG",
                 part: None,

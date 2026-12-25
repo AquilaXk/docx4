@@ -155,7 +155,7 @@ impl AesCipher {
         s
     }
 
-    pub fn encrypt_ecb(&self, data: &[u8]) -> Result<Vec<u8>, &'static str> {
+    pub(crate) fn encrypt_ecb(&self, data: &[u8]) -> Result<Vec<u8>, &'static str> {
         if !data.len().is_multiple_of(16) {
             return Err("AES-ECB input must be a multiple of 16 bytes");
         }
@@ -168,7 +168,7 @@ impl AesCipher {
         Ok(out)
     }
 
-    pub fn decrypt_ecb(&self, data: &[u8]) -> Result<Vec<u8>, &'static str> {
+    pub(crate) fn decrypt_ecb(&self, data: &[u8]) -> Result<Vec<u8>, &'static str> {
         if !data.len().is_multiple_of(16) {
             return Err("AES-ECB ciphertext must be a multiple of 16 bytes");
         }
@@ -181,7 +181,11 @@ impl AesCipher {
         Ok(out)
     }
 
-    pub fn encrypt_cbc_no_pad(&self, iv: &[u8; 16], data: &[u8]) -> Result<Vec<u8>, &'static str> {
+    pub(crate) fn encrypt_cbc_no_pad(
+        &self,
+        iv: &[u8; 16],
+        data: &[u8],
+    ) -> Result<Vec<u8>, &'static str> {
         if !data.len().is_multiple_of(16) {
             return Err("AES-CBC unpadded input must be a multiple of 16 bytes");
         }
@@ -199,7 +203,11 @@ impl AesCipher {
         Ok(out)
     }
 
-    pub fn decrypt_cbc_no_pad(&self, iv: &[u8; 16], data: &[u8]) -> Result<Vec<u8>, &'static str> {
+    pub(crate) fn decrypt_cbc_no_pad(
+        &self,
+        iv: &[u8; 16],
+        data: &[u8],
+    ) -> Result<Vec<u8>, &'static str> {
         if !data.len().is_multiple_of(16) {
             return Err("AES-CBC ciphertext must be a multiple of 16 bytes");
         }
@@ -218,7 +226,7 @@ impl AesCipher {
         Ok(out)
     }
 
-    pub fn encrypt_cbc_pkcs7(&self, iv: &[u8; 16], data: &[u8]) -> Vec<u8> {
+    pub(crate) fn encrypt_cbc_pkcs7(&self, iv: &[u8; 16], data: &[u8]) -> Vec<u8> {
         let pad_len = 16 - (data.len() % 16);
         let mut buf = Vec::with_capacity(data.len() + pad_len);
         buf.extend_from_slice(data);
@@ -226,7 +234,11 @@ impl AesCipher {
         self.encrypt_cbc_no_pad(iv, &buf).unwrap_or_default()
     }
 
-    pub fn decrypt_cbc_pkcs7(&self, iv: &[u8; 16], data: &[u8]) -> Result<Vec<u8>, &'static str> {
+    pub(crate) fn decrypt_cbc_pkcs7(
+        &self,
+        iv: &[u8; 16],
+        data: &[u8],
+    ) -> Result<Vec<u8>, &'static str> {
         if data.is_empty() || !data.len().is_multiple_of(16) {
             return Err("invalid PKCS#7 ciphertext length");
         }

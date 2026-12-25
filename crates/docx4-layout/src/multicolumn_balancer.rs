@@ -125,7 +125,7 @@ pub fn compute_column_separator_xs(cols: &[(Twip, Twip)]) -> Vec<Twip> {
 
 /// Measures the stacked height of a contiguous slice of atoms within a single column.
 /// Top-of-column `space_before` is collapsed to zero matching ECMA-376 column auto-wrap rules.
-pub fn measure_column_slice_height(slice: &[ColumnFlowAtom]) -> i32 {
+pub(crate) fn measure_column_slice_height(slice: &[ColumnFlowAtom]) -> i32 {
     let mut h = 0i32;
     for (idx, a) in slice.iter().enumerate() {
         if idx > 0 {

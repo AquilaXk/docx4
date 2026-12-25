@@ -4,9 +4,9 @@
 
 #![forbid(unsafe_code)]
 
-pub mod json_codec;
-pub mod security;
-pub mod tool_schemas_inspector;
+mod json_codec;
+mod security;
+mod tool_schemas_inspector;
 
 /// Typed error returned by the MCP JSON-RPC server and dual-root confinement layer.
 #[derive(Debug, Clone, PartialEq, Eq)]

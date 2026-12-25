@@ -123,7 +123,7 @@ fn check_pdf_header_and_eof(pdf: &[u8], findings: &mut Vec<ConformanceFinding>) 
 }
 
 /// Extracts all top-level indirect objects AND objects embedded inside `/Type /ObjStm` streams.
-pub fn extract_all_objects_deep(pdf: &[u8]) -> (BTreeMap<u32, Vec<u8>>, usize, bool) {
+pub(crate) fn extract_all_objects_deep(pdf: &[u8]) -> (BTreeMap<u32, Vec<u8>>, usize, bool) {
     let mut map = parse_top_level_objects(pdf);
     let mut compressed_count = 0usize;
     let mut has_xref_stm = false;

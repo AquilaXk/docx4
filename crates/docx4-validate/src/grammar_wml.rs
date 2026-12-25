@@ -487,7 +487,7 @@ pub struct WmlGrammarStats {
     pub unknown_wml_elements: usize,
 }
 
-pub fn audit_wml_part_grammar(
+pub(crate) fn audit_wml_part_grammar(
     root: &XmlElement,
     part_name: &str,
     strict_schema_mode: bool,

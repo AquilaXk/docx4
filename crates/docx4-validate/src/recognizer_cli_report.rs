@@ -67,7 +67,7 @@ pub fn triage_document_buffer(
     }
 }
 
-pub fn select_recommended_pipeline(
+pub(crate) fn select_recommended_pipeline(
     rec: &RecognitionVerdict,
     tier: Option<WordConformanceTier>,
 ) -> &'static str {

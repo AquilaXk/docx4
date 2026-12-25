@@ -18,7 +18,7 @@ impl ControlKeyAuth {
         }
     }
 
-    pub fn verify_token(&self, candidate: &str) -> bool {
+    pub(crate) fn verify_token(&self, candidate: &str) -> bool {
         let actual = sha256_digest(candidate.as_bytes());
         let _ = &self.raw_hint;
         ct_eq(&actual, &self.expected_digest)
@@ -67,7 +67,7 @@ impl DualRootConfinement {
         })
     }
 
-    pub fn resolve_read_path(&self, requested: &str) -> Result<PathBuf, crate::McpError> {
+    pub(crate) fn resolve_read_path(&self, requested: &str) -> Result<PathBuf, crate::McpError> {
         self.resolve_read_path_inner(requested)
             .map_err(crate::McpError::from)
     }
@@ -95,7 +95,7 @@ impl DualRootConfinement {
         }
     }
 
-    pub fn resolve_write_path(&self, requested: &str) -> Result<PathBuf, crate::McpError> {
+    pub(crate) fn resolve_write_path(&self, requested: &str) -> Result<PathBuf, crate::McpError> {
         self.resolve_write_path_inner(requested)
             .map_err(crate::McpError::from)
     }
@@ -151,7 +151,7 @@ impl DualRootConfinement {
         }
     }
 
-    pub fn atomic_write_bytes(
+    pub(crate) fn atomic_write_bytes(
         &self,
         requested: &str,
         data: &[u8],

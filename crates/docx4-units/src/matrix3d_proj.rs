@@ -343,7 +343,7 @@ impl CameraRig3D {
         }
     }
 
-    pub fn build_view_matrix(&self) -> Mat4F {
+    pub(crate) fn build_view_matrix(&self) -> Mat4F {
         let rx = Mat4F::rotation_x(self.lat_deg.to_radians());
         let ry = Mat4F::rotation_y(self.lon_deg.to_radians());
         let rz = Mat4F::rotation_z(self.rev_deg.to_radians());

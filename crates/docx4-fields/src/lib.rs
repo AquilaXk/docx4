@@ -5,11 +5,12 @@
 #![forbid(unsafe_code)]
 
 pub mod datetime;
+#[doc(hidden)]
 pub mod dep_graph;
-pub mod evaluator;
-pub mod formula;
-pub mod numeric_picture;
-pub mod parser;
+mod evaluator;
+mod formula;
+mod numeric_picture;
+mod parser;
 
 pub use datetime::{
     days_in_month, format_datetime_picture, is_leap_year, DateTimePicture, DateTimePictureToken,

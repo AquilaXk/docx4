@@ -4,7 +4,7 @@
 
 #![forbid(unsafe_code)]
 
-pub mod csl_processor;
+mod csl_processor;
 
 use docx4_engine::EngineWorkspace;
 use docx4_model::{Block, InlineNode, Paragraph, Run, RunItem, RunProps};

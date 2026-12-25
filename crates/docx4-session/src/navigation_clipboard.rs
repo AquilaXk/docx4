@@ -568,6 +568,12 @@ pub fn copy_selection_to_fragment(
                     blocks.push(RichClipboardBlock::Table(t.clone()));
                     plain_parts.push("[Table]".to_string());
                 }
+                Block::Sdt(sdt) => {
+                    let t = sdt.plain_text();
+                    if !t.is_empty() {
+                        plain_parts.push(t);
+                    }
+                }
                 Block::Opaque(_) => {}
             }
         }
@@ -790,12 +796,21 @@ impl SessionInvariantValidator {
     }
 
     /// Validates document block structure, summary masks, tables, and revision nodes.
-    pub fn validate_document(doc: &WordDocument) -> SessionValidationReport {
+    pub(crate) fn validate_document(doc: &WordDocument) -> SessionValidationReport {
         let mut report = SessionValidationReport::default();
         for (idx, block) in doc.body.blocks.iter().enumerate() {
             match block {
                 Block::Paragraph(p) => validate_paragraph(idx, p, &mut report),
                 Block::Table(t) => validate_table(idx, t, &mut report),
+                Block::Sdt(s) => {
+                    for cb in &s.blocks {
+                        match cb {
+                            Block::Paragraph(p) => validate_paragraph(idx, p, &mut report),
+                            Block::Table(t) => validate_table(idx, t, &mut report),
+                            _ => {}
+                        }
+                    }
+                }
                 Block::Opaque(_) => {}
             }
         }

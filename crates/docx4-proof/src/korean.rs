@@ -22,33 +22,33 @@ pub struct KoreanProofIssue {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FinalSound {
-    NoBatchim,
-    RieulBatchim,
-    NonRieulBatchim,
+    None,
+    Rieul,
+    NonRieul,
 }
 
-pub fn final_sound_of_char(ch: char) -> Option<FinalSound> {
+pub(crate) fn final_sound_of_char(ch: char) -> Option<FinalSound> {
     let cp = ch as u32;
     if (0xAC00..=0xD7A3).contains(&cp) {
         let jong = (cp - 0xAC00) % 28;
         return Some(match jong {
-            0 => FinalSound::NoBatchim,
-            8 => FinalSound::RieulBatchim,
-            _ => FinalSound::NonRieulBatchim,
+            0 => FinalSound::None,
+            8 => FinalSound::Rieul,
+            _ => FinalSound::NonRieul,
         });
     }
     match ch {
-        '0' | '3' | '6' => Some(FinalSound::NonRieulBatchim),
-        '1' | '7' | '8' => Some(FinalSound::RieulBatchim),
-        '2' | '4' | '5' | '9' => Some(FinalSound::NoBatchim),
-        'L' | 'l' => Some(FinalSound::RieulBatchim),
-        'M' | 'N' | 'm' | 'n' => Some(FinalSound::NonRieulBatchim),
-        'A'..='Z' | 'a'..='z' => Some(FinalSound::NoBatchim),
+        '0' | '3' | '6' => Some(FinalSound::NonRieul),
+        '1' | '7' | '8' => Some(FinalSound::Rieul),
+        '2' | '4' | '5' | '9' => Some(FinalSound::None),
+        'L' | 'l' => Some(FinalSound::Rieul),
+        'M' | 'N' | 'm' | 'n' => Some(FinalSound::NonRieul),
+        'A'..='Z' | 'a'..='z' => Some(FinalSound::None),
         _ => None,
     }
 }
 
-pub fn infer_stem_final_sound(stem: &str) -> Option<FinalSound> {
+pub(crate) fn infer_stem_final_sound(stem: &str) -> Option<FinalSound> {
     let trimmed = stem.trim_end_matches([')', ']', '}', '"', '\'', '”', '’']);
     let last = trimmed.chars().last()?;
     if trimmed.ends_with("API")
@@ -58,21 +58,21 @@ pub fn infer_stem_final_sound(stem: &str) -> Option<FinalSound> {
         || trimmed.ends_with("GPU")
         || trimmed.ends_with("MCP")
     {
-        return Some(FinalSound::NoBatchim);
+        return Some(FinalSound::None);
     }
     if trimmed.ends_with("HTML")
         || trimmed.ends_with("XML")
         || trimmed.ends_with("SQL")
         || trimmed.ends_with("URL")
     {
-        return Some(FinalSound::RieulBatchim);
+        return Some(FinalSound::Rieul);
     }
     if trimmed.ends_with("JSON")
         || trimmed.ends_with("RAM")
         || trimmed.ends_with("ROM")
         || trimmed.ends_with("DOM")
     {
-        return Some(FinalSound::NonRieulBatchim);
+        return Some(FinalSound::NonRieul);
     }
     final_sound_of_char(last)
 }
@@ -109,7 +109,7 @@ const BOUND_NOUN_SPACING_FIXES: [(&str, &str, &str); 12] = [
     ("해야한다", "해야 한다", "KO_AUX_VERB"),
 ];
 
-pub fn check_korean_paragraph(text: &str) -> Vec<KoreanProofIssue> {
+pub(crate) fn check_korean_paragraph(text: &str) -> Vec<KoreanProofIssue> {
     let mut issues = Vec::new();
     if !text
         .chars()
@@ -198,11 +198,7 @@ fn check_explicit_josa_token(
                 .or_else(|| tok.strip_suffix("는(은)"))
             {
                 if let Some(fs) = infer_stem_final_sound(stem) {
-                    let good = if fs == FinalSound::NoBatchim {
-                        "는"
-                    } else {
-                        "은"
-                    };
+                    let good = if fs == FinalSound::None { "는" } else { "은" };
                     return Some(KoreanProofIssue {
                         kind: KoreanIssueKind::JosaHarmony,
                         byte_start: tok_start + stem.len(),
@@ -231,9 +227,9 @@ fn check_explicit_josa_token(
                 }
                 if let Some(fs) = infer_stem_final_sound(stem) {
                     let actual_needs_bat = match fs {
-                        FinalSound::NoBatchim => false,
-                        FinalSound::RieulBatchim => !rieul_uses_vow,
-                        FinalSound::NonRieulBatchim => true,
+                        FinalSound::None => false,
+                        FinalSound::Rieul => !rieul_uses_vow,
+                        FinalSound::NonRieul => true,
                     };
                     if actual_needs_bat != expects_batchim {
                         return Some(KoreanProofIssue {
@@ -262,12 +258,12 @@ fn check_explicit_josa_token(
         if let Some(stem) = tok.strip_suffix(pair) {
             if let Some(fs) = infer_stem_final_sound(stem) {
                 let good = if pair == "(으)로" {
-                    if matches!(fs, FinalSound::NoBatchim | FinalSound::RieulBatchim) {
+                    if matches!(fs, FinalSound::None | FinalSound::Rieul) {
                         vow_c
                     } else {
                         bat_c
                     }
-                } else if fs == FinalSound::NoBatchim {
+                } else if fs == FinalSound::None {
                     vow_c
                 } else {
                     bat_c
@@ -329,19 +325,4 @@ fn is_Explicitly_marked_or_safe_noun(stem: &str, used_josa: &str) -> bool {
         "시스템",
     ];
     SAFE_NOUNS.contains(&stem)
-}
-
-pub fn select_josa<'a>(stem: &str, with_batchim: &'a str, without_batchim: &'a str) -> &'a str {
-    let rieul_uses_without = with_batchim == "으로" && without_batchim == "로";
-    match infer_stem_final_sound(stem).unwrap_or(FinalSound::NoBatchim) {
-        FinalSound::NoBatchim => without_batchim,
-        FinalSound::RieulBatchim => {
-            if rieul_uses_without {
-                without_batchim
-            } else {
-                with_batchim
-            }
-        }
-        FinalSound::NonRieulBatchim => with_batchim,
-    }
 }

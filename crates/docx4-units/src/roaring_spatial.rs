@@ -94,7 +94,7 @@ impl RoaringBitset {
     }
 
     /// Materializes prefix popcount table so subsequent `rank`/`select` queries run in O(log C).
-    pub fn rebuild_prefix(&mut self) {
+    pub(crate) fn rebuild_prefix(&mut self) {
         self.prefix_pop.clear();
         self.prefix_pop.reserve(self.chunks.len());
         let mut acc = 0u32;

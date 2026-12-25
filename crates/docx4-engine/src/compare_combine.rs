@@ -620,6 +620,7 @@ fn block_signature(blk: &Block) -> (u8, String) {
     match blk {
         Block::Paragraph(p) => (1, paragraph_plain_text(p)),
         Block::Table(t) => (2, format!("tbl:{}x{}", t.rows.len(), t.tbl_grid.len())),
+        Block::Sdt(s) => (4, s.plain_text()),
         Block::Opaque(el) => (3, el.qname.clone()),
     }
 }

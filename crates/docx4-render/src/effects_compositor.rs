@@ -135,7 +135,7 @@ pub enum BlendMode {
 
 /// Evaluates the W3C/PDF separable blend function `B(cb, cs)` for normalized `[0.0, 1.0]` channels.
 #[inline]
-pub fn eval_blend_channel(mode: BlendMode, cb: f32, cs: f32) -> f32 {
+pub(crate) fn eval_blend_channel(mode: BlendMode, cb: f32, cs: f32) -> f32 {
     match mode {
         BlendMode::Normal => cs,
         BlendMode::Multiply => cb * cs,
@@ -305,7 +305,7 @@ pub fn composite_pixmap(
 }
 
 /// Converts `pix` in-place to ITU-R BT.601 luminance grayscale while preserving alpha.
-pub fn apply_grayscale_in_place(pix: &mut RgbaPixmap) {
+pub(crate) fn apply_grayscale_in_place(pix: &mut RgbaPixmap) {
     for px in pix.pixels.as_chunks_mut::<4>().0 {
         let lum = (((px[0] as u32) * 299 + (px[1] as u32) * 587 + (px[2] as u32) * 114 + 500)
             / 1000) as u8;
@@ -356,7 +356,7 @@ pub fn apply_color_matrix_in_place(pix: &mut RgbaPixmap, matrix: &[[f32; 5]; 4])
 }
 
 /// Extracts a sub-rectangle `(x, y, w, h)` clamped to `pix` bounds.
-pub fn crop_pixmap_rect(pix: &RgbaPixmap, x: u32, y: u32, w: u32, h: u32) -> RgbaPixmap {
+pub(crate) fn crop_pixmap_rect(pix: &RgbaPixmap, x: u32, y: u32, w: u32, h: u32) -> RgbaPixmap {
     let cx = x.min(pix.width);
     let cy = y.min(pix.height);
     let cw = w.min(pix.width - cx).max(1);
@@ -391,7 +391,7 @@ pub fn premultiply_rgba(rgba: [u8; 4]) -> [u8; 4] {
 
 /// Converts a premultiplied RGBA pixel back to straight alpha.
 #[inline]
-pub fn unpremultiply_rgba(premul: [u8; 4]) -> [u8; 4] {
+pub(crate) fn unpremultiply_rgba(premul: [u8; 4]) -> [u8; 4] {
     let a = premul[3] as u32;
     if a == 255 {
         return premul;

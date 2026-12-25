@@ -73,7 +73,7 @@ impl FieldDateTime {
     }
 
     /// Returns the current system UTC civil date/time (or host-injected clock on `wasm32`).
-    pub fn now_utc() -> Self {
+    pub(crate) fn now_utc() -> Self {
         let override_secs = HOST_CLOCK_UNIX_SECS.load(Ordering::Relaxed);
         if override_secs != HOST_CLOCK_UNSET {
             return Self::from_unix_secs(override_secs);
@@ -107,7 +107,7 @@ impl FieldDateTime {
     }
 
     /// Formats the date portion as canonical ISO-8601 `YYYY-MM-DD`.
-    pub fn to_iso_date(self) -> String {
+    pub(crate) fn to_iso_date(self) -> String {
         format!("{:04}-{:02}-{:02}", self.year, self.month, self.day)
     }
 

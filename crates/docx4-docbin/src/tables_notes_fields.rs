@@ -134,7 +134,7 @@ fn parse_plc_cp_boundaries(slice: Option<&[u8]>, elem_size: usize) -> Vec<u32> {
 }
 
 /// Reconstructs main body, headers/footers (default/first/even), footnotes, endnotes, comments, and textboxes.
-pub fn reconstruct_all_stories(
+pub(crate) fn reconstruct_all_stories(
     stream: &DecodedCharStream,
     table_stream: &[u8],
     fib: &WordFib,

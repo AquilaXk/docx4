@@ -31,7 +31,7 @@ impl Percent100k {
     }
 
     /// Applies this percentage to a signed `i64` basis with the chosen rounding mode.
-    pub fn apply_i64(self, basis: i64, mode: RoundingMode) -> Option<i64> {
+    pub(crate) fn apply_i64(self, basis: i64, mode: RoundingMode) -> Option<i64> {
         let scaled = scale_div_i128(basis as i128, self.0 as i128, Self::SCALE as i128, mode)?;
         i64::try_from(scaled).ok()
     }
@@ -216,12 +216,12 @@ impl Rational128 {
     }
 
     /// Rounds this rational to `i128` under `mode`.
-    pub fn round_i128(self, mode: RoundingMode) -> Option<i128> {
+    pub(crate) fn round_i128(self, mode: RoundingMode) -> Option<i128> {
         div_round_i128(self.num, self.den, mode)
     }
 
     /// Rounds this rational to `i64` under `mode`.
-    pub fn round_i64(self, mode: RoundingMode) -> Option<i64> {
+    pub(crate) fn round_i64(self, mode: RoundingMode) -> Option<i64> {
         let r = self.round_i128(mode)?;
         i64::try_from(r).ok()
     }
@@ -393,7 +393,7 @@ pub enum PhysicalUnit {
 
 impl PhysicalUnit {
     /// Returns the exact rational number of EMUs in one unit (`dpi` used only for `Px`).
-    pub fn emus_per_unit(self, dpi: u32) -> Option<Rational128> {
+    pub(crate) fn emus_per_unit(self, dpi: u32) -> Option<Rational128> {
         match self {
             Self::Emu => Some(Rational128::from_int(1)),
             Self::Twip | Self::Dxa => Some(Rational128::from_int(635)),

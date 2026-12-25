@@ -15,11 +15,11 @@ pub mod doc_inspector;
 pub mod escher_drawing;
 pub mod fib;
 pub mod fkp_styles_lists;
-pub mod office_art_summary;
+mod office_art_summary;
 pub mod piece_table;
 pub mod sprm;
 pub mod sprm_extended;
-pub mod tables_notes_fields;
+mod tables_notes_fields;
 pub mod word95_dop;
 pub mod word95_legacy;
 

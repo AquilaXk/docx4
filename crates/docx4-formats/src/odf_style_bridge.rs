@@ -3,7 +3,7 @@
 use crate::css_computed_cascade::{
     normalize_css_color_hex, parse_css_length_twip, ComputedCssStyle,
 };
-use docx4_xml::{XmlElement, XmlNode};
+use docx4_xml::XmlElement;
 use std::collections::BTreeMap;
 
 pub const MIN_ODF_TEXT_ROOM_TWIP: i32 = 720;
@@ -32,7 +32,7 @@ impl Default for OdfPageLayoutSpec {
 }
 
 impl OdfPageLayoutSpec {
-    pub fn clamp_keep_text_room(&mut self) {
+    pub(crate) fn clamp_keep_text_room(&mut self) {
         let max_v_margin = (self.height_twip - MIN_ODF_TEXT_ROOM_TWIP).max(0) / 2;
         self.margin_top_twip = self.margin_top_twip.clamp(0, max_v_margin);
         self.margin_bottom_twip = self.margin_bottom_twip.clamp(0, max_v_margin);
@@ -45,7 +45,7 @@ pub struct OdfStyleCatalog {
     pub page_layout: OdfPageLayoutSpec,
 }
 
-pub fn from_odf_styles_root(root: &XmlElement) -> OdfStyleCatalog {
+pub(crate) fn from_odf_styles_root(root: &XmlElement) -> OdfStyleCatalog {
     let mut cat = OdfStyleCatalog::default();
     walk_odf_styles(root, &mut cat);
     cat.page_layout.clamp_keep_text_room();
@@ -103,30 +103,4 @@ fn walk_odf_styles(el: &XmlElement, cat: &mut OdfStyleCatalog) {
     for ch in el.child_elements() {
         walk_odf_styles(ch, cat);
     }
-}
-
-pub fn build_odf_page_layout_element(spec: &OdfPageLayoutSpec) -> XmlElement {
-    let mut fixed = spec.clone();
-    fixed.clamp_keep_text_room();
-    let mut pl = XmlElement::new("style:page-layout");
-    pl.set_attr("style:name", "pm1");
-    let mut props = XmlElement::new("style:page-layout-properties");
-    props.set_attr(
-        "fo:page-width",
-        format!("{:.2}pt", fixed.width_twip as f64 / 20.0),
-    );
-    props.set_attr(
-        "fo:page-height",
-        format!("{:.2}pt", fixed.height_twip as f64 / 20.0),
-    );
-    props.set_attr(
-        "fo:margin-top",
-        format!("{:.2}pt", fixed.margin_top_twip as f64 / 20.0),
-    );
-    props.set_attr(
-        "fo:margin-bottom",
-        format!("{:.2}pt", fixed.margin_bottom_twip as f64 / 20.0),
-    );
-    pl.children.push(XmlNode::Element(props));
-    pl
 }

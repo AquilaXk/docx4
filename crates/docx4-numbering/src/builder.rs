@@ -226,7 +226,7 @@ impl NumberingBuilder {
     }
 
     /// Allocates the next unused `abstractNumId` (`>= 0`).
-    pub fn next_abstract_num_id(&self) -> i32 {
+    pub(crate) fn next_abstract_num_id(&self) -> i32 {
         self.sheet
             .abstract_nums
             .keys()
@@ -236,7 +236,7 @@ impl NumberingBuilder {
     }
 
     /// Allocates the next unused `numId` (`>= 1`).
-    pub fn next_num_id(&self) -> i32 {
+    pub(crate) fn next_num_id(&self) -> i32 {
         self.sheet
             .nums
             .keys()

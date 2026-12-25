@@ -130,7 +130,7 @@ impl ResolvedTabTable {
 
 /// Maps `TabLeaderKind` to its repeating leader glyph character, if any.
 #[inline]
-pub fn leader_glyph_for_kind(leader: TabLeaderKind) -> Option<char> {
+pub(crate) fn leader_glyph_for_kind(leader: TabLeaderKind) -> Option<char> {
     match leader {
         TabLeaderKind::None => None,
         TabLeaderKind::Dot => Some('.'),

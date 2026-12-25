@@ -40,19 +40,11 @@ pub enum RgaOp {
 
 impl RgaOp {
     /// Returns the highest Lamport clock referenced by this operation.
-    pub fn max_lamport(&self) -> u64 {
+    pub(crate) fn max_lamport(&self) -> u64 {
         match self {
             RgaOp::Insert { id, .. } => id.clock,
             RgaOp::Delete { deleted_at, .. } => deleted_at.clock,
             RgaOp::Batch(ops) => ops.iter().map(RgaOp::max_lamport).max().unwrap_or(0),
-        }
-    }
-
-    /// Returns the number of atomic character operations contained in `self`.
-    pub fn atomic_len(&self) -> usize {
-        match self {
-            RgaOp::Insert { .. } | RgaOp::Delete { .. } => 1,
-            RgaOp::Batch(ops) => ops.iter().map(RgaOp::atomic_len).sum(),
         }
     }
 }
@@ -161,7 +153,7 @@ impl RgaTextCrdt {
     }
 
     /// Returns the `ElemId` of the visible character at UTF-8 byte offset `utf8_offset`.
-    pub fn elem_id_at_utf8_offset(&self, utf8_offset: usize) -> Option<ElemId> {
+    pub(crate) fn elem_id_at_utf8_offset(&self, utf8_offset: usize) -> Option<ElemId> {
         let mut bytes = 0usize;
         for node in &self.nodes {
             if node.deleted {
@@ -179,7 +171,7 @@ impl RgaTextCrdt {
     }
 
     /// Returns the visible UTF-8 byte offset of `id` (or the position where it would lie if deleted).
-    pub fn utf8_offset_of_elem(&self, id: ElemId) -> Option<usize> {
+    pub(crate) fn utf8_offset_of_elem(&self, id: ElemId) -> Option<usize> {
         let target_idx = *self.index_by_id.get(&id)?;
         let mut bytes = 0usize;
         for node in &self.nodes[..target_idx] {
@@ -191,7 +183,7 @@ impl RgaTextCrdt {
     }
 
     /// Returns the visible character index (0-based) of `id`, or `None` if absent.
-    pub fn visible_char_index_of(&self, id: ElemId) -> Option<usize> {
+    pub(crate) fn visible_char_index_of(&self, id: ElemId) -> Option<usize> {
         let target_idx = *self.index_by_id.get(&id)?;
         let mut count = 0usize;
         for node in &self.nodes[..target_idx] {
@@ -204,7 +196,10 @@ impl RgaTextCrdt {
 
     /// Returns the `ElemId` immediately before `utf8_offset` (or `ElemId::ROOT` at offset 0)
     /// and the optional `ElemId` immediately at `utf8_offset`.
-    pub fn boundary_neighbors_at_utf8(&self, utf8_offset: usize) -> (ElemId, Option<ElemId>) {
+    pub(crate) fn boundary_neighbors_at_utf8(
+        &self,
+        utf8_offset: usize,
+    ) -> (ElemId, Option<ElemId>) {
         let mut bytes = 0usize;
         let mut left = ElemId::ROOT;
         for node in &self.nodes {
@@ -393,7 +388,7 @@ impl RgaTextCrdt {
     }
 
     /// Iterates over all visible `(ElemId, char, utf8_offset)` triples in document order.
-    pub fn visible_elements(&self) -> Vec<(ElemId, char, usize)> {
+    pub(crate) fn visible_elements(&self) -> Vec<(ElemId, char, usize)> {
         let mut out = Vec::with_capacity(self.visible_char_count);
         let mut off = 0usize;
         for node in &self.nodes {

@@ -103,7 +103,7 @@ const HANGUL_N_COUNT: u32 = HANGUL_V_COUNT * HANGUL_T_COUNT;
 const HANGUL_S_COUNT: u32 = HANGUL_L_COUNT * HANGUL_N_COUNT;
 
 /// Identifies the complex script family of a Unicode scalar value.
-pub fn detect_complex_script(ch: char) -> ComplexScript {
+pub(crate) fn detect_complex_script(ch: char) -> ComplexScript {
     match ch as u32 {
         0x0900..=0x097F => ComplexScript::Devanagari,
         0x0980..=0x09FF => ComplexScript::Bengali,

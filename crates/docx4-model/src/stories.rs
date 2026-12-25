@@ -71,7 +71,7 @@ impl Default for DocumentSettings {
 }
 
 impl DocumentSettings {
-    pub fn parse_settings_xml(bytes: &[u8], limits: &XmlLimits) -> Result<Self, XmlError> {
+    pub(crate) fn parse_settings_xml(bytes: &[u8], limits: &XmlLimits) -> Result<Self, XmlError> {
         let xml = docx4_xml::parse_xml_bytes(bytes, limits)?;
         let mut s = Self {
             declaration: xml.declaration,
@@ -257,11 +257,7 @@ fn sync_settings_on_off(parent: &mut XmlElement, qname: &str, value: bool, defau
         return;
     }
     if value {
-        if default_val {
-            upsert_child_attr(parent, qname, &[]);
-        } else {
-            upsert_child_attr(parent, qname, &[]);
-        }
+        upsert_child_attr(parent, qname, &[]);
     } else if !default_val {
         remove_child_by_qname(parent, qname);
     } else {

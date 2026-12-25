@@ -341,7 +341,7 @@ fn point_line_dist_sq(pt: (f32, f32), a: (f32, f32), b: (f32, f32)) -> f32 {
 }
 
 /// Splits a flattened subpath into dashed sub-polylines respecting `dash_array` and `dash_offset`.
-pub fn apply_dash_pattern(
+pub(crate) fn apply_dash_pattern(
     sub: &FlattenedSubpath,
     dash_array: &[f32],
     dash_offset: f32,
@@ -606,7 +606,7 @@ fn push_join_poly(
 
 /// Analytical 4x vertical sub-scanline coverage rasterizer supporting `NonZero` and `EvenOdd`.
 /// Invokes `shade_pixel(x, y, coverage_u8)` for every covered pixel inside `[0, width) x [0, height)`.
-pub fn rasterize_subpaths_coverage<F>(
+pub(crate) fn rasterize_subpaths_coverage<F>(
     subpaths: &[FlattenedSubpath],
     fill_rule: FillRule,
     width: u32,

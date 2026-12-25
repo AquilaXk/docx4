@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-pub fn lookup_math_control_word(cmd: &str) -> Option<char> {
+pub(crate) fn lookup_math_control_word(cmd: &str) -> Option<char> {
     match cmd {
         "alpha" => Some('\u{03B1}'),
         "beta" => Some('\u{03B2}'),
@@ -124,7 +124,7 @@ pub fn lookup_math_control_word(cmd: &str) -> Option<char> {
     }
 }
 
-pub fn reverse_lookup_latex_macro(ch: char) -> Option<&'static str> {
+pub(crate) fn reverse_lookup_latex_macro(ch: char) -> Option<&'static str> {
     match ch {
         '\u{03B1}' => Some("\\alpha"),
         '\u{03B2}' => Some("\\beta"),
@@ -241,7 +241,7 @@ pub fn reverse_lookup_latex_macro(ch: char) -> Option<&'static str> {
     }
 }
 
-pub fn lookup_nary_operator(cmd: &str) -> Option<char> {
+pub(crate) fn lookup_nary_operator(cmd: &str) -> Option<char> {
     match cmd {
         "int" => Some('\u{222B}'),
         "iint" => Some('\u{222C}'),
@@ -260,7 +260,7 @@ pub fn lookup_nary_operator(cmd: &str) -> Option<char> {
     }
 }
 
-pub fn reverse_nary_macro(ch: char) -> Option<&'static str> {
+pub(crate) fn reverse_nary_macro(ch: char) -> Option<&'static str> {
     match ch {
         '\u{222B}' => Some("\\int"),
         '\u{222C}' => Some("\\iint"),
@@ -275,7 +275,7 @@ pub fn reverse_nary_macro(ch: char) -> Option<&'static str> {
     }
 }
 
-pub fn lookup_accent_char(cmd: &str) -> Option<char> {
+pub(crate) fn lookup_accent_char(cmd: &str) -> Option<char> {
     match cmd {
         "hat" | "widehat" => Some('\u{0302}'),
         "check" => Some('\u{030C}'),
@@ -290,7 +290,7 @@ pub fn lookup_accent_char(cmd: &str) -> Option<char> {
     }
 }
 
-pub fn reverse_accent_macro(ch: char) -> &'static str {
+pub(crate) fn reverse_accent_macro(ch: char) -> &'static str {
     match ch {
         '^' | '\u{0302}' => "\\hat",
         '\u{030C}' => "\\check",

@@ -13,12 +13,12 @@
 #![forbid(unsafe_code)]
 
 use docx4_model::OpcPackageModelExt;
-pub mod bloom256;
-pub mod bm25_index;
-pub mod optimizer;
-pub mod range_spatial;
-pub mod selector_ast;
-pub mod style_cascade_cache;
+mod bloom256;
+mod bm25_index;
+mod optimizer;
+mod range_spatial;
+mod selector_ast;
+mod style_cascade_cache;
 
 pub use bloom256::{Bloom256, Bloom256Table};
 pub use bm25_index::{Bm25Params, InvertedTextIndex, TermPosting};
@@ -168,6 +168,13 @@ impl InvertedBitmapIndex {
                         idx.token_postings.entry(tok).or_default().insert(bid);
                     }
                 }
+                Block::Sdt(sdt) => {
+                    for cb in &sdt.blocks {
+                        if let Block::Paragraph(cp) = cb {
+                            index_paragraph_postings(&mut idx, bid, cp);
+                        }
+                    }
+                }
                 Block::Opaque(_) => {}
             }
         }
@@ -202,6 +209,10 @@ fn index_paragraph_postings(idx: &mut InvertedBitmapIndex, bid: u32, p: &Paragra
                     index_run_tokens(idx, bid, r);
                 }
             }
+            InlineNode::Hyperlink(hl) => index_inline_slice_postings(idx, bid, &hl.children),
+            InlineNode::SimpleField(fld) => index_inline_slice_postings(idx, bid, &fld.children),
+            InlineNode::Sdt(sdt) => index_inline_slice_postings(idx, bid, &sdt.children),
+            InlineNode::SmartTag(st) => index_inline_slice_postings(idx, bid, &st.children),
             InlineNode::Opaque(el) if el.qname == "w:hyperlink" || el.qname == "w:fldSimple" => {
                 for r in docx4_model::extract_child_runs_from_element(el) {
                     index_run_tokens(idx, bid, &r);
@@ -215,6 +226,31 @@ fn index_paragraph_postings(idx: &mut InvertedBitmapIndex, bid: u32, p: &Paragra
                     idx.token_postings.entry(tok).or_default().insert(bid);
                 }
             }
+            _ => {}
+        }
+    }
+}
+
+fn index_inline_slice_postings(idx: &mut InvertedBitmapIndex, bid: u32, inlines: &[InlineNode]) {
+    for node in inlines {
+        match node {
+            InlineNode::Run(r) => index_run_tokens(idx, bid, r),
+            InlineNode::Inserted { meta, runs, .. }
+            | InlineNode::Deleted { meta, runs, .. }
+            | InlineNode::MovedFrom { meta, runs, .. }
+            | InlineNode::MovedTo { meta, runs, .. } => {
+                idx.author_postings
+                    .entry(meta.author.to_ascii_lowercase())
+                    .or_default()
+                    .insert(bid);
+                for r in runs {
+                    index_run_tokens(idx, bid, r);
+                }
+            }
+            InlineNode::Hyperlink(hl) => index_inline_slice_postings(idx, bid, &hl.children),
+            InlineNode::SimpleField(fld) => index_inline_slice_postings(idx, bid, &fld.children),
+            InlineNode::Sdt(sdt) => index_inline_slice_postings(idx, bid, &sdt.children),
+            InlineNode::SmartTag(st) => index_inline_slice_postings(idx, bid, &st.children),
             _ => {}
         }
     }
@@ -1223,6 +1259,36 @@ impl DocumentQuery {
                     text_preview: truncate_preview(&text, 96),
                 })
             }
+            Block::Sdt(sdt) => {
+                if self.bookmark_name.is_some()
+                    || self.style_id.is_some()
+                    || self.list_num_id.is_some()
+                    || self.author.is_some()
+                {
+                    return None;
+                }
+                let text = sdt.plain_text();
+                if !self.exact_tokens.is_empty() {
+                    let terms = tokenize_index_terms(&text);
+                    for req_tok in &self.exact_tokens {
+                        if !terms.iter().any(|t| t == req_tok) {
+                            return None;
+                        }
+                    }
+                }
+                if let Some(sub) = &self.substring {
+                    if !text.to_lowercase().contains(&sub.to_lowercase()) {
+                        return None;
+                    }
+                }
+                Some(QueryHit {
+                    story,
+                    story_part: part_name.to_string(),
+                    block_index: b_idx,
+                    style_id: None,
+                    text_preview: truncate_preview(&text, 96),
+                })
+            }
             Block::Opaque(_) => None,
         }
     }
@@ -1251,6 +1317,10 @@ fn extract_all_paragraph_text(p: &Paragraph) -> String {
                     append_any_run_text(r, &mut s);
                 }
             }
+            InlineNode::Hyperlink(hl) => append_inlines_any_text(&hl.children, &mut s),
+            InlineNode::SimpleField(fld) => append_inlines_any_text(&fld.children, &mut s),
+            InlineNode::Sdt(sdt) => append_inlines_any_text(&sdt.children, &mut s),
+            InlineNode::SmartTag(st) => append_inlines_any_text(&st.children, &mut s),
             InlineNode::Opaque(el) if el.qname == "w:hyperlink" || el.qname == "w:fldSimple" => {
                 for r in docx4_model::extract_child_runs_from_element(el) {
                     append_any_run_text(&r, &mut s);
@@ -1271,6 +1341,27 @@ fn extract_all_paragraph_text(p: &Paragraph) -> String {
         }
     }
     s
+}
+
+fn append_inlines_any_text(inlines: &[InlineNode], s: &mut String) {
+    for n in inlines {
+        match n {
+            InlineNode::Run(r) => append_any_run_text(r, s),
+            InlineNode::Inserted { runs, .. }
+            | InlineNode::Deleted { runs, .. }
+            | InlineNode::MovedFrom { runs, .. }
+            | InlineNode::MovedTo { runs, .. } => {
+                for r in runs {
+                    append_any_run_text(r, s);
+                }
+            }
+            InlineNode::Hyperlink(hl) => append_inlines_any_text(&hl.children, s),
+            InlineNode::SimpleField(fld) => append_inlines_any_text(&fld.children, s),
+            InlineNode::Sdt(sdt) => append_inlines_any_text(&sdt.children, s),
+            InlineNode::SmartTag(st) => append_inlines_any_text(&st.children, s),
+            _ => {}
+        }
+    }
 }
 
 fn append_any_run_text(r: &docx4_model::Run, out: &mut String) {
@@ -1327,6 +1418,19 @@ fn collect_block_external_part_text(block: &Block, pkg: &OpcPackage) -> String {
                             }
                         }
                     }
+                }
+            }
+            out
+        }
+        Block::Sdt(sdt) => {
+            let mut out = String::new();
+            for cb in &sdt.blocks {
+                let s = collect_block_external_part_text(cb, pkg);
+                if !s.is_empty() {
+                    if !out.is_empty() {
+                        out.push(' ');
+                    }
+                    out.push_str(&s);
                 }
             }
             out

@@ -38,7 +38,7 @@ impl DocGridType {
 
     /// Returns true if line heights should snap up to `w:linePitch`.
     #[inline]
-    pub fn snaps_lines(self) -> bool {
+    pub(crate) fn snaps_lines(self) -> bool {
         matches!(self, Self::Lines | Self::LinesAndChars)
     }
 }

@@ -5,11 +5,7 @@
 use crate::budget::PixelBudget;
 use crate::{DecodedImage, ImageDecodeError};
 
-pub fn decode_gif(bytes: &[u8]) -> Result<DecodedImage, ImageDecodeError> {
-    decode_gif_with_budget(bytes, &PixelBudget::default())
-}
-
-pub fn decode_gif_with_budget(
+pub(crate) fn decode_gif_with_budget(
     bytes: &[u8],
     budget: &PixelBudget,
 ) -> Result<DecodedImage, ImageDecodeError> {
@@ -367,77 +363,4 @@ fn gif_lzw_decompress(
         out.resize(max_out, 0);
     }
     Ok(out)
-}
-
-pub fn encode_gif89a_indexed(
-    width: u16,
-    height: u16,
-    palette_rgb: &[[u8; 3]],
-    indices: &[u8],
-    transparent_idx: Option<u8>,
-) -> Vec<u8> {
-    let mut pow = 1u8;
-    while (1usize << (pow as usize)) < palette_rgb.len().max(2) && pow < 8 {
-        pow += 1;
-    }
-    let table_len = 1usize << (pow as usize);
-    let mut out = Vec::new();
-    out.extend_from_slice(b"GIF89a");
-    out.extend_from_slice(&width.to_le_bytes());
-    out.extend_from_slice(&height.to_le_bytes());
-    out.push(0x80 | ((pow - 1) & 0x07));
-    out.push(0);
-    out.push(0);
-    for i in 0..table_len {
-        let c = palette_rgb.get(i).copied().unwrap_or([0, 0, 0]);
-        out.extend_from_slice(&c);
-    }
-    if let Some(t) = transparent_idx {
-        out.extend_from_slice(&[0x21, 0xF9, 0x04, 0x01, 0x00, 0x00, t, 0x00]);
-    }
-    out.push(0x2C);
-    out.extend_from_slice(&0u16.to_le_bytes());
-    out.extend_from_slice(&0u16.to_le_bytes());
-    out.extend_from_slice(&width.to_le_bytes());
-    out.extend_from_slice(&height.to_le_bytes());
-    out.push(0x00);
-
-    let min_code_size = pow.max(2);
-    out.push(min_code_size);
-    let clear_code = 1u16 << (min_code_size as u16);
-    let end_code = clear_code + 1;
-    let code_bits = min_code_size + 1;
-
-    let mut bit_buf = 0u32;
-    let mut bit_cnt = 0u8;
-    let mut lzw_bytes = Vec::new();
-    let mut emit_code = |c: u16| {
-        bit_buf |= (c as u32) << bit_cnt;
-        bit_cnt += code_bits;
-        while bit_cnt >= 8 {
-            lzw_bytes.push((bit_buf & 0xFF) as u8);
-            bit_buf >>= 8;
-            bit_cnt -= 8;
-        }
-    };
-
-    let reset_period = ((1usize << (min_code_size as usize)) - 2).max(1);
-    for (idx, &px) in indices.iter().enumerate() {
-        if idx % reset_period == 0 {
-            emit_code(clear_code);
-        }
-        emit_code((px as u16) & (clear_code - 1));
-    }
-    emit_code(end_code);
-    if bit_cnt > 0 {
-        lzw_bytes.push((bit_buf & 0xFF) as u8);
-    }
-
-    for chunk in lzw_bytes.chunks(255) {
-        out.push(chunk.len() as u8);
-        out.extend_from_slice(chunk);
-    }
-    out.push(0);
-    out.push(0x3B);
-    out
 }

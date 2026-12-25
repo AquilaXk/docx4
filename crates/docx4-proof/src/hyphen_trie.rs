@@ -190,7 +190,7 @@ impl CompactHyphenTrie {
     }
 
     /// Registers a single hyphenation exception entry (e.g. `"as-so-ciate"` or `"nohyphen"`).
-    pub fn add_exception(&mut self, spec: &str) -> bool {
+    pub(crate) fn add_exception(&mut self, spec: &str) -> bool {
         let mut plain = String::new();
         let mut breaks = Vec::new();
         let mut char_pos = 0usize;
@@ -219,7 +219,7 @@ impl CompactHyphenTrie {
     }
 
     /// Returns character-index hyphenation positions for a single word or hyphenated compound.
-    pub fn hyphenate_char_positions(&self, word: &str) -> Vec<usize> {
+    pub(crate) fn hyphenate_char_positions(&self, word: &str) -> Vec<usize> {
         if word.contains('-') {
             return self.hyphenate_compound_parts(word);
         }
@@ -502,7 +502,7 @@ impl CompactHyphenTrie {
 }
 
 /// Parses a Liang pattern string (e.g. `".al3t"`, `"2b1b"`) into letters and positional weights.
-pub fn parse_liang_pattern(raw: &str) -> Option<ParsedPattern> {
+pub(crate) fn parse_liang_pattern(raw: &str) -> Option<ParsedPattern> {
     let mut letters = Vec::new();
     let mut weights = Vec::new();
     let mut pending = 0u8;

@@ -99,7 +99,7 @@ pub struct MorphAnalyzer {
 
 impl MorphAnalyzer {
     /// Builds an analyzer from an already parsed `HunspellDictionary`.
-    pub fn from_dictionary(dict: HunspellDictionary) -> Self {
+    pub(crate) fn from_dictionary(dict: HunspellDictionary) -> Self {
         let policy = CompoundPolicy {
             check_compound_triple: dict.check_compound_triple,
             ..Default::default()
@@ -210,7 +210,7 @@ impl MorphAnalyzer {
     }
 
     /// Generates all valid inflected forms reachable from a dictionary stem.
-    pub fn generate_inflections(&self, raw_stem: &str) -> Vec<MorphAnalysis> {
+    pub(crate) fn generate_inflections(&self, raw_stem: &str) -> Vec<MorphAnalysis> {
         let stem = self.dict.normalize_input(raw_stem);
         let Some(flag_sets) = self.dict.stems.get(&stem) else {
             return Vec::new();
@@ -745,7 +745,7 @@ impl MorphAnalyzer {
 }
 
 /// Parses Hunspell morphological key-value fields (`po:noun st:root is:pl ...`).
-pub fn parse_morph_fields(fields_str: &str) -> MorphFeature {
+pub(crate) fn parse_morph_fields(fields_str: &str) -> MorphFeature {
     let mut feat = MorphFeature::default();
     for tok in fields_str.split_whitespace() {
         let Some((k, v)) = tok.split_once(':') else {

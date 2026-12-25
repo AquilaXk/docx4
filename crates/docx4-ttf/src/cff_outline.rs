@@ -56,7 +56,7 @@ impl std::error::Error for CffOutlineError {}
 const MAX_CFF_STACK: usize = 512;
 const MAX_SUBR_DEPTH: usize = 16;
 
-pub fn subr_bias(subr_count: usize) -> i32 {
+pub(crate) fn subr_bias(subr_count: usize) -> i32 {
     if subr_count < 1240 {
         107
     } else if subr_count < 33900 {
@@ -66,7 +66,7 @@ pub fn subr_bias(subr_count: usize) -> i32 {
     }
 }
 
-pub fn evaluate_type2_charstring(
+pub(crate) fn evaluate_type2_charstring(
     program: &[u8],
     local_subrs: &[&[u8]],
     global_subrs: &[&[u8]],

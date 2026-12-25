@@ -142,7 +142,7 @@ pub fn resolve_script_fallback_chain(
 }
 
 /// Resolves an ordered, deduplicated font fallback chain for an explicit `ScriptTag` and `WordFontSlot`.
-pub fn resolve_fallback_for_script_and_slot(
+pub(crate) fn resolve_fallback_for_script_and_slot(
     script: ScriptTag,
     slot: WordFontSlot,
     config: &ScriptFallbackConfig,
@@ -366,7 +366,7 @@ pub fn classify_mark_anchor(ch: char) -> MarkAnchorClass {
 }
 
 /// Computes base glyph anchor point in Twip for a given mark zone.
-pub fn base_glyph_anchor(
+pub(crate) fn base_glyph_anchor(
     ch: char,
     base_advance: Twip,
     size_hps: HalfPt,

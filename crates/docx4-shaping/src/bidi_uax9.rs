@@ -514,7 +514,7 @@ fn apply_implicit_levels(classes: &[BidiClass], levels: &mut [u8]) {
 }
 
 impl BidiResolvedParagraph {
-    pub fn reorder_line(
+    pub(crate) fn reorder_line(
         &self,
         line_range: std::ops::Range<usize>,
     ) -> (Vec<BidiVisualRun>, Vec<usize>, String) {

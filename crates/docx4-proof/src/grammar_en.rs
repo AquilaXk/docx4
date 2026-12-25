@@ -11,7 +11,7 @@ pub struct EnglishGrammarIssue {
     pub replacement: String,
 }
 
-pub fn check_english_grammar(
+pub(crate) fn check_english_grammar(
     text: &str,
     tokens: &[(usize, usize, &str)],
 ) -> Vec<EnglishGrammarIssue> {
@@ -130,7 +130,7 @@ pub fn check_english_grammar(
     issues
 }
 
-pub fn word_has_vowel_sound_onset(word: &str) -> bool {
+pub(crate) fn word_has_vowel_sound_onset(word: &str) -> bool {
     let clean: String = word
         .chars()
         .take_while(|c| c.is_ascii_alphabetic())

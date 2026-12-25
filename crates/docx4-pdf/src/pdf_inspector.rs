@@ -28,7 +28,7 @@ pub struct ParsedPdfSummary {
     pub extracted_unicode_text: String,
 }
 
-pub fn inspect_pdf_bytes(pdf: &[u8]) -> Result<ParsedPdfSummary, crate::PdfError> {
+pub(crate) fn inspect_pdf_bytes(pdf: &[u8]) -> Result<ParsedPdfSummary, crate::PdfError> {
     inspect_pdf_bytes_inner(pdf).map_err(crate::PdfError::from)
 }
 

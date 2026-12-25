@@ -47,7 +47,7 @@ impl Bloom256 {
 
     /// Inserts a domain-separated byte slice using 4 Kirsch-Mitzenmacher double-hash probes.
     #[inline]
-    pub fn insert_namespaced(&mut self, namespace: u64, bytes: &[u8]) {
+    pub(crate) fn insert_namespaced(&mut self, namespace: u64, bytes: &[u8]) {
         let (h1, h2) = double_hash64(namespace, bytes);
         for k in 0..Self::NUM_HASHES as u64 {
             let bit = (h1.wrapping_add(k.wrapping_mul(h2)) >> 56) as usize;
@@ -62,7 +62,7 @@ impl Bloom256 {
     }
 
     /// Inserts all overlapping 3-character trigrams of `text` (case-folded) into the trigram namespace.
-    pub fn insert_trigrams(&mut self, text: &str) {
+    pub(crate) fn insert_trigrams(&mut self, text: &str) {
         let chars: Vec<char> = text.chars().flat_map(|c| c.to_lowercase()).collect();
         if chars.len() < 3 {
             return;
@@ -134,7 +134,7 @@ impl Bloom256 {
 
     /// Fraction of set bits in `[0.0, 1.0]`.
     #[inline]
-    pub fn fill_ratio(&self) -> f64 {
+    pub(crate) fn fill_ratio(&self) -> f64 {
         (self.popcount() as f64) / (Self::BITS as f64)
     }
 
@@ -174,7 +174,7 @@ impl Bloom256Table {
     }
 
     /// Exact memory footprint of this table in bytes.
-    pub fn memory_bytes(&self) -> usize {
+    pub(crate) fn memory_bytes(&self) -> usize {
         (self.block_sigs.len() + self.zone_sigs.len()) * Bloom256::memory_bytes()
     }
 
@@ -249,7 +249,7 @@ fn double_hash64(seed: u64, bytes: &[u8]) -> (u64, u64) {
 }
 
 /// Tokenizes text into normalized lowercase words for Bloom256 indexing.
-pub fn extract_bloom_tokens(text: &str) -> Vec<String> {
+pub(crate) fn extract_bloom_tokens(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     for ch in text.chars() {

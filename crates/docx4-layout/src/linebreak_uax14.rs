@@ -54,7 +54,7 @@ pub enum BreakAction {
     Prohibited,
 }
 
-pub fn classify_uax14_char(ch: char) -> LbClass {
+pub(crate) fn classify_uax14_char(ch: char) -> LbClass {
     let u = ch as u32;
     match ch {
         '\r' => LbClass::CR,
@@ -129,7 +129,11 @@ pub fn classify_uax14_char(ch: char) -> LbClass {
     }
 }
 
-pub fn pair_break_rule(prev: LbClass, next: LbClass, word_compat_slash: bool) -> BreakAction {
+pub(crate) fn pair_break_rule(
+    prev: LbClass,
+    next: LbClass,
+    word_compat_slash: bool,
+) -> BreakAction {
     if matches!(prev, LbClass::BK | LbClass::LF | LbClass::NL) {
         return BreakAction::Mandatory;
     }
@@ -321,7 +325,7 @@ pub fn compute_uax14_break_opportunities(
     out
 }
 
-pub fn word2013_shrunk_space_width(nominal_space: Twip, spaces_on_line: usize) -> Twip {
+pub(crate) fn word2013_shrunk_space_width(nominal_space: Twip, spaces_on_line: usize) -> Twip {
     if spaces_on_line == 0 || nominal_space.0 <= 0 {
         return nominal_space;
     }

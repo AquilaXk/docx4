@@ -56,7 +56,7 @@ fn r_u32(b: &[u8], off: usize) -> Option<u32> {
 }
 
 /// Extracts all Escher/OfficeArt BLIP media items from `DggInfo` and optional `Data` stream.
-pub fn extract_office_art_blips(
+pub(crate) fn extract_office_art_blips(
     dgg_slice: &[u8],
     data_stream: Option<&[u8]>,
 ) -> Vec<ExtractedBlipMedia> {
@@ -264,7 +264,7 @@ fn decode_metafile_blip(
 }
 
 /// Parses an `[MS-OLEPS]` `\x05SummaryInformation` stream including strings and `VT_FILETIME` timestamps.
-pub fn parse_summary_information_stream(stream: &[u8]) -> OleSummaryMetadata {
+pub(crate) fn parse_summary_information_stream(stream: &[u8]) -> OleSummaryMetadata {
     let mut meta = OleSummaryMetadata {
         codepage: 1252,
         ..OleSummaryMetadata::default()
@@ -364,7 +364,7 @@ fn decode_summary_string_prop(sec: &[u8], poff: usize, vt: u32, cp: u16) -> Opti
 }
 
 /// Synthesizes a UTF-8 `\x05SummaryInformation` property set stream for title and author.
-pub fn build_summary_information_stream(title: &str, author: &str) -> Vec<u8> {
+pub(crate) fn build_summary_information_stream(title: &str, author: &str) -> Vec<u8> {
     let mut sec = Vec::new();
     sec.extend_from_slice(&0u32.to_le_bytes());
     sec.extend_from_slice(&3u32.to_le_bytes());

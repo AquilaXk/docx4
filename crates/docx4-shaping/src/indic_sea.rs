@@ -23,7 +23,7 @@ pub struct IndicSyllableSpan {
     pub has_dotted_circle_repair: bool,
 }
 
-pub fn classify_brahmic_or_sea(ch: char) -> BrahmicCategory {
+pub(crate) fn classify_brahmic_or_sea(ch: char) -> BrahmicCategory {
     let cp = ch as u32;
     if matches!(
         cp,
@@ -93,7 +93,7 @@ fn split_two_part_matra(ch: char) -> Option<(char, char)> {
     }
 }
 
-pub fn decompose_thai_lao_sara_am(text: &str) -> String {
+pub(crate) fn decompose_thai_lao_sara_am(text: &str) -> String {
     let mut out = String::with_capacity(text.len() + 8);
     for ch in text.chars() {
         match ch {
@@ -111,7 +111,7 @@ pub fn decompose_thai_lao_sara_am(text: &str) -> String {
     out
 }
 
-pub fn shape_indic_and_sea_syllables(text: &str) -> Vec<IndicSyllableSpan> {
+pub(crate) fn shape_indic_and_sea_syllables(text: &str) -> Vec<IndicSyllableSpan> {
     let normalized = decompose_thai_lao_sara_am(text);
     let indexed: Vec<(usize, char)> = normalized.char_indices().collect();
     let mut out = Vec::new();

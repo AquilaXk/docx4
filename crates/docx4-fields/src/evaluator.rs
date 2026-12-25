@@ -13,7 +13,7 @@ use crate::parser::{FieldArgNode, FieldAst, MAX_FIELD_NESTING_DEPTH};
 use crate::{FieldEvalContext, FieldFormatSwitch, FieldKind, ParsedField};
 
 /// Evaluates a `ParsedField` against `ctx` at recursion depth `depth`.
-pub fn evaluate_parsed_field(
+pub(crate) fn evaluate_parsed_field(
     ctx: &mut FieldEvalContext,
     field: &ParsedField,
     cached_display: Option<&str>,

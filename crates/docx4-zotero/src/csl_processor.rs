@@ -9,7 +9,7 @@ pub struct CslCiteItem {
     pub locator_val: Option<String>,
 }
 
-pub fn format_csl_locator(kind: &str, val: &str) -> String {
+pub(crate) fn format_csl_locator(kind: &str, val: &str) -> String {
     let prefix = match kind.trim().to_ascii_lowercase().as_str() {
         "page" | "p" => {
             if val.contains('-') || val.contains(',') {
@@ -27,7 +27,7 @@ pub fn format_csl_locator(kind: &str, val: &str) -> String {
     format!("{} {}", prefix, val.trim())
 }
 
-pub fn format_csl_citation_cluster(style: &str, items: &[CslCiteItem]) -> String {
+pub(crate) fn format_csl_citation_cluster(style: &str, items: &[CslCiteItem]) -> String {
     if items.is_empty() {
         return String::new();
     }

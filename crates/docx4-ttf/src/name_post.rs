@@ -286,11 +286,6 @@ pub struct PostTable {
     pub glyph_names: Vec<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct LegacyKernTable {
-    pub pairs: Vec<(u32, i16)>,
-}
-
 fn r_u16(b: &[u8], off: usize) -> Option<u16> {
     if off + 2 <= b.len() {
         Some(u16::from_be_bytes([b[off], b[off + 1]]))
@@ -356,7 +351,7 @@ impl NameTable {
         Some(Self { entries })
     }
 
-    pub fn lookup_best(&self, name_id: u16) -> Option<&str> {
+    pub(crate) fn lookup_best(&self, name_id: u16) -> Option<&str> {
         if let Some(win_en) = self
             .entries
             .iter()
@@ -455,58 +450,5 @@ impl PostTable {
 
     pub fn glyph_name(&self, gid: u16) -> Option<&str> {
         self.glyph_names.get(gid as usize).map(|s| s.as_str())
-    }
-}
-
-impl LegacyKernTable {
-    pub fn parse(data: &[u8]) -> Option<Self> {
-        if data.len() < 4 {
-            return None;
-        }
-        let version = r_u16(data, 0)?;
-        let (n_tables, mut off) = if version == 0 {
-            (r_u16(data, 2)? as usize, 4usize)
-        } else {
-            (r_u32(data, 4)? as usize, 8usize)
-        };
-        let mut pairs = Vec::new();
-        for _ in 0..n_tables {
-            if off + 6 > data.len() {
-                break;
-            }
-            let sub_len = r_u16(data, off + 2)? as usize;
-            let coverage = r_u16(data, off + 4)?;
-            let format = coverage >> 8;
-            let horizontal = (coverage & 0x0001) != 0;
-            if format == 0 && horizontal && off + 14 <= data.len() {
-                let n_pairs = r_u16(data, off + 6)? as usize;
-                let mut p_off = off + 14;
-                for _ in 0..n_pairs {
-                    if p_off + 6 > data.len() {
-                        break;
-                    }
-                    let left = r_u16(data, p_off)? as u32;
-                    let right = r_u16(data, p_off + 2)? as u32;
-                    let val = r_i16(data, p_off + 4)?;
-                    pairs.push(((left << 16) | right, val));
-                    p_off += 6;
-                }
-            }
-            if sub_len == 0 {
-                break;
-            }
-            off += sub_len;
-        }
-        pairs.sort_by_key(|p| p.0);
-        pairs.dedup_by_key(|p| p.0);
-        Some(Self { pairs })
-    }
-
-    pub fn lookup_pair(&self, left: u16, right: u16) -> i16 {
-        let key = ((left as u32) << 16) | (right as u32);
-        match self.pairs.binary_search_by_key(&key, |p| p.0) {
-            Ok(i) => self.pairs[i].1,
-            Err(_) => 0,
-        }
     }
 }

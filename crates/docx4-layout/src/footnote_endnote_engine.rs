@@ -91,7 +91,7 @@ impl FootnoteOverflowTracker {
 
     /// Returns whether the current page starts with a continued footnote from the previous page.
     #[inline]
-    pub fn has_continuation(&self) -> bool {
+    pub(crate) fn has_continuation(&self) -> bool {
         self.pending_note_id.is_some()
     }
 

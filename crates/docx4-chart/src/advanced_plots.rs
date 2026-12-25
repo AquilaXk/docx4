@@ -64,7 +64,7 @@ pub struct PlotRect {
 
 impl PlotRect {
     /// Converts this plot viewport into a Twip AABB.
-    pub fn to_aabb(self) -> AabbTwip {
+    pub(crate) fn to_aabb(self) -> AabbTwip {
         AabbTwip::from_xywh(Twip(self.x), Twip(self.y), Twip(self.w), Twip(self.h))
     }
 }

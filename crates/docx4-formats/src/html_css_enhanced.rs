@@ -182,7 +182,7 @@ fn strip_css_comments(css: &str) -> String {
 }
 
 /// Parses CSS declarations and expands `margin`, `padding`, `font`, and `background` shorthands.
-pub fn parse_css_declarations_expanded(body: &str) -> Vec<CssDecl> {
+pub(crate) fn parse_css_declarations_expanded(body: &str) -> Vec<CssDecl> {
     let mut out = Vec::new();
     for raw_decl in body.split(';') {
         let Some((k_raw, v_raw)) = raw_decl.split_once(':') else {
@@ -276,7 +276,12 @@ fn expand_css_shorthand(prop: &str, val: &str, important: bool, out: &mut Vec<Cs
 }
 
 /// Matches a simple or compound selector against `(tag, id, classes)`.
-pub fn css_selector_matches(selector: &str, tag: &str, id: Option<&str>, classes: &[&str]) -> bool {
+pub(crate) fn css_selector_matches(
+    selector: &str,
+    tag: &str,
+    id: Option<&str>,
+    classes: &[&str],
+) -> bool {
     let leaf = selector
         .rsplit(|c: char| c.is_whitespace() || c == '>')
         .next()

@@ -65,7 +65,7 @@ pub struct Word95Diagnostic {
 }
 
 /// Fixed operand byte size (or `None` for variable-length) of a [MS-DOC] legacy 6/95 8-bit SPRM opcode.
-pub fn word95_sprm_fixed_len(op8: u8) -> Option<usize> {
+pub(crate) fn word95_sprm_fixed_len(op8: u8) -> Option<usize> {
     match op8 {
         2 | 12 | 15 | 16 | 17 | 21 | 22 | 29 | 38 | 39 | 40 | 41 | 42 | 43 | 46 | 47 => Some(2),
         3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 13 | 14 | 18 | 19 | 24 | 25 | 26 | 27 | 28 | 30

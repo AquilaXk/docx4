@@ -69,7 +69,7 @@ pub enum GfmColumnAlign {
 
 impl GfmColumnAlign {
     /// Converts a GFM column alignment to its canonical delimiter syntax.
-    pub fn delimiter_token(self) -> &'static str {
+    pub(crate) fn delimiter_token(self) -> &'static str {
         match self {
             Self::Default => "---",
             Self::Left => ":---",
@@ -740,7 +740,7 @@ fn consume_paragraph(
 }
 
 /// Parses GFM inline constructs including autolinks (`<https://...>`, bare `https://...`), images, and escapes.
-pub fn parse_gfm_inlines(
+pub(crate) fn parse_gfm_inlines(
     s: &str,
     fn_defs: &BTreeMap<String, String>,
     ref_links: &BTreeMap<String, String>,

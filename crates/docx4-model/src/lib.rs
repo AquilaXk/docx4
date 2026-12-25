@@ -5,12 +5,12 @@
 
 #![forbid(unsafe_code)]
 
-pub mod builders;
-pub mod cow_diff;
-pub mod opc_ext;
+mod builders;
+mod cow_diff;
+mod opc_ext;
 pub mod prop_bits;
-pub mod sdt_binding;
-pub mod vml_forms_glossary;
+mod sdt_binding;
+mod vml_forms_glossary;
 
 pub use builders::{
     DocumentBuilder, ParagraphBuilder, RunBuilder, SectionBuilder, TableBuilder, TableCellBuilder,
@@ -47,9 +47,9 @@ use docx4_xml::XmlLimits;
 use docx4_xml::{NamespaceRegistry, XmlElement, XmlNode};
 use parser::parse_run;
 
-pub mod parser;
-pub mod serializer;
-pub mod stories;
+mod parser;
+mod serializer;
+mod stories;
 pub use parser::{parse_block, parse_document_xml, parse_on_off, parse_p_pr, parse_r_pr};
 pub use serializer::{
     extract_child_runs_from_element, extract_drawing_spec, serialize_block, serialize_document_xml,
@@ -83,6 +83,7 @@ pub struct Body {
 pub enum Block {
     Paragraph(Paragraph),
     Table(Table),
+    Sdt(BlockSdt),
     Opaque(XmlElement),
 }
 
@@ -92,6 +93,7 @@ impl Block {
         match self {
             Block::Paragraph(p) => p.summary_mask,
             Block::Table(t) => t.summary_mask,
+            Block::Sdt(s) => s.summary_mask,
             Block::Opaque(el) => {
                 let mut m = BlockSummaryMask::new();
                 if el.local_name() == "oMathPara" || el.local_name() == "oMath" {
@@ -116,6 +118,7 @@ impl Block {
         match self {
             Block::Paragraph(p) => p.recompute_summary_mask(),
             Block::Table(t) => t.recompute_summary_mask(),
+            Block::Sdt(s) => s.recompute_summary_mask(),
             Block::Opaque(_) => {}
         }
     }
@@ -440,6 +443,374 @@ pub struct RevisionMeta {
     pub extra_attrs: Vec<(String, String)>,
 }
 
+/// Typed `<w:hyperlink>` inline container preserving exact child order and residual attributes.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct HyperlinkInline {
+    pub r_id: Option<String>,
+    pub anchor: Option<String>,
+    pub tooltip: Option<String>,
+    pub tgt_frame: Option<String>,
+    pub history: Option<bool>,
+    pub extra_attrs: Vec<(String, String)>,
+    pub children: Vec<InlineNode>,
+}
+
+impl HyperlinkInline {
+    pub fn new_external(r_id: impl Into<String>, text: impl Into<String>) -> Self {
+        Self {
+            r_id: Some(r_id.into()),
+            children: vec![InlineNode::Run(Run {
+                attrs: Vec::new(),
+                props: RunProps::default(),
+                items: vec![RunItem::Text(text.into())],
+            })],
+            ..Self::default()
+        }
+    }
+
+    pub fn new_anchor(anchor: impl Into<String>, text: impl Into<String>) -> Self {
+        Self {
+            anchor: Some(anchor.into()),
+            children: vec![InlineNode::Run(Run {
+                attrs: Vec::new(),
+                props: RunProps::default(),
+                items: vec![RunItem::Text(text.into())],
+            })],
+            ..Self::default()
+        }
+    }
+
+    pub fn plain_text(&self) -> String {
+        let mut s = String::new();
+        append_inlines_visible_text(&self.children, &mut s);
+        s
+    }
+
+    pub fn set_r_id(&mut self, r_id: Option<String>) {
+        self.r_id = r_id;
+    }
+
+    pub fn set_anchor(&mut self, anchor: Option<String>) {
+        self.anchor = anchor;
+    }
+
+    pub fn set_tooltip(&mut self, tooltip: Option<String>) {
+        self.tooltip = tooltip;
+    }
+
+    /// Replaces the displayed text of the hyperlink while preserving non-run inline markers
+    /// (such as bookmarks/comments) and the first run's formatting when available.
+    pub fn set_plain_text(&mut self, text: impl Into<String>) {
+        replace_inline_container_text(&mut self.children, text.into());
+    }
+}
+
+/// Typed `<w:fldSimple>` inline container preserving exact child order and attributes.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SimpleFieldInline {
+    pub instr: String,
+    pub fld_lock: Option<bool>,
+    pub dirty: Option<bool>,
+    pub extra_attrs: Vec<(String, String)>,
+    pub children: Vec<InlineNode>,
+}
+
+impl SimpleFieldInline {
+    pub fn new(instr: impl Into<String>, cached_text: impl Into<String>) -> Self {
+        Self {
+            instr: instr.into(),
+            children: vec![InlineNode::Run(Run {
+                attrs: Vec::new(),
+                props: RunProps::default(),
+                items: vec![RunItem::Text(cached_text.into())],
+            })],
+            ..Self::default()
+        }
+    }
+
+    pub fn plain_text(&self) -> String {
+        let mut s = String::new();
+        append_inlines_visible_text(&self.children, &mut s);
+        s
+    }
+
+    pub fn set_instr(&mut self, instr: impl Into<String>) {
+        self.instr = instr.into();
+    }
+
+    pub fn set_cached_text(&mut self, text: impl Into<String>) {
+        replace_inline_container_text(&mut self.children, text.into());
+    }
+}
+
+/// Typed `<w:smartTag>` inline container preserving `<w:smartTagPr>` and exact child order.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SmartTagInline {
+    pub uri: Option<String>,
+    pub element: String,
+    pub extra_attrs: Vec<(String, String)>,
+    pub smart_tag_pr: Option<XmlElement>,
+    pub children: Vec<InlineNode>,
+}
+
+impl SmartTagInline {
+    pub fn new(uri: Option<String>, element: impl Into<String>, text: impl Into<String>) -> Self {
+        Self {
+            uri,
+            element: element.into(),
+            children: vec![InlineNode::Run(Run {
+                attrs: Vec::new(),
+                props: RunProps::default(),
+                items: vec![RunItem::Text(text.into())],
+            })],
+            ..Self::default()
+        }
+    }
+
+    pub fn plain_text(&self) -> String {
+        let mut s = String::new();
+        append_inlines_visible_text(&self.children, &mut s);
+        s
+    }
+
+    pub fn set_element(&mut self, element: impl Into<String>) {
+        self.element = element.into();
+    }
+
+    pub fn set_uri(&mut self, uri: Option<String>) {
+        self.uri = uri;
+    }
+
+    pub fn set_plain_text(&mut self, text: impl Into<String>) {
+        replace_inline_container_text(&mut self.children, text.into());
+    }
+}
+
+/// Typed inline `<w:sdt>` structured document tag preserving `<w:sdtPr>`, `<w:sdtEndPr>`,
+/// and exact `<w:sdtContent>` inline child order.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct InlineSdt {
+    pub attrs: Vec<(String, String)>,
+    pub sdt_pr: Option<XmlElement>,
+    pub sdt_end_pr: Option<XmlElement>,
+    pub content_attrs: Vec<(String, String)>,
+    pub children: Vec<InlineNode>,
+}
+
+impl InlineSdt {
+    pub fn new(alias: Option<&str>, tag: Option<&str>, text: impl Into<String>) -> Self {
+        let mut sdt = Self {
+            children: vec![InlineNode::Run(Run {
+                attrs: Vec::new(),
+                props: RunProps::default(),
+                items: vec![RunItem::Text(text.into())],
+            })],
+            ..Self::default()
+        };
+        if let Some(a) = alias {
+            sdt.set_alias(Some(a));
+        }
+        if let Some(t) = tag {
+            sdt.set_tag(Some(t));
+        }
+        sdt
+    }
+
+    pub fn alias(&self) -> Option<&str> {
+        sdt_pr_val_attr(self.sdt_pr.as_ref(), "alias")
+    }
+
+    pub fn tag(&self) -> Option<&str> {
+        sdt_pr_val_attr(self.sdt_pr.as_ref(), "tag")
+    }
+
+    pub fn set_alias(&mut self, alias: Option<&str>) {
+        set_sdt_pr_val_attr(&mut self.sdt_pr, "w:alias", alias);
+    }
+
+    pub fn set_tag(&mut self, tag: Option<&str>) {
+        set_sdt_pr_val_attr(&mut self.sdt_pr, "w:tag", tag);
+    }
+
+    pub fn plain_text(&self) -> String {
+        let mut s = String::new();
+        append_inlines_visible_text(&self.children, &mut s);
+        s
+    }
+
+    pub fn set_plain_text(&mut self, text: impl Into<String>) {
+        replace_inline_container_text(&mut self.children, text.into());
+    }
+}
+
+/// Typed block-level `<w:sdt>` structured document tag preserving `<w:sdtPr>`, `<w:sdtEndPr>`,
+/// and exact `<w:sdtContent>` block order.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BlockSdt {
+    pub attrs: Vec<(String, String)>,
+    pub sdt_pr: Option<XmlElement>,
+    pub sdt_end_pr: Option<XmlElement>,
+    pub content_attrs: Vec<(String, String)>,
+    pub blocks: Vec<Block>,
+    pub summary_mask: BlockSummaryMask,
+    pub content_hash: u64,
+}
+
+impl BlockSdt {
+    pub fn new(alias: Option<&str>, tag: Option<&str>, blocks: Vec<Block>) -> Self {
+        let mut sdt = Self {
+            blocks,
+            ..Self::default()
+        };
+        if let Some(a) = alias {
+            sdt.set_alias(Some(a));
+        }
+        if let Some(t) = tag {
+            sdt.set_tag(Some(t));
+        }
+        sdt.recompute_summary_mask();
+        sdt
+    }
+
+    pub fn alias(&self) -> Option<&str> {
+        sdt_pr_val_attr(self.sdt_pr.as_ref(), "alias")
+    }
+
+    pub fn tag(&self) -> Option<&str> {
+        sdt_pr_val_attr(self.sdt_pr.as_ref(), "tag")
+    }
+
+    pub fn set_alias(&mut self, alias: Option<&str>) {
+        set_sdt_pr_val_attr(&mut self.sdt_pr, "w:alias", alias);
+    }
+
+    pub fn set_tag(&mut self, tag: Option<&str>) {
+        set_sdt_pr_val_attr(&mut self.sdt_pr, "w:tag", tag);
+    }
+
+    pub fn plain_text(&self) -> String {
+        let mut out = String::new();
+        for blk in &self.blocks {
+            match blk {
+                Block::Paragraph(p) => {
+                    let t = p.plain_text();
+                    if !t.is_empty() {
+                        if !out.is_empty() {
+                            out.push('\n');
+                        }
+                        out.push_str(&t);
+                    }
+                }
+                Block::Table(tbl) => {
+                    for row in &tbl.rows {
+                        for cell in &row.cells {
+                            for cb in &cell.blocks {
+                                if let Block::Paragraph(cp) = cb {
+                                    let t = cp.plain_text();
+                                    if !t.is_empty() {
+                                        if !out.is_empty() {
+                                            out.push('\t');
+                                        }
+                                        out.push_str(&t);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Block::Sdt(inner) => {
+                    let t = inner.plain_text();
+                    if !t.is_empty() {
+                        if !out.is_empty() {
+                            out.push('\n');
+                        }
+                        out.push_str(&t);
+                    }
+                }
+                Block::Opaque(_) => {}
+            }
+        }
+        out
+    }
+
+    pub fn recompute_summary_mask(&mut self) {
+        let mut mask = BlockSummaryMask::new();
+        if let Some(t) = self.tag() {
+            mask.insert_bloom_token(t);
+        }
+        if let Some(a) = self.alias() {
+            mask.insert_bloom_token(a);
+        }
+        for b in &mut self.blocks {
+            b.recompute_summary_mask();
+            mask = mask.union(b.summary_mask());
+        }
+        self.summary_mask = mask;
+        self.content_hash = compute_block_sdt_fast_hash(self);
+    }
+}
+
+fn sdt_pr_val_attr<'a>(sdt_pr: Option<&'a XmlElement>, local: &str) -> Option<&'a str> {
+    let pr = sdt_pr?;
+    for c in pr.child_elements() {
+        if c.local_name() == local {
+            return c.attr("w:val").or_else(|| c.attr("val"));
+        }
+    }
+    None
+}
+
+fn set_sdt_pr_val_attr(sdt_pr: &mut Option<XmlElement>, qname: &str, value: Option<&str>) {
+    let local = qname.split_once(':').map(|x| x.1).unwrap_or(qname);
+    match value {
+        Some(v) => {
+            let pr = sdt_pr.get_or_insert_with(|| XmlElement::new("w:sdtPr"));
+            for node in &mut pr.children {
+                if let XmlNode::Element(el) = node {
+                    if el.local_name() == local {
+                        el.set_attr("w:val", v);
+                        return;
+                    }
+                }
+            }
+            let mut el = XmlElement::new(qname);
+            el.set_attr("w:val", v);
+            pr.children.push(XmlNode::Element(el));
+        }
+        None => {
+            if let Some(pr) = sdt_pr.as_mut() {
+                pr.children
+                    .retain(|n| !matches!(n, XmlNode::Element(el) if el.local_name() == local));
+            }
+        }
+    }
+}
+
+fn replace_inline_container_text(children: &mut Vec<InlineNode>, new_text: String) {
+    let mut updated = false;
+    let mut out = Vec::with_capacity(children.len().max(1));
+    for node in children.drain(..) {
+        match node {
+            InlineNode::Run(mut r) => {
+                if !updated {
+                    r.items = vec![RunItem::Text(new_text.clone())];
+                    out.push(InlineNode::Run(r));
+                    updated = true;
+                }
+            }
+            other => out.push(other),
+        }
+    }
+    if !updated {
+        out.push(InlineNode::Run(Run {
+            attrs: Vec::new(),
+            props: RunProps::default(),
+            items: vec![RunItem::Text(new_text)],
+        }));
+    }
+    *children = out;
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[allow(clippy::large_enum_variant)]
 pub enum InlineNode {
@@ -481,6 +852,10 @@ pub enum InlineNode {
         id: String,
         extra_attrs: Vec<(String, String)>,
     },
+    Hyperlink(HyperlinkInline),
+    SimpleField(SimpleFieldInline),
+    Sdt(InlineSdt),
+    SmartTag(SmartTagInline),
     Opaque(XmlElement),
 }
 
@@ -828,38 +1203,7 @@ impl Default for SectPr {
 impl Paragraph {
     pub fn plain_text(&self) -> String {
         let mut s = String::new();
-        for node in &self.inlines {
-            match node {
-                InlineNode::Run(r) => append_run_visible_text(r, &mut s),
-                InlineNode::Inserted { runs, .. } | InlineNode::MovedTo { runs, .. } => {
-                    for r in runs {
-                        append_run_visible_text(r, &mut s);
-                    }
-                }
-                InlineNode::Opaque(el)
-                    if el.qname == "w:hyperlink" || el.qname == "w:fldSimple" =>
-                {
-                    for c in el.child_elements() {
-                        if c.qname == "w:r" {
-                            let r = parse_run(c, false);
-                            append_run_visible_text(&r, &mut s);
-                        }
-                    }
-                }
-                InlineNode::Opaque(el)
-                    if el.local_name() == "oMath" || el.local_name() == "oMathPara" =>
-                {
-                    let mt = extract_omml_plain_tokens(el);
-                    if !mt.is_empty() {
-                        if !s.is_empty() && !s.ends_with(' ') {
-                            s.push(' ');
-                        }
-                        s.push_str(&mt);
-                    }
-                }
-                _ => {}
-            }
-        }
+        append_inlines_visible_text(&self.inlines, &mut s);
         s
     }
 
@@ -898,76 +1242,140 @@ impl Paragraph {
             mask.insert_flag(BlockSummaryMask::HAS_SECT_BREAK);
         }
 
-        for node in &self.inlines {
-            match node {
-                InlineNode::Run(r) => index_run_into_mask(r, &mut mask),
-                InlineNode::Inserted { meta, runs, .. } => {
-                    mask.insert_flag(BlockSummaryMask::HAS_INS);
-                    mask.insert_bloom_token(&meta.author);
-                    for r in runs {
-                        index_run_into_mask(r, &mut mask);
+        index_inlines_into_mask(&self.inlines, &mut mask);
+        self.summary_mask = mask;
+        self.content_hash = compute_paragraph_fast_hash(self);
+    }
+}
+
+fn append_inlines_visible_text(inlines: &[InlineNode], s: &mut String) {
+    for node in inlines {
+        match node {
+            InlineNode::Run(r) => append_run_visible_text(r, s),
+            InlineNode::Inserted { runs, .. } | InlineNode::MovedTo { runs, .. } => {
+                for r in runs {
+                    append_run_visible_text(r, s);
+                }
+            }
+            InlineNode::Hyperlink(hl) => append_inlines_visible_text(&hl.children, s),
+            InlineNode::SimpleField(fld) => append_inlines_visible_text(&fld.children, s),
+            InlineNode::Sdt(sdt) => append_inlines_visible_text(&sdt.children, s),
+            InlineNode::SmartTag(st) => append_inlines_visible_text(&st.children, s),
+            InlineNode::Opaque(el) if el.qname == "w:hyperlink" || el.qname == "w:fldSimple" => {
+                for c in el.child_elements() {
+                    if c.qname == "w:r" {
+                        let r = parse_run(c, false);
+                        append_run_visible_text(&r, s);
                     }
                 }
-                InlineNode::Deleted { meta, runs, .. } => {
-                    mask.insert_flag(BlockSummaryMask::HAS_DEL);
-                    mask.insert_bloom_token(&meta.author);
-                    for r in runs {
-                        index_run_into_mask(r, &mut mask);
+            }
+            InlineNode::Opaque(el)
+                if el.local_name() == "oMath" || el.local_name() == "oMathPara" =>
+            {
+                let mt = extract_omml_plain_tokens(el);
+                if !mt.is_empty() {
+                    if !s.is_empty() && !s.ends_with(' ') {
+                        s.push(' ');
                     }
+                    s.push_str(&mt);
                 }
-                InlineNode::MovedFrom { meta, runs, .. }
-                | InlineNode::MovedTo { meta, runs, .. } => {
-                    mask.insert_flag(BlockSummaryMask::HAS_MOVE);
-                    mask.insert_bloom_token(&meta.author);
-                    for r in runs {
-                        index_run_into_mask(r, &mut mask);
+            }
+            _ => {}
+        }
+    }
+}
+
+fn index_inlines_into_mask(inlines: &[InlineNode], mask: &mut BlockSummaryMask) {
+    for node in inlines {
+        match node {
+            InlineNode::Run(r) => index_run_into_mask(r, mask),
+            InlineNode::Inserted { meta, runs, .. } => {
+                mask.insert_flag(BlockSummaryMask::HAS_INS);
+                mask.insert_bloom_token(&meta.author);
+                for r in runs {
+                    index_run_into_mask(r, mask);
+                }
+            }
+            InlineNode::Deleted { meta, runs, .. } => {
+                mask.insert_flag(BlockSummaryMask::HAS_DEL);
+                mask.insert_bloom_token(&meta.author);
+                for r in runs {
+                    index_run_into_mask(r, mask);
+                }
+            }
+            InlineNode::MovedFrom { meta, runs, .. } | InlineNode::MovedTo { meta, runs, .. } => {
+                mask.insert_flag(BlockSummaryMask::HAS_MOVE);
+                mask.insert_bloom_token(&meta.author);
+                for r in runs {
+                    index_run_into_mask(r, mask);
+                }
+            }
+            InlineNode::BookmarkStart { name, .. } => {
+                mask.insert_flag(BlockSummaryMask::HAS_BOOKMARK);
+                mask.insert_bloom_token(name);
+            }
+            InlineNode::BookmarkEnd { .. } => {
+                mask.insert_flag(BlockSummaryMask::HAS_BOOKMARK);
+            }
+            InlineNode::CommentRangeStart { id, .. } | InlineNode::CommentRangeEnd { id, .. } => {
+                mask.insert_flag(BlockSummaryMask::HAS_COMMENT);
+                mask.insert_bloom_token(id);
+            }
+            InlineNode::Hyperlink(hl) => {
+                mask.insert_flag(BlockSummaryMask::HAS_HYPERLINK);
+                if let Some(a) = &hl.anchor {
+                    mask.insert_bloom_token(a);
+                }
+                index_inlines_into_mask(&hl.children, mask);
+            }
+            InlineNode::SimpleField(fld) => {
+                mask.insert_flag(BlockSummaryMask::HAS_FIELD);
+                mask.insert_bloom_text(&fld.instr);
+                index_inlines_into_mask(&fld.children, mask);
+            }
+            InlineNode::Sdt(sdt) => {
+                if let Some(t) = sdt.tag() {
+                    mask.insert_bloom_token(t);
+                }
+                if let Some(a) = sdt.alias() {
+                    mask.insert_bloom_token(a);
+                }
+                index_inlines_into_mask(&sdt.children, mask);
+            }
+            InlineNode::SmartTag(st) => {
+                mask.insert_bloom_token(&st.element);
+                index_inlines_into_mask(&st.children, mask);
+            }
+            InlineNode::Opaque(el) => {
+                if el.qname == "w:hyperlink" {
+                    mask.insert_flag(BlockSummaryMask::HAS_HYPERLINK);
+                    for c in el.child_elements() {
+                        if c.qname == "w:r" {
+                            index_run_into_mask(&parse_run(c, false), mask);
+                        }
                     }
-                }
-                InlineNode::BookmarkStart { name, .. } => {
-                    mask.insert_flag(BlockSummaryMask::HAS_BOOKMARK);
-                    mask.insert_bloom_token(name);
-                }
-                InlineNode::BookmarkEnd { .. } => {
-                    mask.insert_flag(BlockSummaryMask::HAS_BOOKMARK);
-                }
-                InlineNode::CommentRangeStart { id, .. }
-                | InlineNode::CommentRangeEnd { id, .. } => {
-                    mask.insert_flag(BlockSummaryMask::HAS_COMMENT);
-                    mask.insert_bloom_token(id);
-                }
-                InlineNode::Opaque(el) => {
-                    if el.qname == "w:hyperlink" {
-                        mask.insert_flag(BlockSummaryMask::HAS_HYPERLINK);
-                        for c in el.child_elements() {
-                            if c.qname == "w:r" {
-                                index_run_into_mask(&parse_run(c, false), &mut mask);
-                            }
+                } else if el.qname == "w:fldSimple" {
+                    mask.insert_flag(BlockSummaryMask::HAS_FIELD);
+                    for c in el.child_elements() {
+                        if c.qname == "w:r" {
+                            index_run_into_mask(&parse_run(c, false), mask);
                         }
-                    } else if el.qname == "w:fldSimple" {
-                        mask.insert_flag(BlockSummaryMask::HAS_FIELD);
-                        for c in el.child_elements() {
-                            if c.qname == "w:r" {
-                                index_run_into_mask(&parse_run(c, false), &mut mask);
-                            }
-                        }
-                    } else if el.local_name() == "oMathPara" || el.local_name() == "oMath" {
-                        let flags = if el.local_name() == "oMathPara" {
-                            BlockSummaryMask::HAS_OMATH | BlockSummaryMask::HAS_OMATH_PARA
-                        } else {
-                            BlockSummaryMask::HAS_OMATH
-                        };
-                        mask.insert_flag(flags);
-                        let mt = extract_omml_plain_tokens(el);
-                        mask.insert_bloom_text(&mt);
-                        if mt.chars().any(|c| ('\u{AC00}'..='\u{D7AF}').contains(&c)) {
-                            mask.insert_flag(BlockSummaryMask::HAS_HANGUL);
-                        }
+                    }
+                } else if el.local_name() == "oMathPara" || el.local_name() == "oMath" {
+                    let flags = if el.local_name() == "oMathPara" {
+                        BlockSummaryMask::HAS_OMATH | BlockSummaryMask::HAS_OMATH_PARA
+                    } else {
+                        BlockSummaryMask::HAS_OMATH
+                    };
+                    mask.insert_flag(flags);
+                    let mt = extract_omml_plain_tokens(el);
+                    mask.insert_bloom_text(&mt);
+                    if mt.chars().any(|c| ('\u{AC00}'..='\u{D7AF}').contains(&c)) {
+                        mask.insert_flag(BlockSummaryMask::HAS_HANGUL);
                     }
                 }
             }
         }
-        self.summary_mask = mask;
-        self.content_hash = compute_paragraph_fast_hash(self);
     }
 }
 
@@ -1282,10 +1690,137 @@ fn compute_paragraph_fast_hash(p: &Paragraph) -> u64 {
                 9u8.hash(&mut h);
                 id.hash(&mut h);
             }
+            InlineNode::Hyperlink(hl) => {
+                13u8.hash(&mut h);
+                hl.r_id.hash(&mut h);
+                hl.anchor.hash(&mut h);
+                hl.tooltip.hash(&mut h);
+                hash_model_inlines(&hl.children, &mut h);
+            }
+            InlineNode::SimpleField(fld) => {
+                14u8.hash(&mut h);
+                fld.instr.hash(&mut h);
+                fld.fld_lock.hash(&mut h);
+                fld.dirty.hash(&mut h);
+                hash_model_inlines(&fld.children, &mut h);
+            }
+            InlineNode::Sdt(sdt) => {
+                15u8.hash(&mut h);
+                if let Some(pr) = &sdt.sdt_pr {
+                    hash_model_xml_el(pr, &mut h);
+                }
+                hash_model_inlines(&sdt.children, &mut h);
+            }
+            InlineNode::SmartTag(st) => {
+                16u8.hash(&mut h);
+                st.uri.hash(&mut h);
+                st.element.hash(&mut h);
+                hash_model_inlines(&st.children, &mut h);
+            }
             InlineNode::Opaque(el) => {
                 12u8.hash(&mut h);
                 hash_model_xml_el(el, &mut h);
             }
+        }
+    }
+    let out = h.finish();
+    if out == 0 {
+        1
+    } else {
+        out
+    }
+}
+
+fn hash_model_inlines(inlines: &[InlineNode], h: &mut ModelFxHasher64) {
+    inlines.len().hash(h);
+    for node in inlines {
+        match node {
+            InlineNode::Run(r) => {
+                0u8.hash(h);
+                hash_model_runs(std::slice::from_ref(r), h);
+            }
+            InlineNode::Inserted { meta, runs, .. } => {
+                1u8.hash(h);
+                meta.author.hash(h);
+                hash_model_runs(runs, h);
+            }
+            InlineNode::Deleted { meta, runs, .. } => {
+                2u8.hash(h);
+                meta.author.hash(h);
+                hash_model_runs(runs, h);
+            }
+            InlineNode::MovedFrom { meta, runs, .. } => {
+                3u8.hash(h);
+                meta.author.hash(h);
+                hash_model_runs(runs, h);
+            }
+            InlineNode::MovedTo { meta, runs, .. } => {
+                4u8.hash(h);
+                meta.author.hash(h);
+                hash_model_runs(runs, h);
+            }
+            InlineNode::BookmarkStart { id, name, .. } => {
+                6u8.hash(h);
+                id.hash(h);
+                name.hash(h);
+            }
+            InlineNode::BookmarkEnd { id, .. } => {
+                7u8.hash(h);
+                id.hash(h);
+            }
+            InlineNode::CommentRangeStart { id, .. } => {
+                8u8.hash(h);
+                id.hash(h);
+            }
+            InlineNode::CommentRangeEnd { id, .. } => {
+                9u8.hash(h);
+                id.hash(h);
+            }
+            InlineNode::Hyperlink(hl) => {
+                13u8.hash(h);
+                hl.r_id.hash(h);
+                hl.anchor.hash(h);
+                hash_model_inlines(&hl.children, h);
+            }
+            InlineNode::SimpleField(fld) => {
+                14u8.hash(h);
+                fld.instr.hash(h);
+                hash_model_inlines(&fld.children, h);
+            }
+            InlineNode::Sdt(sdt) => {
+                15u8.hash(h);
+                if let Some(pr) = &sdt.sdt_pr {
+                    hash_model_xml_el(pr, h);
+                }
+                hash_model_inlines(&sdt.children, h);
+            }
+            InlineNode::SmartTag(st) => {
+                16u8.hash(h);
+                st.element.hash(h);
+                hash_model_inlines(&st.children, h);
+            }
+            InlineNode::Opaque(el) => {
+                12u8.hash(h);
+                hash_model_xml_el(el, h);
+            }
+        }
+    }
+}
+
+fn compute_block_sdt_fast_hash(sdt: &BlockSdt) -> u64 {
+    let mut h = ModelFxHasher64::new();
+    4u8.hash(&mut h);
+    sdt.summary_mask.0.hash(&mut h);
+    if let Some(pr) = &sdt.sdt_pr {
+        hash_model_xml_el(pr, &mut h);
+    }
+    sdt.blocks.len().hash(&mut h);
+    for b in &sdt.blocks {
+        match b {
+            Block::Paragraph(p) => p.content_hash.hash(&mut h),
+            Block::Table(t) => t.content_hash.hash(&mut h),
+            Block::Sdt(inner) => inner.content_hash.hash(&mut h),
+            Block::Opaque(el) => hash_model_xml_el(el, &mut h),
         }
     }
     let out = h.finish();
@@ -1322,6 +1857,7 @@ fn compute_table_fast_hash(t: &Table) -> u64 {
                 match cb {
                     Block::Paragraph(cp) => cp.content_hash.hash(&mut h),
                     Block::Table(ct) => ct.content_hash.hash(&mut h),
+                    Block::Sdt(cs) => cs.content_hash.hash(&mut h),
                     Block::Opaque(el) => hash_model_xml_el(el, &mut h),
                 }
             }
@@ -1359,6 +1895,15 @@ impl WordDocument {
                             }
                         }
                         out.push('\n');
+                    }
+                }
+                Block::Sdt(sdt) => {
+                    let t = sdt.plain_text();
+                    if !t.is_empty() {
+                        if !out.is_empty() {
+                            out.push('\n');
+                        }
+                        out.push_str(&t);
                     }
                 }
                 Block::Opaque(_) => {}

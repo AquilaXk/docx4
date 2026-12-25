@@ -15,14 +15,16 @@
 
 use std::fmt;
 
-pub mod aes;
-pub mod agile;
-pub mod bigint_rsa;
-pub mod ctr_gcm;
-pub mod doc_protect;
+mod aes;
+mod agile;
+mod bigint_rsa;
+mod ctr_gcm;
+mod doc_protect;
+#[doc(hidden)]
 pub mod keywrap_modes;
-pub mod sha;
-pub mod standard;
+mod sha;
+mod standard;
+#[doc(hidden)]
 pub mod xmldsig;
 
 pub use aes::AesCipher;

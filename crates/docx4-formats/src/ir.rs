@@ -170,6 +170,31 @@ fn docx_bytes_to_ir_inner(docx_bytes: &[u8]) -> Result<IntermediateDoc, String> 
                     source_lines: None,
                 });
             }
+            Block::Sdt(sdt) => {
+                for cb in &sdt.blocks {
+                    if let Block::Paragraph(p) = cb {
+                        let spans = extract_para_spans(&p.inlines, &fn_map);
+                        if !spans.is_empty() {
+                            ir.blocks.push(IrBlock::Paragraph {
+                                heading_level: infer_heading_level(&p.props),
+                                list_ordered: p.props.num_id.and_then(|nid| {
+                                    if nid <= 0 {
+                                        None
+                                    } else {
+                                        Some(nid % 2 == 1)
+                                    }
+                                }),
+                                list_level: p.props.num_ilvl.unwrap_or(0).clamp(0, 8),
+                                blockquote: false,
+                                code_block_lang: None,
+                                align: p.props.justification.unwrap_or(Justification::Start),
+                                spans,
+                                source_lines: None,
+                            });
+                        }
+                    }
+                }
+            }
             Block::Opaque(el) => {
                 if el.local_name() == "oMathPara" {
                     if let Some(mp) = parse_omath_para(el) {
@@ -294,6 +319,31 @@ fn extract_para_spans(
             InlineNode::Inserted { runs, .. } | InlineNode::MovedTo { runs, .. } => {
                 let wrapped: Vec<InlineNode> = runs.iter().cloned().map(InlineNode::Run).collect();
                 out.extend(extract_para_spans(&wrapped, fn_map));
+            }
+            InlineNode::Hyperlink(hl) => {
+                let txt = hl.plain_text();
+                if !txt.is_empty() {
+                    out.push(RichSpan {
+                        text: txt,
+                        underline: true,
+                        link_url: Some(
+                            hl.anchor
+                                .as_ref()
+                                .map(|a| format!("#{}", a))
+                                .unwrap_or_else(|| "https://example.org".to_string()),
+                        ),
+                        ..RichSpan::default()
+                    });
+                }
+            }
+            InlineNode::SimpleField(fld) => {
+                out.extend(extract_para_spans(&fld.children, fn_map));
+            }
+            InlineNode::Sdt(sdt) => {
+                out.extend(extract_para_spans(&sdt.children, fn_map));
+            }
+            InlineNode::SmartTag(st) => {
+                out.extend(extract_para_spans(&st.children, fn_map));
             }
             InlineNode::Opaque(el) => {
                 if el.local_name() == "hyperlink" {
@@ -755,7 +805,7 @@ fn default_numbering_xml() -> String {
     )
 }
 
-pub fn unpack_zip_entries(
+pub(crate) fn unpack_zip_entries(
     zip_bytes: &[u8],
 ) -> Result<std::collections::BTreeMap<String, Vec<u8>>, crate::FormatError> {
     unpack_zip_entries_inner(zip_bytes).map_err(crate::FormatError::from)
@@ -785,6 +835,6 @@ fn unpack_zip_entries_inner(
     Ok(map)
 }
 
-pub fn pack_zip_entries(entries: &[(String, Vec<u8>, bool)]) -> Vec<u8> {
+pub(crate) fn pack_zip_entries(entries: &[(String, Vec<u8>, bool)]) -> Vec<u8> {
     build_zip_from_named_parts(entries)
 }

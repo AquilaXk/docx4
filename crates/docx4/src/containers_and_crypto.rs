@@ -128,7 +128,7 @@ impl Docx {
         })
     }
 
-    pub fn open_flat_opc_xml(xml_bytes: &[u8]) -> Result<Self, DocxDiagnostic> {
+    pub(crate) fn open_flat_opc_xml(xml_bytes: &[u8]) -> Result<Self, DocxDiagnostic> {
         let zip = flat_opc_xml_to_docx_zip(xml_bytes).map_err(|m| DocxDiagnostic {
             code: "E_FLAT_OPC_OPEN",
             part: None,
@@ -148,7 +148,7 @@ impl Docx {
         })
     }
 
-    pub fn open_wordml_2003_xml(xml_bytes: &[u8]) -> Result<Self, DocxDiagnostic> {
+    pub(crate) fn open_wordml_2003_xml(xml_bytes: &[u8]) -> Result<Self, DocxDiagnostic> {
         let zip = wordml_2003_xml_to_docx_zip(xml_bytes).map_err(|m| DocxDiagnostic {
             code: "E_WORDML_2003_OPEN",
             part: None,

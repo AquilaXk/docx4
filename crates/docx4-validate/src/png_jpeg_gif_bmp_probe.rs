@@ -392,7 +392,7 @@ pub fn probe_bmp_stream_deep(bytes: &[u8]) -> Result<RasterStreamDiagnostic, &'s
     })
 }
 
-pub fn validate_package_raster_streams(
+pub(crate) fn validate_package_raster_streams(
     pkg: &OpcPackage,
     rep: &mut ValidationReport,
 ) -> Vec<(String, RasterStreamDiagnostic)> {

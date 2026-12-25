@@ -81,7 +81,7 @@ pub struct WrappedMathLayout {
 }
 
 /// Classifies the break opportunity offered by a single `MathNode`.
-pub fn classify_node_break_opportunity(node: &MathNode) -> (BreakOpportunityKind, i64) {
+pub(crate) fn classify_node_break_opportunity(node: &MathNode) -> (BreakOpportunityKind, i64) {
     let MathNode::Run(r) = node else {
         return (BreakOpportunityKind::None, 10_000);
     };
@@ -102,7 +102,7 @@ pub fn classify_node_break_opportunity(node: &MathNode) -> (BreakOpportunityKind
 }
 
 /// Splits compound runs containing top-level relation/binary operators into atomic breakable nodes.
-pub fn expand_breakable_top_nodes(nodes: &[MathNode]) -> Vec<MathNode> {
+pub(crate) fn expand_breakable_top_nodes(nodes: &[MathNode]) -> Vec<MathNode> {
     let mut out = Vec::with_capacity(nodes.len() * 2);
     for node in nodes {
         match node {

@@ -125,7 +125,7 @@ fn extract_jpeg_exif_dpi_icc(
     }
 }
 
-pub fn parse_exif_orientation_tag(tiff_buf: &[u8]) -> Option<u16> {
+pub(crate) fn parse_exif_orientation_tag(tiff_buf: &[u8]) -> Option<u16> {
     if tiff_buf.len() < 8 {
         return None;
     }

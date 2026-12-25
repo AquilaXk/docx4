@@ -2,7 +2,7 @@
 
 use crate::{JsonVal, MCP_TOOLS_19};
 
-pub fn build_mcp_tool_json_schema(tool_name: &str) -> Option<JsonVal> {
+pub(crate) fn build_mcp_tool_json_schema(tool_name: &str) -> Option<JsonVal> {
     if !MCP_TOOLS_19.contains(&tool_name) {
         return None;
     }

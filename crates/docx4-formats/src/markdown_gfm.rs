@@ -588,7 +588,7 @@ fn parse_md_list_marker(raw: &str) -> Option<(bool, u8, &str)> {
     None
 }
 
-pub fn parse_md_inline_spans(
+pub(crate) fn parse_md_inline_spans(
     s: &str,
     fn_defs: &BTreeMap<String, String>,
     ref_links: &BTreeMap<String, String>,

@@ -115,7 +115,7 @@ pub fn select_indefinite_article(next_word: &str) -> &'static str {
 }
 
 /// Returns true when `word` begins with a vowel sound in standard English pronunciation.
-pub fn has_vowel_phonetic_onset(word: &str) -> bool {
+pub(crate) fn has_vowel_phonetic_onset(word: &str) -> bool {
     let trimmed = word.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '-');
     if trimmed.is_empty() {
         return false;

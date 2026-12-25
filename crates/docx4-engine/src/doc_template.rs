@@ -19,7 +19,7 @@ pub enum TemplateValue {
 }
 
 impl TemplateValue {
-    pub fn is_truthy(&self) -> bool {
+    pub(crate) fn is_truthy(&self) -> bool {
         match self {
             Self::Null => false,
             Self::Bool(b) => *b,
@@ -30,7 +30,7 @@ impl TemplateValue {
         }
     }
 
-    pub fn render_scalar(&self) -> String {
+    pub(crate) fn render_scalar(&self) -> String {
         match self {
             Self::Null => String::new(),
             Self::Bool(b) => if *b { "true" } else { "false" }.to_string(),
@@ -313,6 +313,17 @@ pub fn render_document_template(
                                     &mut stats.placeholders_replaced,
                                 ),
                                 Block::Table(it) => render_table_in_place(it, ctx, &mut stats),
+                                Block::Sdt(s) => {
+                                    for cb in &mut s.blocks {
+                                        if let Block::Paragraph(p) = cb {
+                                            render_paragraph_in_place(
+                                                p,
+                                                ctx,
+                                                &mut stats.placeholders_replaced,
+                                            );
+                                        }
+                                    }
+                                }
                                 Block::Opaque(_) => {}
                             }
                             out_blocks.push(inner);
@@ -337,6 +348,13 @@ pub fn render_document_template(
                 render_paragraph_in_place(p, ctx, &mut stats.placeholders_replaced)
             }
             Block::Table(t) => render_table_in_place(t, ctx, &mut stats),
+            Block::Sdt(s) => {
+                for cb in &mut s.blocks {
+                    if let Block::Paragraph(p) = cb {
+                        render_paragraph_in_place(p, ctx, &mut stats.placeholders_replaced);
+                    }
+                }
+            }
             Block::Opaque(_) => {}
         }
         out_blocks.push(cloned);

@@ -277,6 +277,8 @@ pub struct DocPapProps {
     pub dxa_first_line: i32,
     pub dya_before: u32,
     pub dya_after: u32,
+    pub dya_before_set: bool,
+    pub dya_after_set: bool,
     pub dya_line: Option<(i16, bool)>,
     pub shading_fill_hex: Option<String>,
     pub cell_widths_twip: Vec<i32>,
@@ -485,9 +487,11 @@ impl DocPapProps {
                 }
                 0xA413 if op.len() >= 2 => {
                     self.dya_before = u16::from_le_bytes([op[0], op[1]]) as u32;
+                    self.dya_before_set = true;
                 }
                 0xA414 if op.len() >= 2 => {
                     self.dya_after = u16::from_le_bytes([op[0], op[1]]) as u32;
+                    self.dya_after_set = true;
                 }
                 0x6412 if op.len() >= 4 => {
                     let dya = i16::from_le_bytes([op[0], op[1]]);
