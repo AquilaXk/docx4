@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "package": "docx4-web",
   "version": "0.7.0",
-  "commit": "635070ab4990e00ca0efac103e5992cbf1d67964",
+  "commit": "c592bcf37208891fa47409dddb3973a18d7d3e58",
   "rustToolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
   "rustflags": "--remap-path-prefix=$WORKSPACE=/workspace",
   "buildCommand": "CARGO_BUILD_JOBS=2 cargo build -p docx4-wasm --target wasm32-unknown-unknown --release --locked",
@@ -11,8 +11,8 @@
   "artifacts": [
     {
       "path": "docx4_wasm.wasm",
-      "bytes": 3025282,
-      "sha256": "c783a047b2ae3d76c97d40b1ae99b0805d7ed88758aeec4db512523aed903fe8"
+      "bytes": 3233561,
+      "sha256": "98368878931ede3638c95c9e60c06a3841720f44772d8c29786e6ca784ed03aa"
     },
     {
       "path": "dist/adapters/custom-element.d.ts",

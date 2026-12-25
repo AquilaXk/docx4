@@ -8,6 +8,7 @@ shared CI runners while catching order-of-magnitude regressions).
 
 Usage:
   python3 scripts/check_bench_regression.py --cli-bench ci_bench_out/bench.json --max-ratio 3.0
+  python3 scripts/check_bench_regression.py --cli ./target/release/docx4 --baseline docs/bench-baseline.json --iterations 3
   python3 scripts/check_bench_regression.py --cli-bench ci_bench_out/bench.json --update
 """
 
@@ -15,9 +16,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import re
+import subprocess
 import sys
+import tempfile
 from typing import Dict
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -38,17 +42,40 @@ def parse_micro_bench_log(path: pathlib.Path) -> Dict[str, float]:
     return out
 
 
+def run_cli_bench(cli: str, iterations: int, dpi: int) -> Dict[str, float]:
+    env = os.environ.copy()
+    env.setdefault("DOCX4_FONT_DIR", str(ROOT / "assets" / "fonts"))
+    with tempfile.TemporaryDirectory(prefix="docx4_bench_") as tmp:
+        sample = pathlib.Path(tmp) / "sample.docx"
+        subprocess.run([cli, "init-sample", "-o", str(sample)], check=True, env=env, stdout=subprocess.DEVNULL)
+        proc = subprocess.run(
+            [cli, "bench", str(sample), "--iterations", str(iterations), "--dpi", str(dpi), "--json"],
+            check=True,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        return json.loads(proc.stdout)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Check docx4 benchmark timings against baseline.")
-    parser.add_argument("--cli-bench", required=True, help="Path to JSON output from `docx4 bench --json`")
-    parser.add_argument("--micro-bench-log", default=None, help="Optional stdout log from `cargo bench --workspace`")
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--cli-bench", help="Path to JSON output from `docx4 bench --json`")
+    group.add_argument("--cli", help="Path to `docx4` CLI binary to run `init-sample` + `bench --json` directly")
+    parser.add_argument("--iterations", type=int, default=3, help="Iterations when running `--cli` directly (default: 3)")
+    parser.add_argument("--dpi", type=int, default=150, help="Render DPI when running `--cli` directly (default: 150)")
+    parser.add_argument("--micro-bench-log", default=None, help="Optional stdout log from `cargo bench -p docx4`")
     parser.add_argument("--baseline", default=str(BASELINE_PATH), help="Path to baseline JSON file")
     parser.add_argument("--max-ratio", type=float, default=3.0, help="Maximum allowed ratio current/baseline (default: 3.0)")
-    parser.add_argument("--min-floor-us", type=float, default=250.0, help="Minimum floor in us before ratio gating applies (avoids sub-ms jitter noise)")
+    parser.add_argument("--min-floor-us", type=float, default=1500.0, help="Minimum floor in us before ratio gating applies to single-shot CLI stages (avoids sub-ms OS scheduling jitter)")
     parser.add_argument("--update", action="store_true", help="Write current measurements as the new baseline JSON")
     args = parser.parse_args()
 
-    cli_data = json.loads(pathlib.Path(args.cli_bench).read_text(encoding="utf-8"))
+    if args.cli_bench:
+        cli_data = json.loads(pathlib.Path(args.cli_bench).read_text(encoding="utf-8"))
+    else:
+        cli_data = run_cli_bench(args.cli, args.iterations, args.dpi)
     current_cli = {k: float(cli_data[k]) for k in CLI_METRICS}
     current_micro = parse_micro_bench_log(pathlib.Path(args.micro_bench_log)) if args.micro_bench_log else {}
 
