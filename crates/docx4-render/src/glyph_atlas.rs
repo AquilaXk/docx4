@@ -108,6 +108,9 @@ pub struct GlyphAtlasStats {
 
 const MORTON_TILE_SHIFT: u32 = 4;
 const MORTON_TILE_DIM: u32 = 1 << MORTON_TILE_SHIFT;
+const MORTON_4BIT_LUT: [u8; 16] = [
+    0x00, 0x01, 0x04, 0x05, 0x10, 0x11, 0x14, 0x15, 0x40, 0x41, 0x44, 0x45, 0x50, 0x51, 0x54, 0x55,
+];
 
 /// Single-channel alpha glyph atlas supporting linear and Morton Z-order tiled storage,
 /// shelf bin-packing, O(1) lookup, and deterministic LRU eviction.
@@ -316,19 +319,79 @@ impl MortonGlyphAtlas {
         match self.layout {
             AtlasLayoutMode::Linear => (y as usize) * (self.width as usize) + (x as usize),
             AtlasLayoutMode::MortonZOrder => {
-                morton_tiled_offset(x, y, MORTON_TILE_SHIFT, self.blocks_per_row)
+                let bx = (x >> MORTON_TILE_SHIFT) as usize;
+                let by = (y >> MORTON_TILE_SHIFT) as usize;
+                let lx = MORTON_4BIT_LUT[(x & 15) as usize] as usize;
+                let ly = (MORTON_4BIT_LUT[(y & 15) as usize] as usize) << 1;
+                ((by * (self.blocks_per_row as usize) + bx) << 8) | lx | ly
             }
         }
     }
 
     fn write_mask_pixels(&mut self, ax: u32, ay: u32, w: u32, h: u32, alpha: &[u8]) {
-        for dy in 0..h {
-            let src_row = (dy as usize) * (w as usize);
-            for dx in 0..w {
-                let a = alpha.get(src_row + (dx as usize)).copied().unwrap_or(0);
-                let idx = self.texel_index(ax + dx, ay + dy);
-                if let Some(cell) = self.alpha_tex.get_mut(idx) {
-                    *cell = a;
+        let max_w = (w as usize).min((self.width as usize).saturating_sub(ax as usize));
+        let max_h = (h as usize).min((self.height as usize).saturating_sub(ay as usize));
+        if max_w == 0 || max_h == 0 {
+            return;
+        }
+        let src_stride = w as usize;
+        match self.layout {
+            AtlasLayoutMode::Linear => {
+                let dst_stride = self.width as usize;
+                for dy in 0..max_h {
+                    let src_start = dy * src_stride;
+                    let src_end = (src_start + max_w).min(alpha.len());
+                    if src_start >= src_end {
+                        break;
+                    }
+                    let copy_len = src_end - src_start;
+                    let dst_start = ((ay as usize) + dy) * dst_stride + (ax as usize);
+                    if let Some(dst_row) = self.alpha_tex.get_mut(dst_start..dst_start + copy_len) {
+                        dst_row.copy_from_slice(&alpha[src_start..src_end]);
+                    }
+                }
+            }
+            AtlasLayoutMode::MortonZOrder => {
+                let blocks_per_row = self.blocks_per_row as usize;
+                let ax_u = ax as usize;
+                let mut x_tile_offsets = [0usize; 64];
+                let use_stack_x = max_w <= x_tile_offsets.len();
+                if use_stack_x {
+                    for (dx, slot) in x_tile_offsets.iter_mut().take(max_w).enumerate() {
+                        let x = ax_u + dx;
+                        *slot =
+                            ((x >> MORTON_TILE_SHIFT) << 8) | (MORTON_4BIT_LUT[x & 15] as usize);
+                    }
+                }
+                for dy in 0..max_h {
+                    let src_start = dy * src_stride;
+                    let src_end = (src_start + max_w).min(alpha.len());
+                    if src_start >= src_end {
+                        break;
+                    }
+                    let y = (ay as usize) + dy;
+                    let row_base = ((y >> MORTON_TILE_SHIFT) * blocks_per_row) << 8;
+                    let ly = (MORTON_4BIT_LUT[y & 15] as usize) << 1;
+                    let y_off = row_base | ly;
+                    let src_row = &alpha[src_start..src_end];
+                    if use_stack_x {
+                        for (&a, &x_off) in src_row.iter().zip(x_tile_offsets.iter()) {
+                            let idx = y_off + x_off;
+                            if let Some(cell) = self.alpha_tex.get_mut(idx) {
+                                *cell = a;
+                            }
+                        }
+                    } else {
+                        for (dx, &a) in src_row.iter().enumerate() {
+                            let x = ax_u + dx;
+                            let idx = y_off
+                                + (((x >> MORTON_TILE_SHIFT) << 8)
+                                    | (MORTON_4BIT_LUT[x & 15] as usize));
+                            if let Some(cell) = self.alpha_tex.get_mut(idx) {
+                                *cell = a;
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "default_max_ratio": 2.0,
   "min_floor_us": 250.0,
   "cli_sample_bench_us": {
@@ -15,5 +15,23 @@
     "swar_xml_scan_utf8_unescape_32kb": 78.71,
     "morton_atlas_512_and_dirty_bitboard": 142.12,
     "doc_query_optimizer_200p_selector": 83.62
+  },
+  "platforms": {
+    "linux": {
+      "cli_sample_bench_us": {
+        "open_us": 580.0,
+        "layout_avg_us": 1760.0,
+        "query_us": 170.0,
+        "render_p1_us": 12419.0
+      },
+      "micro_bench_median_us": {
+        "parse_200p_docx": 992.55,
+        "incremental_relayout_tail_200p": 4.03,
+        "style_bitmask_64bit_10k": 768.16,
+        "swar_xml_scan_utf8_unescape_32kb": 78.71,
+        "morton_atlas_512_and_dirty_bitboard": 240.0,
+        "doc_query_optimizer_200p_selector": 83.62
+      }
+    }
   }
 }

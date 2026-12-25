@@ -85,6 +85,11 @@ def main() -> int:
     parser.add_argument("--write-json", default=None, help="Optional path to write the aggregated median CLI bench JSON")
     parser.add_argument("--micro-bench-log", default=None, help="Optional stdout log from `cargo bench -p docx4`")
     parser.add_argument("--baseline", default=str(BASELINE_PATH), help="Path to baseline JSON file")
+    parser.add_argument(
+        "--platform",
+        default="auto",
+        help="Platform baseline profile (auto, linux, darwin, default; default: auto)",
+    )
     parser.add_argument("--max-ratio", type=float, default=2.0, help="Maximum allowed ratio current/baseline (default: 2.0)")
     parser.add_argument("--min-floor-us", type=float, default=1500.0, help="Minimum floor in us before ratio gating applies to single-shot CLI stages (avoids sub-ms OS scheduling jitter)")
     parser.add_argument("--update", action="store_true", help="Write current measurements as the new baseline JSON")
@@ -126,8 +131,30 @@ def main() -> int:
         return 1
 
     baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
-    base_cli: Dict[str, float] = baseline.get("cli_sample_bench_us", {})
-    base_micro: Dict[str, float] = baseline.get("micro_bench_median_us", {})
+    platform_key = args.platform
+    if platform_key == "auto":
+        if sys.platform.startswith("linux"):
+            platform_key = "linux"
+        elif sys.platform == "darwin":
+            platform_key = "darwin"
+        else:
+            platform_key = "default"
+    platforms = baseline.get("platforms", {})
+    profile = platforms.get(platform_key) if isinstance(platforms, dict) else None
+    if isinstance(profile, dict):
+        base_cli: Dict[str, float] = {
+            **baseline.get("cli_sample_bench_us", {}),
+            **profile.get("cli_sample_bench_us", {}),
+        }
+        base_micro: Dict[str, float] = {
+            **baseline.get("micro_bench_median_us", {}),
+            **profile.get("micro_bench_median_us", {}),
+        }
+        active_profile = platform_key
+    else:
+        base_cli = baseline.get("cli_sample_bench_us", {})
+        base_micro = baseline.get("micro_bench_median_us", {})
+        active_profile = "default"
 
     failures = []
     print("| Metric | Baseline (us) | Current (us) | Limit (us) | Ratio | Status |")
@@ -162,7 +189,7 @@ def main() -> int:
             print(f"FAIL: {f}", file=sys.stderr)
         return 1
 
-    print(f"BENCH_REGRESSION_GATE=PASS max_ratio={args.max_ratio}x checked_cli={len(current_cli)} checked_micro={len(current_micro)}")
+    print(f"BENCH_REGRESSION_GATE=PASS profile={active_profile} max_ratio={args.max_ratio}x checked_cli={len(current_cli)} checked_micro={len(current_micro)}")
     return 0
 
 
