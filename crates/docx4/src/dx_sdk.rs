@@ -16,10 +16,22 @@ use crate::{Docx, DocxDiagnostic, PdfExportOptions};
 
 /// Contextual source location span inside an OPC/XML package for actionable diagnostics.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct DocxErrorSpan {
     pub part: String,
     pub byte_offset: Option<usize>,
     pub element_path: Option<String>,
+}
+
+impl DocxErrorSpan {
+    /// Creates a new diagnostic span targeting the given OPC part path.
+    pub fn new(part: impl Into<String>) -> Self {
+        Self {
+            part: part.into(),
+            byte_offset: None,
+            element_path: None,
+        }
+    }
 }
 
 /// Rich structured error carrying machine code, optional OPC/XML location span, message, and fix hint.
@@ -95,6 +107,7 @@ impl From<DocxDiagnostic> for DocxError {
 
 /// Ergonomic rendering configuration unifying DPI, threads, markup mode, and page range.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct RenderOptions {
     pub dpi: u32,
     pub threads: usize,
@@ -139,6 +152,18 @@ impl RenderOptions {
 }
 
 /// Fluent builder for constructing typed `Paragraph` blocks without hand-authoring XML.
+///
+/// # Examples
+///
+/// ```
+/// use docx4::ParagraphBuilder;
+///
+/// let para = ParagraphBuilder::new()
+///     .style_id("Heading1")
+///     .text("Executive Summary")
+///     .build();
+/// assert_eq!(para.plain_text(), "Executive Summary");
+/// ```
 #[derive(Debug, Clone, Default)]
 pub struct ParagraphBuilder {
     para: Paragraph,

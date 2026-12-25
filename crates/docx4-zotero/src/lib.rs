@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+//! Loopback citation wire-protocol bridge and CSL processor for managing bibliography
+//! fields in `docx4` documents.
 
 #![forbid(unsafe_code)]
 

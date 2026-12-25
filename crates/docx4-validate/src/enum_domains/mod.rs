@@ -31,7 +31,22 @@ pub use drawing_math::{
     MathStyleKind, MultiLevelKind, NotePlacementKind, NoteSpecialKind, NumberFormatKind,
     RubyAlignMode, SdtLockMode, WrapTextSide,
 };
-pub use wordml::*;
+pub use wordml::{
+    validate_border_line_style_value, validate_break_clear_side_value, validate_break_kind_value,
+    validate_emphasis_mark_kind_value, validate_highlight_color_name_value,
+    validate_line_spacing_rule_value, validate_merge_cell_mode_value,
+    validate_page_orient_kind_value, validate_paragraph_align_value,
+    validate_run_vertical_align_value, validate_section_start_kind_value,
+    validate_shading_pattern_value, validate_style_category_value, validate_tab_leader_kind_value,
+    validate_tab_stop_kind_value, validate_table_layout_mode_value,
+    validate_table_width_unit_value, validate_text_flow_direction_value,
+    validate_theme_color_slot_value, validate_underline_pattern_value,
+    validate_vertical_justify_value, BorderLineStyle, BreakClearSide, BreakKind, EmphasisMarkKind,
+    HighlightColorName, LineSpacingRule, MergeCellMode, PageOrientKind, ParagraphAlign,
+    RunVerticalAlign, SectionStartKind, ShadingPattern, StyleCategory, TabLeaderKind, TabStopKind,
+    TableLayoutMode, TableWidthUnit, TextFlowDirection, ThemeColorSlot, UnderlinePattern,
+    VerticalJustify,
+};
 
 pub fn audit_tree_enumerations(
     root: &XmlElement,

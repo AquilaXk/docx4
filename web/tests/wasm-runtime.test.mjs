@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 /**
- * End-to-end Node WASM runtime tests for `@aquilaxk/docx4-wasm`:
+ * End-to-end Node WASM runtime tests for `docx4-web`:
  *  - ABI v1 initialization, clock & CSPRNG seeding, multi-session handles
  *  - Bundled OFL Carlito font registration (`docx4_register_font_bytes`)
  *  - Real `.docx` & `.doc` corpus loading, editing, undo/redo, export round-trip

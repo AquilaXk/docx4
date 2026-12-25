@@ -23,8 +23,8 @@ This document records durable architectural, security, and release policy decisi
 
 ## 5. WASM Provenance & CI Verification Order
 
-- **Decision**: `web/PROVENANCE.json` pins SHA-256 digests and export counts of the committed `web/docx4_wasm.wasm` and generated `web/dist/*`. CI runs `npm run build && npm run verify:provenance` **before** rebuilding a fresh Linux WASM binary so cross-OS compiler codegen differences never falsely invalidate the committed artifact while still verifying fresh compilation, `0-LSB` parity, `pack:check`, and standalone ESM imports across all 11 package exports.
+- **Decision**: `web/PROVENANCE.json` pins SHA-256 digests and export counts of the committed `web/docx4_wasm.wasm` and generated `web/dist/*`. CI runs `npm run build && npm run verify:provenance` **before** rebuilding a fresh Linux WASM binary so cross-OS compiler codegen differences never falsely invalidate the committed artifact while still verifying fresh compilation, `0-LSB` parity, and standalone ESM imports across all 11 local `web/` exports.
 
-## 6. Supply-Chain Pinning & npm OIDC Trusted Publishing
+## 6. Supply-Chain Pinning & Release Distribution
 
-- **Decision**: Every GitHub Actions `uses:` reference is pinned to a full 40-character commit SHA. All workflow expressions passed into shell steps are bound via `env:` to eliminate shell injection. Releases publish `@aquilaxk/docx4-wasm` via npm OIDC Trusted Publishing with Sigstore provenance.
+- **Decision**: Every GitHub Actions `uses:` reference is pinned to a full 40-character commit SHA. All workflow expressions passed into shell steps are bound via `env:` to eliminate shell injection. Releases attach 4-target native binaries, deterministic `docx4_wasm.wasm` + `PROVENANCE.json`, CycloneDX SBOM, and `SHA256SUMS.txt` to GitHub Releases; the Rust library workspace is structured for `crates.io` publication while `web/` remains a private local WebAssembly studio (`"private": true`, no npm registry publishing).

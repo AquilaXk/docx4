@@ -20,7 +20,7 @@ Because `docx4` enforces zero external Cargo dependencies (`Cargo.lock` contains
 | **L2: Typesetting & Pagination** | `docx4-layout` | All 22 layout subsystems wired live: UAX #14, Kinsoku, Liang hyphenation, Knuth-Plass, balanced columns, vertical `tbRl`, Ruby, BiDi/Kashida, drop caps, floating wrap polygons, table splitting, footnotes/endnotes, COW incremental relayout |
 | **L3: Output Engines** | `docx4-pdf`, `docx4-render` | Pure-Rust PDF 1.7 exporter (TrueType/CFF subsetting, `/ToUnicode`, shadings, ICC, AcroForm, PDF/UA-1, PDF/A-2b) and 4x AA tile-pool rasterizer with `0-LSB` multi-thread determinism |
 | **L4: Engine & Collaboration** | `docx4-engine`, `docx4-query`, `docx4-collab`, `docx4-session` | 688-command dispatcher, cost-based `DocQueryOptimizer` (`BitChunk64` + BM25 + spatial grid), Jupiter OT + selective undo, Korean 2-Beolsik IME, delta `UndoTree` |
-| **L5: Protocols, CLI & WASM** | `docx4-mcp`, `docx4-zotero`, `docx4-cli`, `docx4-wasm` | MCP JSON-RPC server & path sandbox, citation bridge (`docx4-zotero`), flag-order-independent CLI, deterministic `wasm32-unknown-unknown` `cdylib` + `@aquilaxk/docx4-wasm` browser package |
+| **L5: Protocols, CLI & WASM** | `docx4-mcp`, `docx4-zotero`, `docx4-cli`, `docx4-wasm` | MCP JSON-RPC server & path sandbox, citation bridge (`docx4-zotero`), flag-order-independent CLI, deterministic `wasm32-unknown-unknown` `cdylib` + local `web/` browser studio & SDK |
 
 ## 2. Structural Quality Gates (`scripts/audit_genuine_loc.py`)
 

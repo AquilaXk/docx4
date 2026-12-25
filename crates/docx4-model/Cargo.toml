@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-model"
+readme.workspace = true
+keywords = ["docx", "ooxml", "ast", "document", "model"]
+categories = ["data-structures", "parsing"]
 description = "Typed + Residual Lossless WordprocessingML, DrawingML, and Office Math AST, Tracked Changes invariants, and CT_* sequence serializer"
 
 [lints]

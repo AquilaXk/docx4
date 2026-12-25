@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-proof"
+readme.workspace = true
+keywords = ["spellcheck", "hunspell", "grammar", "korean", "proofing"]
+categories = ["text-processing"]
 description = "Pure-Rust spec-compliant Hunspell spellcheck, hyphenation, and grammar proofing engine"
 
 [lints]

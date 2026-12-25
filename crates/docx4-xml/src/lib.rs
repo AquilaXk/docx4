@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Iterative, security-bounded XML parser and deterministic serializer with a compile-time
 //! 256-entry byte-classification LUT and element-specific `<w:tbl>` nesting bounds (B3/B4/B5 gates).
+//!
+//! # Examples
+//!
+//! ```
+//! use docx4_xml::{parse_xml_str, serialize_element, XmlLimits};
+//!
+//! let doc = parse_xml_str("<w:p><w:r><w:t>Hello</w:t></w:r></w:p>", &XmlLimits::default())?;
+//! assert_eq!(doc.root.local_name(), "p");
+//! let mut xml = String::new();
+//! serialize_element(&doc.root, &mut xml);
+//! assert!(xml.contains("Hello"));
+//! # Ok::<(), docx4_xml::XmlError>(())
+//! ```
 
 #![forbid(unsafe_code)]
 
@@ -87,7 +100,35 @@ pub enum XmlError {
 
 impl fmt::Display for XmlError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:?}", self)
+        match self {
+            Self::DtdForbidden => write!(f, "XML DOCTYPE/DTD declarations are forbidden"),
+            Self::DepthLimitExceeded { limit } => {
+                write!(f, "XML element nesting depth exceeded limit ({})", limit)
+            }
+            Self::TableDepthLimitExceeded { limit } => {
+                write!(f, "nested <w:tbl> depth exceeded limit ({})", limit)
+            }
+            Self::AttributeLimitExceeded { limit } => {
+                write!(f, "XML attribute count exceeded limit ({})", limit)
+            }
+            Self::NodeLimitExceeded { limit } => {
+                write!(f, "XML node count exceeded limit ({})", limit)
+            }
+            Self::CdataLimitExceeded { limit } => {
+                write!(f, "XML CDATA byte length exceeded limit ({})", limit)
+            }
+            Self::UndeclaredNamespacePrefix(pfx) => {
+                write!(f, "undeclared XML namespace prefix '{}'", pfx)
+            }
+            Self::InvalidUtf8 => write!(f, "invalid UTF-8 sequence in XML input"),
+            Self::MalformedSyntax(msg) => write!(f, "malformed XML syntax: {}", msg),
+            Self::MismatchedClosingTag { expected, found } => write!(
+                f,
+                "mismatched XML closing tag: expected </{}>, found </{}>",
+                expected, found
+            ),
+            Self::UnclosedTags => write!(f, "unclosed XML elements at end of document"),
+        }
     }
 }
 

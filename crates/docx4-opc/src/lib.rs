@@ -8,6 +8,17 @@
 //! - Structured `[Content_Types].xml` dynamic Default/Override manifest sync
 //! - Lazy Multi-Story loader (Projection Pushdown: headers/footers/footnotes/endnotes/comments stay cold
 //!   compressed streams until queried or rendered)
+//!
+//! # Examples
+//!
+//! ```
+//! use std::error::Error;
+//! use docx4_opc::{OpcError, OpcPackage, PackageLimits};
+//!
+//! let err = OpcPackage::open(b"not a zip archive", &PackageLimits::default()).unwrap_err();
+//! assert!(err.to_string().contains("ZIP/OPC"));
+//! assert!(err.source().is_none());
+//! ```
 
 pub mod cfb_container;
 pub use docx4_flate as deflate_pure;
@@ -125,11 +136,80 @@ pub enum OpcError {
 
 impl fmt::Display for OpcError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:?}", self)
+        match self {
+            Self::NotAZipArchive => write!(f, "input is not a valid ZIP/OPC archive"),
+            Self::EntryFlood { count, limit } => {
+                write!(
+                    f,
+                    "OPC archive entry count {} exceeds limit {}",
+                    count, limit
+                )
+            }
+            Self::PartTooLarge { part, limit } => {
+                write!(f, "OPC part '{}' exceeds byte limit {}", part, limit)
+            }
+            Self::TotalSizeLimitExceeded { limit } => {
+                write!(f, "OPC archive total expanded size exceeds limit {}", limit)
+            }
+            Self::CompressionRatioBomb { part, ratio } => write!(
+                f,
+                "OPC part '{}' compression ratio {}:1 exceeds safety ceiling",
+                part, ratio
+            ),
+            Self::PathTraversalOrInvalidName(p) => {
+                write!(f, "invalid or escaping OPC part path '{}'", p)
+            }
+            Self::DuplicatePartName(p) => write!(f, "duplicate OPC part name '{}'", p),
+            Self::MacroContentForbidden(p) => {
+                write!(f, "macro-enabled payload forbidden in OPC package: '{}'", p)
+            }
+            Self::ActiveScriptInAltChunk(p) => {
+                write!(f, "active script payload forbidden in altChunk '{}'", p)
+            }
+            Self::InvalidMediaMagicBytes {
+                part,
+                expected_mime,
+            } => write!(
+                f,
+                "OPC media part '{}' header does not match declared {}",
+                part, expected_mime
+            ),
+            Self::UnsupportedCompressionMethod(m) => {
+                write!(f, "unsupported ZIP compression method {}", m)
+            }
+            Self::DecompressionFailed(msg) => write!(f, "OPC stream decompression failed: {}", msg),
+            Self::CrcMismatch { part } => write!(f, "CRC-32 mismatch in OPC part '{}'", part),
+            Self::ForbiddenExternalRelationship { rel_type, target } => write!(
+                f,
+                "forbidden external OPC relationship {} -> {}",
+                rel_type, target
+            ),
+            Self::DanglingRelationshipTarget {
+                source_rels,
+                id,
+                target,
+            } => write!(
+                f,
+                "dangling OPC relationship {} ({}) -> '{}'",
+                source_rels, id, target
+            ),
+            Self::EncryptedZipEntryForbidden(p) => {
+                write!(f, "encrypted ZIP entry forbidden in OPC package: '{}'", p)
+            }
+            Self::ArchiveLimitExceeded(msg) => write!(f, "OPC archive limit exceeded: {}", msg),
+            Self::Xml(e) => write!(f, "OPC XML error: {}", e),
+        }
     }
 }
 
-impl std::error::Error for OpcError {}
+impl std::error::Error for OpcError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Xml(e) => Some(e),
+            _ => None,
+        }
+    }
+}
 
 impl From<XmlError> for OpcError {
     fn from(e: XmlError) -> Self {

@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+//! High-level ECMA-376 document command pipeline (`688` commands), multi-tab workspace state,
+//! diff/3-way merge, template rendering, mail merge, macro replay, and WCAG 2.1 AA / PDF/UA-1
+//! accessibility auditing.
 
 #![forbid(unsafe_code)]
 

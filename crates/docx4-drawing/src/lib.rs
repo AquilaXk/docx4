@@ -439,11 +439,13 @@ impl DrawingScene {
 }
 
 pub mod scene_parser;
-pub use scene_parser::*;
 pub mod smartart;
 pub mod tessellate;
-pub use smartart::*;
-pub use tessellate::*;
+pub use scene_parser::{compile_drawing_scene, parse_drawing_scene};
+pub use smartart::{
+    extract_smartart_plain_tokens, parse_smartart_dgm_data_model, parse_smartart_dsp_drawing,
+};
+pub use tessellate::{min_dist_to_polyline, point_in_polygon_nonzero, tessellate_shape_geometry};
 
 #[cfg(test)]
 mod tests {

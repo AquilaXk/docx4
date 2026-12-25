@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-numbering"
+readme.workspace = true
+keywords = ["docx", "numbering", "lists", "ooxml", "typography"]
+categories = ["text-processing", "parsing"]
 description = "ECMA-376 multi-level list numbering, Korean/CJK/Latin formats, and style link resolver"
 
 [lints]

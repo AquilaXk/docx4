@@ -478,8 +478,10 @@ impl LaidOutMath {
 
 pub mod layout;
 pub mod parser;
-pub use layout::*;
-pub use parser::*;
+pub use layout::{
+    convert_unicodemath_roundtrip, layout_math_expr, layout_math_expr_with_constants,
+};
+pub use parser::{extract_omml_plain_tokens, parse_omath_expr, parse_omath_para, MAX_OMML_DEPTH};
 
 #[cfg(test)]
 mod tests {

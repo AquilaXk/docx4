@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-docbin"
+readme.workspace = true
+keywords = ["doc", "ms-doc", "cfb", "docx", "parser"]
+categories = ["parsing", "encoding"]
 description = "Pure-Rust spec-compliant legacy [MS-DOC] CFBF binary parser and .docx lowering bridge"
 
 [lints]

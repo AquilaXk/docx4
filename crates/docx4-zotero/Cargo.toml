@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-zotero"
+readme.workspace = true
+keywords = ["docx", "zotero", "csl", "citation", "bibliography"]
+categories = ["text-processing", "network-programming"]
 description = "Loopback Zotero v3 citation wire protocol bridge and CSL processor"
 
 [lints]

@@ -11,7 +11,6 @@
     "dev": "npm --prefix web run dev",
     "build": "npm --prefix web run build",
     "test": "npm --prefix web test",
-    "pack:check": "npm --prefix web run pack:check",
     "verify:provenance": "npm --prefix web run verify:provenance"
   }
 }

@@ -19,7 +19,7 @@ body:
     id: repro
     attributes:
       label: Reproduction steps
-      description: Commands, Rust snippet, or @aquilaxk/docx4-wasm call sequence.
+      description: Commands, Rust snippet, or local web/ WASM studio call sequence.
       placeholder: |
         1. Run `docx4 validate sample.docx --strict`
         2. Run `docx4 render sample.docx out --dpi 150`

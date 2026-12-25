@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "package": "@aquilaxk/docx4-wasm",
+  "package": "docx4-web",
   "version": "0.7.0",
-  "commit": "3b87afb943ac38205ee42568826da2a326ae14ed",
+  "commit": "635070ab4990e00ca0efac103e5992cbf1d67964",
   "rustToolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
   "rustflags": "--remap-path-prefix=$WORKSPACE=/workspace",
   "buildCommand": "CARGO_BUILD_JOBS=2 cargo build -p docx4-wasm --target wasm32-unknown-unknown --release --locked",
@@ -11,8 +11,8 @@
   "artifacts": [
     {
       "path": "docx4_wasm.wasm",
-      "bytes": 3025288,
-      "sha256": "15d804a02bdcacdd8b4968ac071a99403c285a5c096af52d4029b7e4fbb240ce"
+      "bytes": 3025282,
+      "sha256": "c783a047b2ae3d76c97d40b1ae99b0805d7ed88758aeec4db512523aed903fe8"
     },
     {
       "path": "dist/adapters/custom-element.d.ts",
@@ -31,8 +31,8 @@
     },
     {
       "path": "dist/adapters/react.js",
-      "bytes": 6613,
-      "sha256": "a265d4075bf71e4eb633006ae3a547716ea96affd0ab865e49db17ec3b6d4d9b"
+      "bytes": 6602,
+      "sha256": "177a214a03d979bd0c15d9c9fe06bf39a2820391f84abbc425460b9b0955f212"
     },
     {
       "path": "dist/adapters/vue.d.ts",
@@ -41,8 +41,8 @@
     },
     {
       "path": "dist/adapters/vue.js",
-      "bytes": 5136,
-      "sha256": "8e92e8b3cecec31a99e53d09fd33d10961fc437f9ffb2b468163b2ca60a20d1e"
+      "bytes": 5125,
+      "sha256": "f1d974f8f014c2008325e4604bddd40a9e222ce093885daedeed45769e870bd7"
     },
     {
       "path": "dist/bridge.d.ts",
@@ -91,8 +91,8 @@
     },
     {
       "path": "dist/index.js",
-      "bytes": 387,
-      "sha256": "1c058d305b20a647da3266df7e4f3a4d753933b7a3d742d4d4498d99c8a5b9c9"
+      "bytes": 419,
+      "sha256": "041797db76561b830a887901108e44322cc224ee2d550aa55235703b09b56de4"
     },
     {
       "path": "dist/webgpu.d.ts",

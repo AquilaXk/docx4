@@ -37,7 +37,7 @@ impl Docx {
                 convert_doc_to_docx_bytes(bytes, password).map_err(|e| DocxDiagnostic {
                     code: "E_DOCBIN_CONVERT",
                     part: Some("WordDocument".to_string()),
-                    message: format!("{:?}", e),
+                    message: e.to_string(),
                     hint: "Verify legacy [MS-DOC] CFBF binary stream integrity or password.",
                 })?;
             return Self::open_reader_lenient(&converted);
@@ -218,7 +218,7 @@ impl Docx {
                 DocxDiagnostic {
                     code: "E_SDT_BIND_RELOAD",
                     part: Some("word/document.xml".to_string()),
-                    message: format!("{:?}", e),
+                    message: e.to_string(),
                     hint: "Verify bound SDT content XML.",
                 }
             })?;
@@ -255,7 +255,7 @@ impl Docx {
     }
 }
 
-pub fn supported_container_kinds() -> &'static [&'static str] {
+pub(crate) fn supported_container_kinds() -> &'static [&'static str] {
     &[
         "ooxml-transitional",
         "ooxml-strict",

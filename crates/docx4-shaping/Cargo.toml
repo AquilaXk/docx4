@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-shaping"
+readme.workspace = true
+keywords = ["unicode", "bidi", "shaping", "typography", "uax"]
+categories = ["text-processing"]
 description = "Pure-Rust spec-compliant Unicode UAX #9 BiDi, Arabic cursive joining, ECMA-376 script/slot itemizer, ECMA-376 METRIC_TWINS/Aptos/Symbol/Wingdings font resolver, and OpenType GSUB/GPOS text shaper"
 
 [lints]

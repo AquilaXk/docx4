@@ -30,6 +30,6 @@ Instead, report vulnerabilities privately via **GitHub Security Advisories** ("R
 `docx4` is designed for hostile, untrusted document inputs:
 
 - `#![forbid(unsafe_code)]` across all native workspace crates (`0` `unsafe` blocks across all targets, including `wasm32-unknown-unknown`).
-- Zero external Cargo dependencies and zero runtime npm dependencies.
+- Zero external Cargo dependencies and zero runtime JavaScript dependencies.
 - Fail-Closed ZIP64 central-directory preflight, streaming decompression-ratio budgets, XML DTD/entity-expansion rejection, nesting-depth caps, pixel/allocation caps, SSRF/external-beacon quarantine, and origin-checked `MessagePort` embed handshakes.
 - Automated Trivy, Semgrep, and SonarCloud scanning in CI (`.github/workflows/security.yml` and `.github/workflows/ci.yml`).

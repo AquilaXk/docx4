@@ -238,10 +238,7 @@ fn main() {
     let t_render = Instant::now();
     let pngs = showcase
         .render_all_pages_png(
-            RenderConfig {
-                dpi: 150,
-                markup_mode: MarkupViewMode::AllMarkup,
-            },
+            RenderConfig::new(150).with_markup_mode(MarkupViewMode::AllMarkup),
             &fonts,
         )
         .expect("showcase render failed");

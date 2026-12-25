@@ -6,6 +6,7 @@ license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 homepage.workspace = true
+documentation = "https://docs.rs/docx4"
 readme = "../../README.md"
 keywords.workspace = true
 categories.workspace = true

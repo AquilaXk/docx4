@@ -4,6 +4,9 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
 description = "WebAssembly cdylib ABI for docx4 with dynamic 64 MiB+ arena, multi-session editing, host-fonts-v1, and zero-copy RGBA8 rendering"
 
 [lints]

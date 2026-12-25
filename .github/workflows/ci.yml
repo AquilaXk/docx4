@@ -202,8 +202,8 @@ jobs:
                   fh.write("\n".join(lines))
           PY
 
-  wasm-and-npm:
-    name: WASM cdylib Build, Provenance & npm Test
+  wasm-and-web:
+    name: WASM cdylib Build, Provenance & Web Studio Tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -226,7 +226,7 @@ jobs:
           npm run build
           npm run verify:provenance
 
-      - name: Build Native CLI, Rebuild Fresh WASM, Run 0-LSB Parity, pack:check & Standalone ESM Export Check
+      - name: Build Native CLI, Rebuild Fresh WASM, Run 0-LSB Parity & Standalone ESM Export Check
         env:
           WORKSPACE_ROOT: ${{ github.workspace }}
           DOCX4_FONT_DIR: ${{ github.workspace }}/assets/fonts
@@ -243,7 +243,6 @@ jobs:
             console.log("BUILT_WASM_OK bytes=" + a.byteLength + " exports=" + WebAssembly.Module.exports(mod).length + " committed_sha=" + crypto.createHash("sha256").update(b).digest("hex").slice(0, 16));
           '
           npm test
-          npm run pack:check
           node web/dev-server.mjs --check
           node --input-type=module -e '
             import fs from "node:fs";

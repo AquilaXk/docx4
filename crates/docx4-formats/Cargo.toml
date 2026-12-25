@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-formats"
+readme.workspace = true
+keywords = ["docx", "rtf", "odt", "markdown", "html"]
+categories = ["parsing", "encoding", "text-processing"]
 description = "Multi-format document converters (HTML5/MHT, GFM Markdown, ODT/FODT, RTF, FlatOPC, JSON AST, LaTeX, TXT)"
 
 [lints]

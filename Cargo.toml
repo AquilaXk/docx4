@@ -42,45 +42,45 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 rust-version = "1.88"
 repository = "https://github.com/AquilaXk/docx4"
-homepage = "https://github.com/AquilaXk/docx4"
+homepage = "https://github.com/AquilaXk/docx4#readme"
 readme = "README.md"
 keywords = ["docx", "ooxml", "wordprocessingml", "pdf", "wasm"]
 categories = ["encoding", "parsing", "rendering", "text-processing", "wasm"]
 
 [workspace.dependencies]
-docx4-units = { path = "crates/docx4-units" }
-docx4-flate = { path = "crates/docx4-flate" }
-docx4-cfb = { path = "crates/docx4-cfb" }
-docx4-xml = { path = "crates/docx4-xml" }
-docx4-opc = { path = "crates/docx4-opc" }
-docx4-numbering = { path = "crates/docx4-numbering" }
-docx4-fields = { path = "crates/docx4-fields" }
-docx4-image = { path = "crates/docx4-image" }
-docx4-metafile = { path = "crates/docx4-metafile" }
-docx4-crypto = { path = "crates/docx4-crypto" }
-docx4-drawing = { path = "crates/docx4-drawing" }
-docx4-omml = { path = "crates/docx4-omml" }
-docx4-chart = { path = "crates/docx4-chart" }
-docx4-model = { path = "crates/docx4-model" }
-docx4-style = { path = "crates/docx4-style" }
-docx4-ttf = { path = "crates/docx4-ttf" }
-docx4-shaping = { path = "crates/docx4-shaping" }
-docx4-proof = { path = "crates/docx4-proof" }
-docx4-validate = { path = "crates/docx4-validate" }
-docx4-docbin = { path = "crates/docx4-docbin" }
-docx4-formats = { path = "crates/docx4-formats" }
-docx4-query = { path = "crates/docx4-query" }
-docx4-layout = { path = "crates/docx4-layout" }
-docx4-render = { path = "crates/docx4-render" }
-docx4-pdf = { path = "crates/docx4-pdf" }
-docx4-collab = { path = "crates/docx4-collab" }
-docx4-session = { path = "crates/docx4-session" }
-docx4-engine = { path = "crates/docx4-engine" }
-docx4-zotero = { path = "crates/docx4-zotero" }
-docx4-mcp = { path = "crates/docx4-mcp" }
-docx4 = { path = "crates/docx4" }
-docx4-cli = { path = "crates/docx4-cli" }
-docx4-wasm = { path = "crates/docx4-wasm" }
+docx4-units = { version = "0.7.0", path = "crates/docx4-units" }
+docx4-flate = { version = "0.7.0", path = "crates/docx4-flate" }
+docx4-cfb = { version = "0.7.0", path = "crates/docx4-cfb" }
+docx4-xml = { version = "0.7.0", path = "crates/docx4-xml" }
+docx4-opc = { version = "0.7.0", path = "crates/docx4-opc" }
+docx4-numbering = { version = "0.7.0", path = "crates/docx4-numbering" }
+docx4-fields = { version = "0.7.0", path = "crates/docx4-fields" }
+docx4-image = { version = "0.7.0", path = "crates/docx4-image" }
+docx4-metafile = { version = "0.7.0", path = "crates/docx4-metafile" }
+docx4-crypto = { version = "0.7.0", path = "crates/docx4-crypto" }
+docx4-drawing = { version = "0.7.0", path = "crates/docx4-drawing" }
+docx4-omml = { version = "0.7.0", path = "crates/docx4-omml" }
+docx4-chart = { version = "0.7.0", path = "crates/docx4-chart" }
+docx4-model = { version = "0.7.0", path = "crates/docx4-model" }
+docx4-style = { version = "0.7.0", path = "crates/docx4-style" }
+docx4-ttf = { version = "0.7.0", path = "crates/docx4-ttf" }
+docx4-shaping = { version = "0.7.0", path = "crates/docx4-shaping" }
+docx4-proof = { version = "0.7.0", path = "crates/docx4-proof" }
+docx4-validate = { version = "0.7.0", path = "crates/docx4-validate" }
+docx4-docbin = { version = "0.7.0", path = "crates/docx4-docbin" }
+docx4-formats = { version = "0.7.0", path = "crates/docx4-formats" }
+docx4-query = { version = "0.7.0", path = "crates/docx4-query" }
+docx4-layout = { version = "0.7.0", path = "crates/docx4-layout" }
+docx4-render = { version = "0.7.0", path = "crates/docx4-render" }
+docx4-pdf = { version = "0.7.0", path = "crates/docx4-pdf" }
+docx4-collab = { version = "0.7.0", path = "crates/docx4-collab" }
+docx4-session = { version = "0.7.0", path = "crates/docx4-session" }
+docx4-engine = { version = "0.7.0", path = "crates/docx4-engine" }
+docx4-zotero = { version = "0.7.0", path = "crates/docx4-zotero" }
+docx4-mcp = { version = "0.7.0", path = "crates/docx4-mcp" }
+docx4 = { version = "0.7.0", path = "crates/docx4" }
+docx4-cli = { version = "0.7.0", path = "crates/docx4-cli" }
+docx4-wasm = { version = "0.7.0", path = "crates/docx4-wasm" }
 
 [workspace.lints.rust]
 unused_imports = "warn"

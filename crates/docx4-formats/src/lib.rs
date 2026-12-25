@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+//! Bidirectional multi-format document converters for `docx4`: Flat OPC XML, WordML 2003,
+//! RTF, HTML5/CSS, MHTML, GFM Markdown, ODT/FODT, LaTeX/MathML, JSON AST, and plain text.
 
 #![forbid(unsafe_code)]
 

@@ -12,7 +12,6 @@
   <a href="https://github.com/AquilaXk/docx4/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/AquilaXk/docx4/actions/workflows/ci.yml/badge.svg?branch=main&style=flat-square"></a>
   <a href="https://github.com/AquilaXk/docx4/actions/workflows/security.yml"><img alt="Security" src="https://github.com/AquilaXk/docx4/actions/workflows/security.yml/badge.svg?branch=main&style=flat-square"></a>
   <a href="https://github.com/AquilaXk/docx4/releases"><img alt="Release" src="https://img.shields.io/github/v/release/AquilaXk/docx4?include_prereleases&style=flat-square"></a>
-  <a href="https://www.npmjs.com/package/@aquilaxk/docx4-wasm"><img alt="npm" src="https://img.shields.io/npm/v/@aquilaxk/docx4-wasm?style=flat-square&logo=npm"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue?style=flat-square"></a>
   <a href="https://github.com/sponsors/AquilaXk"><img alt="GitHub Sponsors" src="https://img.shields.io/github/sponsors/AquilaXk?style=flat-square&logo=githubsponsors&label=Sponsors"></a>
 </p>
@@ -26,7 +25,7 @@
   <b>English</b> | <a href="README.ko.md">한국어</a>
 </p>
 
-`docx4` parses, validates, lays out, edits, rasterizes, and exports `.docx` and legacy `.doc` documents with **zero external Rust crates** and **zero runtime npm dependencies**. The workspace spans **33 pure-Rust crates** (`0` `unsafe` blocks on every target, `0` external crates in `Cargo.lock`) and ships both a 19-subcommand native CLI and the `@aquilaxk/docx4-wasm` browser and Node.js package.
+`docx4` parses, validates, lays out, edits, rasterizes, and exports `.docx` and legacy `.doc` documents with **zero external Rust crates** and **zero runtime JavaScript dependencies**. The workspace spans **33 pure-Rust crates** (`0` `unsafe` blocks on every target, `0` external crates in `Cargo.lock`) and ships a `crates.io`-ready Rust library workspace, a 19-subcommand native CLI, and a private local WebAssembly browser studio (`web/`).
 
 ## Highlights
 
@@ -35,7 +34,7 @@
 - **Legacy `[MS-DOC]` binary engine and format converters.** Full `nFib >= 0x00C1` (97–2003) and legacy `nFib < 0x00C1` (6.0/95) FIB, CLX/piece-table (`Prm0`/`Prm1`), FKP `PAPX`/`CHPX`/`SEPX`/`TAPX`, SPRM, `STSH`, `PlfLst`/`PlfLfo`, Escher/OfficeArt, Binary RC4 / CryptoAPI RC4 decryption, and `.doc` lowering. Verified across **453 SHA-256-pinned fixtures** (`280` `.docx` + `173` `.doc`) with `0` panics and 100% explicit classification (`162` valid `.doc` bridged + `3` encrypted + `8` malformed/pre-95 rejected fail-closed).
 - **Full typesetting, shaping, proofing, and incremental layout.** All 22 layout subsystems wired live: UAX #14 line breaking, CJK Kinsoku Shori, UAX #9 BiDi, Arabic/Syriac/N'Ko joining and Kashida, Indic/SEA/Hangul shaping, UAX #50 vertical `tbRl`, Ruby, Liang hyphenation trie, Knuth-Plass line breaking, drop caps, balanced multi-columns, footnotes/endnotes, `w:trHeight`/`tblHeader`/`cantSplit`/`vMerge` table splitting, floating wrap polygons, 64-bit bit-packed style cascade masks, and prefix/suffix COW incremental relayout (`2.46 us` median tail relayout on 200 paragraphs). Includes `docx4-proof` (Hunspell morphology, BK-tree + QWERTY ranker, Korean Hangul Jamo/Batchim phonology/Josa/spacing checker, English grammar rules).
 - **DrawingML, ChartML/ChartEx, OMML, 4x AA rasterizer, SVG 1.1, and PDF 1.7.** 17-op ECMA-376 guide formula VM, preset geometry evaluators, Hanan-grid A\* connector routing, 9 SmartArt solvers, ChartML/ChartEx statistical trendlines and axes, TeX-style OMML math with OpenType `MATH` table constants, pure-Rust 4x AA tile-pool rasterizer (`0-LSB` determinism across 1T/4T/8T pools, Morton glyph atlas, `COLR`/`CPAL`, EMF/EMF+/WMF/PICT), pure-Rust SVG 1.1 vector export, built-in `render-diff` visual comparator (mismatch %, MAE, RMSE, PSNR, 8x8 SSIM, diff PNG), and byte-reproducible PDF 1.7 exporter with TrueType/CFF subsetting, `/ToUnicode`, ICC v2.1 sRGB `/OutputIntents`, AcroForm widgets, and PDF/UA-1 / PDF/A-2b validation.
-- **WebAssembly engine and browser SDK (`@aquilaxk/docx4-wasm`).** Deterministic `wasm32-unknown-unknown` `cdylib` (`32` C-ABI exports including `docx4_create_sample`, `--remap-path-prefix` with `0` host paths), Canvas2D and WebGPU renderers, React/Vue/Custom Element adapters, origin-guarded (`isUsableParentOrigin`) MessagePort host shell embed RPC, `host-fonts-v1`, fail-closed `PROVENANCE.json`, and **100% `0-LSB` pixel parity** against native CLI renders.
+- **WebAssembly engine and local browser studio (`web/`).** Deterministic `wasm32-unknown-unknown` `cdylib` (`32` C-ABI exports including `docx4_create_sample`, `--remap-path-prefix` with `0` host paths), Canvas2D and WebGPU renderers, React/Vue/Custom Element adapters, origin-guarded (`isUsableParentOrigin`) MessagePort host shell embed RPC, `host-fonts-v1`, fail-closed `PROVENANCE.json`, and **100% `0-LSB` pixel parity** against native CLI renders.
 - **Cost-based query optimizer and command engine.** `DocQueryOptimizer` selects across `LinearScan`, `Bloom256FilterScan`, `InvertedIndexPushdown` (Okapi BM25), `IntervalTreeRangeLookup`, `SpatialGridLookup`, and `CachedStyleLookup` with `explain_plan()`. `docx4-engine` dispatches all `688/688` registered commands (`0` `UnsupportedCommand`), alongside fluent builders, transactional `EditSession`, Myers LCS diff/3-way merge, WCAG 2.1 AA / PDF/UA-1 audit, and `render_template`.
 
 ## Supported Formats & Outputs
@@ -53,7 +52,7 @@
 
 ## Quick start
 
-Requirements: Rust 1.88 or newer (MSRV) for the native workspace and CLI, and Node.js 24 or newer for `@aquilaxk/docx4-wasm` and the browser studio.
+Requirements: Rust 1.88 or newer (MSRV) for the native workspace and CLI, and Node.js 24 or newer for the local WebAssembly studio under `web/`.
 
 ### Rust CLI
 
@@ -70,43 +69,22 @@ cargo build --release --locked -p docx4-cli --bin docx4
 ./target/release/docx4 bench       sample.docx --iterations 5 --dpi 150 --json
 ```
 
-### Rust crate
+### Rust crate (`crates.io`)
 
 ```toml
 [dependencies]
-docx4 = { git = "https://github.com/AquilaXk/docx4" }
+docx4 = "0.7"
 ```
 
-### npm package & WebAssembly SDK (`@aquilaxk/docx4-wasm`)
+### Local WebAssembly Studio (`web/`)
 
-```bash
-npm install @aquilaxk/docx4-wasm
-```
-
-```ts
-import { Canvas2dPageRenderer, Docx4WasmBridge } from "@aquilaxk/docx4-wasm";
-
-const bridge = await Docx4WasmBridge.load();
-const session = bridge.createSample();
-
-session.appendParagraph("Deterministic layout and rendering in WebAssembly.");
-
-const frame = session.renderPageRgba(0, 150);
-const renderer = new Canvas2dPageRenderer(canvas);
-renderer.present(frame, session.getState().caret);
-
-const pdfBytes = session.exportPdf();
-const docxBytes = session.exportDocx();
-
-renderer.dispose();
-session.close();
-```
-
-To run the local COOP/COEP + CSP-safe browser studio from this repository:
+Run the COOP/COEP + CSP-safe local browser studio from this repository:
 
 ```bash
 npm run dev   # starts web/dev-server.mjs with strict CSP and cross-origin isolation
 ```
+
+See [web/README.md](web/README.md) for the local ESM modules (`./dist/bridge.js`, `./dist/canvas2d.js`, `./dist/webgpu.js`, `./dist/embed/protocol.js`, `./dist/embed/host-fonts.js`, and React/Vue/Custom Element adapters).
 
 ## API & CLI
 
@@ -140,11 +118,11 @@ Key CLI subcommands (**19 total**; all flags such as `--dpi`, `--password`, `--j
 | `docx4 run <script.json>` / `commands` / `parity` / `mcp` | Batch 688-command runner, MCP JSON-RPC stdio/TCP server, and `docx4-zotero` citation bridge |
 
 <details>
-<summary>All 19 CLI subcommands, 32 WASM C-ABI exports &amp; 11 npm subpath exports</summary>
+<summary>All 19 CLI subcommands, 32 WASM C-ABI exports &amp; 11 local web ESM exports</summary>
 
 - **CLI (19):** `init-sample`, `validate`, `inspect`, `render`, `export-svg`, `render-diff`, `pdf`, `diff`, `convert-doc`, `explain-query`, `bench`, `convert`, `info`, `text`, `run`, `commands`, `parity`, `mcp`, plus the `docx4-zotero` citation bridge subcommand.
 - **WASM C-ABI exports (32):** `memory`, `docx4_abi_version`, `docx4_alloc`, `docx4_dealloc`, `docx4_set_clock_unix_secs`, `docx4_seed_rng`, `docx4_register_font_bytes`, `docx4_font_count`, `docx4_clear_fonts`, `docx4_create_blank`, `docx4_create_sample`, `docx4_open_bytes`, `docx4_close_session`, `docx4_verify_bytes`, `docx4_page_count`, `docx4_render_page_rgba`, `docx4_render_rgba_ptr`, `docx4_render_rgba_width`, `docx4_render_rgba_height`, `docx4_exec_command_json`, `docx4_undo`, `docx4_redo`, `docx4_export_docx`, `docx4_export_pdf`, `docx4_export_html`, `docx4_export_markdown`, `docx4_output_ptr`, `docx4_output_len`, `docx4_get_state_json`, `docx4_read_paragraphs_json`, `docx4_last_error_ptr`, `docx4_last_error_len`.
-- **`@aquilaxk/docx4-wasm` package exports (11):** `.`, `./bridge`, `./canvas2d`, `./webgpu`, `./embed/protocol`, `./embed/host-fonts`, `./adapters/react`, `./adapters/vue`, `./adapters/custom-element`, `./wasm`, `./provenance`. See [web/README.md](web/README.md).
+- **Local `web/` ESM subpath exports (11):** `.`, `./bridge`, `./canvas2d`, `./webgpu`, `./embed/protocol`, `./embed/host-fonts`, `./adapters/react`, `./adapters/vue`, `./adapters/custom-element`, `./wasm`, `./provenance`. See [web/README.md](web/README.md).
 
 </details>
 
@@ -213,11 +191,11 @@ docx4/
 │   ├── docx4-drawing/, docx4-chart/, docx4-omml/, docx4-metafile/, docx4-image/
 │   ├── docx4-render/, docx4-pdf/
 │   └── docx4-query/, docx4-engine/, docx4-session/, docx4-collab/, docx4-mcp/, docx4-zotero/
-├── web/                        # @aquilaxk/docx4-wasm package (src/, embed/, dist/, tests/, PROVENANCE.json)
+├── web/                        # Local WebAssembly studio & browser SDK (src/, embed/, dist/, tests/, PROVENANCE.json)
 ├── tests/corpus/               # 453 SHA-256-pinned permissive fixtures (MANIFEST.sha256.tsv)
 ├── scripts/                    # build_all.sh, structural hygiene audit, external visual parity harness
 ├── docs/                       # Architecture spec, pixel parity report, policy decisions, phase benchmarks
-└── .github/workflows/          # SHA-pinned CI, Security (Trivy/Semgrep), Regression, and Release (OIDC npm)
+└── .github/workflows/          # SHA-pinned CI, Security (Trivy/Semgrep), Regression, and Release
 ```
 
 </details>
@@ -256,7 +234,7 @@ DOCX4_FONT_DIR=assets/fonts python3 scripts/visual_parity_writer.py --cli ./targ
 
 - **Structural hygiene audit.** `python3 scripts/audit_genuine_loc.py --strict` enforces zero external `Cargo.lock` dependencies, `#![forbid(unsafe_code)]`, zero production `.unwrap()`/`.expect()`/`todo!()`, genuine module wiring, SHA-256 verification of all 453 corpus fixtures, and README brand sanitization.
 - **Static analysis and security scanning.** CI runs SonarCloud coverage and quality gates (`sonar-project.properties`), Trivy vulnerability/secret/misconfiguration scans (`trivy.yaml`), and pinned Semgrep SAST over Rust, JavaScript, secrets, and GitHub Actions (`.github/workflows/security.yml`) with every workflow action pinned to a 40-character commit SHA.
-- **Release and npm publishing.** Tagged releases (`v*`) build 4 native targets, CycloneDX SBOM, and `SHA256SUMS.txt`, and publish `@aquilaxk/docx4-wasm` via npm OIDC Trusted Publishing with Sigstore provenance (`.github/workflows/release.yml`).
+- **Releases.** Tagged releases (`v*`) build 4 native targets, deterministic `docx4_wasm.wasm` + `PROVENANCE.json`, CycloneDX SBOM, and `SHA256SUMS.txt` attached to GitHub Releases (`.github/workflows/release.yml`).
 
 ## Documentation
 
@@ -264,7 +242,7 @@ DOCX4_FONT_DIR=assets/fonts python3 scripts/visual_parity_writer.py --cli ./targ
 - [docs/PIXEL_PARITY_REPORT.md](docs/PIXEL_PARITY_REPORT.md) — `0-LSB` Native/WASM parity, self-roundtrip gate, and 150-DPI external parity report
 - [docs/policy-decisions.md](docs/policy-decisions.md) — Durable engineering, security, CSPRNG, and CI/CD policy decisions
 - [PROVENANCE.md](PROVENANCE.md) — Specification provenance and engineering attestation
-- [web/README.md](web/README.md) — `@aquilaxk/docx4-wasm` browser & Node.js SDK guide
+- [web/README.md](web/README.md) — Local WebAssembly studio & browser SDK guide
 - [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 ## Feedback

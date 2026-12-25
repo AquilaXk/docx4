@@ -12,6 +12,15 @@
 //! - `Warning` (Strict processor opens cleanly via lenient recovery: unreferenced malformed XML, duplicate
 //!   `docPr`/`bookmarkStart`/revision IDs, missing style definition, `<w:tc>` without `<w:p>`,
 //!   `<w:delText>` outside `<w:del>`, fractional coordinates inside inactive `<mc:Fallback>`).
+//!
+//! # Examples
+//!
+//! ```
+//! use docx4_validate::{validate_docx_bytes, WordConformanceTier};
+//!
+//! let report = validate_docx_bytes(b"corrupt non-zip payload");
+//! assert_eq!(report.worst_tier, WordConformanceTier::OpenRefusedFatal);
+//! ```
 
 #![forbid(unsafe_code)]
 

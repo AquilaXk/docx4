@@ -1,24 +1,29 @@
-# `@aquilaxk/docx4-wasm`
+# `docx4` WebAssembly Studio & Browser SDK
 
-Node.js 24 or newer. Ships zero-dependency ESM entrypoints, TypeScript declarations, the deterministic `docx4_wasm.wasm` engine (32 C-ABI exports, 0 `unsafe` blocks), Canvas2D and WebGPU renderers, framework adapters, and the host office shell embed protocol.
+Node.js 24 or newer. Ships zero-dependency ESM entrypoints, TypeScript declarations, the deterministic `docx4_wasm.wasm` engine (32 C-ABI exports, 0 `unsafe` blocks), Canvas2D and WebGPU renderers, framework adapters, and the host office shell embed protocol under the private local `web/` workspace (`docx4-web`).
 
-## Install
+## Local Setup
+
+Build the WebAssembly binary from the repository root and emit ESM + `.d.ts` modules into `web/dist/`:
 
 ```bash
-npm install @aquilaxk/docx4-wasm
+RUSTFLAGS="--remap-path-prefix=$PWD=/workspace" \
+  cargo build --release --locked -p docx4-wasm --target wasm32-unknown-unknown
+cp target/wasm32-unknown-unknown/release/docx4_wasm.wasm web/docx4_wasm.wasm
+npm run build
+npm run dev   # starts COOP/COEP + strict CSP local studio at http://127.0.0.1:4174
 ```
 
-- **Core bridge (`./bridge`)**: `Docx4WasmBridge` and `Docx4Session` manage linear-memory allocation (up to 64 MiB per document), automatic CSPRNG + UTC clock seeding, multi-session handles, zero-copy RGBA8 page views, undo/redo, and `.docx` / `.pdf` / `.html` / `.md` export.
-- **Browser renderers (`./canvas2d`, `./webgpu`)**: `Canvas2dPageRenderer` blits zero-copy `ImageData` with DPR scaling and layout-derived caret overlays; `WebGpuPageRenderer` renders via WGSL textured quads with automatic Canvas2D fallback.
-- **Framework adapters (`./adapters/react`, `./adapters/vue`, `./adapters/custom-element`)**: `createDocx4ViewerComponent` / `Docx4ReactController`, `createDocx4VueComponent`, and `Docx4ViewerElement` (`<docx4-viewer>`).
+- **Core bridge (`./dist/bridge.js`)**: `Docx4WasmBridge` and `Docx4Session` manage linear-memory allocation (up to 64 MiB per document), automatic CSPRNG + UTC clock seeding, multi-session handles, zero-copy RGBA8 page views, undo/redo, and `.docx` / `.pdf` / `.html` / `.md` export.
+- **Browser renderers (`./dist/canvas2d.js`, `./dist/webgpu.js`)**: `Canvas2dPageRenderer` blits zero-copy `ImageData` with DPR scaling and layout-derived caret overlays; `WebGpuPageRenderer` renders via WGSL textured quads with automatic Canvas2D fallback.
+- **Framework adapters (`./dist/adapters/react.js`, `./dist/adapters/vue.js`, `./dist/adapters/custom-element.js`)**: `createDocx4ViewerComponent` / `Docx4ReactController`, `createDocx4VueComponent`, and `Docx4ViewerElement` (`<docx4-viewer>`).
 
 ```ts
-import { Canvas2dPageRenderer, Docx4WasmBridge } from "@aquilaxk/docx4-wasm";
+import { Canvas2dPageRenderer, Docx4WasmBridge } from "./dist/index.js";
 
 const bridge = await Docx4WasmBridge.load();
-const session = bridge.createSample(); // or bridge.createBlank()
+const session = bridge.createSample();
 
-session.appendParagraph("Project Brief", "Heading1");
 session.appendParagraph("Rendered directly from WebAssembly linear memory.");
 
 const page = session.renderPageRgba(0, 150);
@@ -34,12 +39,12 @@ session.close();
 
 ## Host embed RPC & font bridge
 
-Use `./embed/protocol` and `./embed/host-fonts` when hosting the editor inside a sandboxed `iframe` over a `MessagePort`. The handshake guards parent origins with `isUsableParentOrigin`, caps transferable `loadFile` payloads at 64 MiB, supports `getCaretRect`, `readParagraphRange`, `applyCopilotEdits`, `exportDocx`/`exportPdf`/`exportHtml`/`exportMarkdown`, `document-change-events-v1`, and streams host font bytes through `host-fonts-v1`.
+Use `./dist/embed/protocol.js` and `./dist/embed/host-fonts.js` when hosting the editor inside a sandboxed `iframe` over a `MessagePort`. The handshake guards parent origins with `isUsableParentOrigin`, caps transferable `loadFile` payloads at 64 MiB, supports `getCaretRect`, `readParagraphRange`, `applyCopilotEdits`, `exportDocx`/`exportPdf`/`exportHtml`/`exportMarkdown`, `document-change-events-v1`, and streams host font bytes through `host-fonts-v1`.
 
 ```ts
-import { Docx4WasmBridge } from "@aquilaxk/docx4-wasm/bridge";
-import { Docx4EmbedClient, Docx4EmbedHost, isUsableParentOrigin } from "@aquilaxk/docx4-wasm/embed/protocol";
-import { syncHostFontsToWasm } from "@aquilaxk/docx4-wasm/embed/host-fonts";
+import { Docx4WasmBridge } from "./dist/bridge.js";
+import { Docx4EmbedClient, Docx4EmbedHost, isUsableParentOrigin } from "./dist/embed/protocol.js";
+import { syncHostFontsToWasm } from "./dist/embed/host-fonts.js";
 
 const bridge = await Docx4WasmBridge.load();
 const channel = new MessageChannel();
@@ -60,13 +65,12 @@ if (isUsableParentOrigin(window.location.origin)) {
 
 ## Verification
 
-Every release pins exact byte lengths and SHA-256 digests of `docx4_wasm.wasm` and all compiled `dist/` files in `PROVENANCE.json` (fail-closed):
+Every build pins exact byte lengths and SHA-256 digests of `docx4_wasm.wasm` and all compiled `dist/` files in `PROVENANCE.json` (fail-closed):
 
 ```bash
 npm run build             # Emit ESM (.js) and declarations (.d.ts) into dist/
 npm run verify:provenance # Verify PROVENANCE.json byte sizes, SHA-256 hashes, and 32 WASM exports
 npm test                  # Run Node WASM runtime, 0-LSB parity, embed RPC, and provenance tests
-npm run pack:check        # Dry-run npm tarball manifest check
 npm run dev               # Start CSP-safe COOP/COEP browser studio dev server
 ```
 

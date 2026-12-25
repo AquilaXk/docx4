@@ -9,7 +9,7 @@
 - [ ] `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked`
 - [ ] `DOCX4_FONT_DIR=assets/fonts cargo test --workspace --locked`
 - [ ] `python3 scripts/audit_genuine_loc.py --strict`
-- [ ] If `crates/docx4-wasm` or `web/` changed: rebuilt deterministic `.wasm`, updated `web/PROVENANCE.json`, and passed `npm --prefix web test` + `npm --prefix web run verify:provenance` + `npm --prefix web run pack:check`
+- [ ] If `crates/docx4-wasm` or `web/` changed: rebuilt deterministic `.wasm`, updated `web/PROVENANCE.json`, and passed `npm --prefix web test` + `npm --prefix web run verify:provenance` + `node web/dev-server.mjs --check`
 
 ## Engineering & Security Checklist
 

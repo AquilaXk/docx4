@@ -1,4 +1,15 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+//! Pure-Rust spec-compliant `[MS-OFFCRYPTO]` Agile 4.4 / Standard 4.2 encryption, SHA/AES/RSA/HMAC,
+//! key-wrap modes, document protection verifiers, and XML-DSig verification.
+//!
+//! # Examples
+//!
+//! ```
+//! use docx4_crypto::sha256_digest;
+//!
+//! let digest = sha256_digest(b"docx4");
+//! assert_eq!(digest.len(), 32);
+//! ```
 
 #![forbid(unsafe_code)]
 

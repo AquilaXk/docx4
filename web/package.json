@@ -1,7 +1,8 @@
 {
-  "name": "@aquilaxk/docx4-wasm",
+  "name": "docx4-web",
+  "private": true,
   "version": "0.7.0",
-  "description": "Pure-Rust spec-compliant ECMA-376 WordprocessingML (.docx) and CFBF binary (.doc) WebAssembly engine, zero-copy Canvas2D/WebGPU renderers, framework adapters, and host office shell embed protocol.",
+  "description": "Local pure-Rust ECMA-376 WordprocessingML (.docx) and CFBF binary (.doc) WebAssembly studio, zero-copy Canvas2D/WebGPU renderers, framework adapters, and host office shell embed protocol.",
   "author": "AquilaXk",
   "license": "MIT OR Apache-2.0",
   "homepage": "https://github.com/AquilaXk/docx4#readme",
@@ -12,11 +13,6 @@
   },
   "bugs": {
     "url": "https://github.com/AquilaXk/docx4/issues"
-  },
-  "publishConfig": {
-    "access": "public",
-    "provenance": true,
-    "registry": "https://registry.npmjs.org/"
   },
   "type": "module",
   "main": "./dist/index.js",
@@ -66,35 +62,10 @@
     "./wasm": "./docx4_wasm.wasm",
     "./provenance": "./PROVENANCE.json"
   },
-  "files": [
-    "dist/",
-    "embed/",
-    "src/",
-    "docx4_wasm.wasm",
-    "PROVENANCE.json",
-    "verify-provenance.mjs",
-    "LICENSE",
-    "README.md",
-    "index.html",
-    "app.js",
-    "styles.css"
-  ],
   "scripts": {
     "dev": "node ./dev-server.mjs",
     "build": "node ./scripts/build.mjs",
     "test": "node --test ./tests/*.test.mjs",
-    "pack:check": "npm pack --dry-run --ignore-scripts",
     "verify:provenance": "node ./verify-provenance.mjs"
-  },
-  "keywords": [
-    "docx",
-    "doc",
-    "ooxml",
-    "wordprocessingml",
-    "wasm",
-    "webassembly",
-    "canvas2d",
-    "webgpu",
-    "docx4"
-  ]
+  }
 }

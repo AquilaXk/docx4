@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-cfb"
+readme.workspace = true
+keywords = ["cfb", "ole2", "compound-file", "doc", "binary"]
+categories = ["parsing", "encoding"]
 description = "Pure-Rust spec-compliant [MS-CFB] OLE2 Compound File Binary container reader and writer"
 
 [lints]

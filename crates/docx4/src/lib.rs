@@ -48,7 +48,7 @@
 
 #![forbid(unsafe_code)]
 
-pub mod containers_and_crypto;
+mod containers_and_crypto;
 pub mod dx_sdk;
 
 pub use docx4_engine::accessibility_ua;
@@ -175,11 +175,30 @@ pub mod prelude {
 
 /// DX-friendly structured diagnostic carrying error code, offending OPC part, and actionable fix hint.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct DocxDiagnostic {
     pub code: &'static str,
     pub part: Option<String>,
     pub message: String,
     pub hint: &'static str,
+}
+
+impl DocxDiagnostic {
+    /// Creates a structured diagnostic with a machine code, human message, and fix hint.
+    pub fn new(code: &'static str, message: impl Into<String>, hint: &'static str) -> Self {
+        Self {
+            code,
+            part: None,
+            message: message.into(),
+            hint,
+        }
+    }
+
+    /// Attaches the offending OPC part path to this diagnostic.
+    pub fn with_part(mut self, part: impl Into<String>) -> Self {
+        self.part = Some(part.into());
+        self
+    }
 }
 
 impl fmt::Display for DocxDiagnostic {
@@ -267,7 +286,9 @@ impl From<OpcError> for DocxDiagnostic {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+/// Raster rendering configuration for [`Docx::render_all_pages_png`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct RenderConfig {
     pub dpi: u32,
     pub markup_mode: MarkupViewMode,
@@ -282,9 +303,32 @@ impl Default for RenderConfig {
     }
 }
 
-/// High-level multi-story `.docx` handle integrating lazy OPC storage, numbering, fields,
-/// `BitChunk64` query optimizer, 1:1 multi-column layout, and pixel PNG renderer.
+impl RenderConfig {
+    /// Creates a rendering configuration with the requested DPI (clamped to `36..=600`).
+    pub fn new(dpi: u32) -> Self {
+        Self {
+            dpi: dpi.clamp(36, 600),
+            ..Self::default()
+        }
+    }
+
+    /// Overrides the output DPI (clamped to `36..=600`).
+    pub fn with_dpi(mut self, dpi: u32) -> Self {
+        self.dpi = dpi.clamp(36, 600);
+        self
+    }
+
+    /// Overrides the tracked-changes markup view mode.
+    pub fn with_markup_mode(mut self, markup_mode: MarkupViewMode) -> Self {
+        self.markup_mode = markup_mode;
+        self
+    }
+}
+
+/// Non-fatal diagnostic warning recorded while opening a document (for example, quarantined
+/// external relationships or skipped optional parts).
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct DocxWarning {
     pub part: String,
     pub detail: String,
@@ -363,7 +407,7 @@ impl Docx {
                 Err(e) => {
                     warnings.push(DocxWarning {
                         part: "word/styles.xml".to_string(),
-                        detail: format!("{:?}", e),
+                        detail: e.to_string(),
                     });
                     StyleSheet::default()
                 }
@@ -374,7 +418,7 @@ impl Docx {
             if let Err(e) = styles.apply_theme_xml(tb, &limits.xml_limits) {
                 warnings.push(DocxWarning {
                     part: "word/theme/theme1.xml".to_string(),
-                    detail: format!("{:?}", e),
+                    detail: e.to_string(),
                 });
             }
         }
@@ -395,7 +439,7 @@ impl Docx {
                 Err(e) => {
                     warnings.push(DocxWarning {
                         part: "word/numbering.xml".to_string(),
-                        detail: format!("{:?}", e),
+                        detail: e.to_string(),
                     });
                     None
                 }
@@ -829,7 +873,7 @@ impl Docx {
     }
 }
 
-pub mod builder;
+mod builder;
 pub use builder::DocxBuilder;
 use builder::{
     collect_diagram_specs_in_blocks, detect_outline_lvl_for_toc, materialize_fields_in_block,

@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-flate"
+readme.workspace = true
+keywords = ["deflate", "zlib", "crc32", "compression", "rfc1951"]
+categories = ["compression", "encoding"]
 description = "Pure-Rust spec-compliant RFC 1950/1951 deflate/zlib codec and Slicing-by-4 IEEE 802.3 CRC-32"
 
 [lints]

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 /**
- * React adapter for `@aquilaxk/docx4-wasm` using `createElement` + hooks
+ * React adapter for `docx4-web` using `createElement` + hooks
  * (zero JSX transform or runtime React bundle dependency).
  */
 

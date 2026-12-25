@@ -10,7 +10,7 @@ on:
         required: false
         default: ""
       dry_run:
-        description: "Run build, verification, and dry-run packaging only (do not publish to npm)"
+        description: "Run build and verification only (do not create GitHub Release)"
         required: true
         default: true
         type: boolean
@@ -110,8 +110,8 @@ jobs:
           name: asset-${{ matrix.target }}
           path: release-assets/*
 
-  build-wasm-npm:
-    name: Build WASM & npm Tarball (@aquilaxk/docx4-wasm)
+  build-wasm:
+    name: Build WASM & Web Studio Bundle
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -129,27 +129,29 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      - name: Verify Committed Provenance, Build Fresh WASM & Pack npm Tarball
+      - name: Verify Committed Provenance, Build Fresh WASM & Package WASM Bundle
         env:
           WORKSPACE_ROOT: ${{ github.workspace }}
+          DOCX4_FONT_DIR: ${{ github.workspace }}/assets/fonts
         run: |
           npm run build
           npm run verify:provenance
+          cargo build --release -p docx4-cli --bin docx4 --locked
           RUSTFLAGS="--remap-path-prefix=${WORKSPACE_ROOT}=/workspace" cargo build --release -p docx4-wasm --target wasm32-unknown-unknown --locked
-          npm run pack:check
+          npm test
+          node web/dev-server.mjs --check
           mkdir -p release-assets
           cp web/docx4_wasm.wasm release-assets/docx4_wasm.wasm
           cp web/PROVENANCE.json release-assets/docx4_wasm.PROVENANCE.json
-          (cd web && npm pack --pack-destination ../release-assets)
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: asset-wasm-npm
+          name: asset-wasm32
           path: release-assets/*
 
   publish:
     name: SBOM, Checksums & GitHub Release
-    needs: [build-native, build-wasm-npm]
+    needs: [build-native, build-wasm]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -175,12 +177,12 @@ jobs:
       - name: Generate & Verify SHA256SUMS.txt
         run: |
           cd release-assets
-          LC_ALL=C sha256sum *.tar.gz *.zip *.tgz *.wasm *.json > SHA256SUMS.txt
+          LC_ALL=C sha256sum *.tar.gz *.zip *.wasm *.json > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && (github.event_name != 'workflow_dispatch' || inputs.dry_run == false)
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_REF: ${{ github.ref_name }}
@@ -189,62 +191,3 @@ jobs:
             release-assets/* \
             --title "docx4 ${RELEASE_REF}" \
             --generate-notes
-
-  publish-npm:
-    name: Publish @aquilaxk/docx4-wasm to npm (OIDC Trusted Publishing)
-    needs: [build-wasm-npm, publish]
-    if: >-
-      startsWith(github.ref, 'refs/tags/v') ||
-      (github.event_name == 'workflow_dispatch' && inputs.dry_run == false)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment:
-      name: npm
-      url: https://www.npmjs.com/package/@aquilaxk/docx4-wasm
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-
-      - name: Setup Node.js 24
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: "24"
-          package-manager-cache: false
-
-      - name: Verify npm CLI supports OIDC Trusted Publishing (>= 11.5.1)
-        run: |
-          node -e '
-            const ver = require("node:child_process").execFileSync("npm", ["--version"], { encoding: "utf8" }).trim();
-            const [maj, min, pat] = ver.split(".").map(Number);
-            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)));
-            if (!ok) { console.error(`npm >= 11.5.1 is required for OIDC Trusted Publishing, got ${ver}`); process.exit(1); }
-            console.log(`npm ${ver} supports OIDC Trusted Publishing and provenance.`);
-          '
-
-      - name: Build and verify committed provenance
-        working-directory: web
-        run: |
-          npm run build
-          npm run verify:provenance
-          npm run pack:check
-
-      - name: Publish @aquilaxk/docx4-wasm to npm with provenance
-        working-directory: web
-        env:
-          # Leave NPM_TOKEN unset when npm Trusted Publishing (OIDC) is configured.
-          # Only set NPM_TOKEN temporarily if bootstrapping a brand-new package via CI.
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -n "${NPM_TOKEN:-}" ]; then
-            cfg="$(mktemp)"
-            chmod 600 "$cfg"
-            trap 'rm -f "$cfg"' EXIT
-            printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$cfg"
-            export NPM_CONFIG_USERCONFIG="$cfg"
-          fi
-          npm publish --provenance --access public

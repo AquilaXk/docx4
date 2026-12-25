@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-units"
+readme.workspace = true
+keywords = ["docx", "ooxml", "twip", "emu", "units"]
+categories = ["data-structures", "mathematics"]
 description = "Fixed-point OOXML coordinate units (Twip, EMU, HalfPt, EighthPt, Line240, DocGrid) for docx4"
 
 [lints]

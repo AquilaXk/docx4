@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-opc"
+readme.workspace = true
+keywords = ["docx", "opc", "ooxml", "zip64", "package"]
+categories = ["parsing", "encoding", "compression"]
 description = "Security-bounded OPC/ZIP Clone-and-Override package layer, Slicing-by-4 CRC-32, RelStore bidirectional graph auditor, and lazy multi-story loader"
 
 [lints]
@@ -14,4 +20,5 @@ docx4-flate = { workspace = true }
 docx4-xml = { workspace = true }
 
 [dev-dependencies]
-docx4-model = { workspace = true }
+# Path-only dev-dependency (stripped by Cargo on publish) breaks the docx4-opc <-> docx4-model cycle.
+docx4-model = { path = "../docx4-model" }

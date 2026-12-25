@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-mcp"
+readme.workspace = true
+keywords = ["docx", "mcp", "json-rpc", "document", "server"]
+categories = ["network-programming", "text-processing"]
 description = "Dual-root confined Model Context Protocol JSON-RPC server for headless document automation"
 
 [lints]

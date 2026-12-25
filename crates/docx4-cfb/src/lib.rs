@@ -1,5 +1,16 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Pure-Rust spec-compliant `[MS-CFB]` OLE2 Compound File Binary container reader and writer.
+//!
+//! # Examples
+//!
+//! ```
+//! use docx4_cfb::{build_cfb_v3_container, CfbContainer, CfbLimits};
+//!
+//! let bytes = build_cfb_v3_container(&[("TestStream", b"hello cfb")]);
+//! let container = CfbContainer::open(bytes, CfbLimits::default())?;
+//! assert_eq!(container.read_stream("TestStream")?, b"hello cfb");
+//! # Ok::<(), docx4_cfb::CfbError>(())
+//! ```
 
 #![forbid(unsafe_code)]
 

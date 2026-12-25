@@ -4,6 +4,17 @@
 //! sparse 64-bit bitmap chunks (`BitChunk64`), 1D scanline interval algebra (`ScanlineIntervalSet`),
 //! Q16 fixed-point 2D affine geometry (`Affine2D`, `AabbTwip`, `DashPatternBits`),
 //! field dirty bitmasks (`FieldDirtyMask`), symbol interner, and O(log N) Fenwick index.
+//!
+//! # Examples
+//!
+//! ```
+//! use docx4_units::{Emu, HalfPt, Twip};
+//!
+//! assert_eq!(Twip::from_pt_int(12), Twip(240));
+//! assert_eq!(Twip(1).to_emu(), Emu(635));
+//! assert_eq!(Emu(635).round_to_twip(), Twip(1));
+//! assert_eq!(HalfPt(24).to_twip(), Twip(240));
+//! ```
 
 #![forbid(unsafe_code)]
 

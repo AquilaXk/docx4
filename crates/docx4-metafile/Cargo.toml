@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-metafile"
+readme.workspace = true
+keywords = ["emf", "wmf", "pict", "metafile", "vector"]
+categories = ["parsing", "graphics", "rendering"]
 description = "Pure-Rust spec-compliant WMF, EMF, and EMF+ vector metafile decoder"
 
 [lints]

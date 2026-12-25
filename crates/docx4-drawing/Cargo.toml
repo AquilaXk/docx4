@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-drawing"
+readme.workspace = true
+keywords = ["docx", "drawingml", "smartart", "vector", "graphics"]
+categories = ["parsing", "graphics"]
 description = "Pure-Rust DrawingML vector shape, arrow/connector, nested 2D affine group (wpg:wgp), custom geometry, rich textbox, and bitboard 2D hit-testing engine"
 
 [lints]

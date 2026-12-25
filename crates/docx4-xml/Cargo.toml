@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-xml"
+readme.workspace = true
+keywords = ["xml", "swar", "parser", "c14n", "ooxml"]
+categories = ["parsing", "encoding"]
 description = "Bounded iterative XML tree parser, NamespaceRegistry, and schema-safe lossless serializer for docx4"
 
 [lints]

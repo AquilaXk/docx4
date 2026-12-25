@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 /**
- * Fail-Closed PROVENANCE.json, CSP dev-server, and `npm pack --dry-run` manifest verification.
+ * Fail-Closed PROVENANCE.json, CSP dev-server, and private local studio bundle verification.
  */
 
 import assert from "node:assert/strict";
@@ -30,16 +30,12 @@ test("CSP-safe studio dev-server smoke check passes with strict headers", () => 
   assert.ok(out.includes("DEV_SERVER_CHECK=PASS"), `Unexpected dev-server output: ${out}`);
 });
 
-test("npm pack --dry-run includes all required publish artifacts and zero stray files", () => {
-  const stdout = execFileSync("npm", ["pack", "--dry-run", "--ignore-scripts", "--json"], {
-    cwd: WEB_DIR,
-    encoding: "utf8",
-  });
-  const parsed = JSON.parse(stdout);
-  assert.ok(Array.isArray(parsed) && parsed.length === 1);
-  const manifest = parsed[0];
-  assert.equal(manifest.name, "@aquilaxk/docx4-wasm");
-  const filePaths = new Set(manifest.files.map((f) => f.path));
+test("web/package.json stays private and all local studio/SDK artifacts exist", () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(WEB_DIR, "package.json"), "utf8"));
+  assert.equal(pkg.name, "docx4-web");
+  assert.equal(pkg.private, true);
+  assert.equal(pkg.publishConfig, undefined);
+  assert.equal(pkg.scripts?.["pack:check"], undefined);
 
   const requiredFiles = [
     "package.json",
@@ -70,6 +66,10 @@ test("npm pack --dry-run includes all required publish artifacts and zero stray 
     "styles.css",
   ];
   for (const req of requiredFiles) {
-    assert.equal(filePaths.has(req), true, `npm pack manifest missing required file: ${req}`);
+    assert.equal(
+      fs.existsSync(path.join(WEB_DIR, req)),
+      true,
+      `local web studio missing required artifact: ${req}`,
+    );
   }
 });

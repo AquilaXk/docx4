@@ -31,7 +31,7 @@ DOCX4_FONT_DIR="$ROOT/assets/fonts" ./target/release/docx4 pdf "$GATE_DIR/sample
 DOCX4_FONT_DIR="$ROOT/assets/fonts" ./target/release/docx4 pdf "$GATE_DIR/sample.docx" "$GATE_DIR/out2.pdf"
 cmp -s "$GATE_DIR/out1.pdf" "$GATE_DIR/out2.pdf"
 
-echo "[5/6] Building deterministic wasm32-unknown-unknown cdylib & @aquilaxk/docx4-wasm..."
+echo "[5/6] Building deterministic wasm32-unknown-unknown cdylib & local web studio..."
 RUSTFLAGS="--remap-path-prefix=${ROOT}=/workspace" \
   cargo build --release --locked -p docx4-wasm --target wasm32-unknown-unknown
 cp target/wasm32-unknown-unknown/release/docx4_wasm.wasm web/docx4_wasm.wasm
@@ -39,9 +39,8 @@ npm run build
 node web/verify-provenance.mjs --generate
 npm run verify:provenance
 
-echo "[6/6] Running Node.js WASM E2E (0-LSB parity), pack:check, and ESM export smoke..."
+echo "[6/6] Running Node.js WASM E2E (0-LSB parity) and studio dev-server smoke..."
 DOCX4_FONT_DIR="$ROOT/assets/fonts" npm test
-npm run pack:check
 node web/dev-server.mjs --check
 
 echo "ALL_BUILDS_AND_TESTS_PASSED"

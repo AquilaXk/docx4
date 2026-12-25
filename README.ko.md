@@ -12,7 +12,6 @@
   <a href="https://github.com/AquilaXk/docx4/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/AquilaXk/docx4/actions/workflows/ci.yml/badge.svg?branch=main&style=flat-square"></a>
   <a href="https://github.com/AquilaXk/docx4/actions/workflows/security.yml"><img alt="Security" src="https://github.com/AquilaXk/docx4/actions/workflows/security.yml/badge.svg?branch=main&style=flat-square"></a>
   <a href="https://github.com/AquilaXk/docx4/releases"><img alt="Release" src="https://img.shields.io/github/v/release/AquilaXk/docx4?include_prereleases&style=flat-square"></a>
-  <a href="https://www.npmjs.com/package/@aquilaxk/docx4-wasm"><img alt="npm" src="https://img.shields.io/npm/v/@aquilaxk/docx4-wasm?style=flat-square&logo=npm"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue?style=flat-square"></a>
   <a href="https://github.com/sponsors/AquilaXk"><img alt="GitHub Sponsors" src="https://img.shields.io/github/sponsors/AquilaXk?style=flat-square&logo=githubsponsors&label=Sponsors"></a>
 </p>
@@ -26,7 +25,7 @@
   <a href="README.md">English</a> | <b>한국어</b>
 </p>
 
-`docx4`는 **외부 Rust 크레이트 0개**, **런타임 npm 의존성 0개**로 `.docx`와 레거시 `.doc` 문서를 파싱, 검증, 조판, 편집, 래스터화, 내보내기합니다. 워크스페이스는 **33개 순수 Rust 크레이트**(모든 타깃 `unsafe` 블록 `0`개, `Cargo.lock` 외부 의존성 `0`개)로 구성하며, 19개 하위 명령을 갖춘 네이티브 CLI와 `@aquilaxk/docx4-wasm` 브라우저·Node.js 패키지를 함께 배포합니다.
+`docx4`는 **외부 Rust 크레이트 0개**, **런타임 JavaScript 의존성 0개**로 `.docx`와 레거시 `.doc` 문서를 파싱, 검증, 조판, 편집, 래스터화, 내보내기합니다. 워크스페이스는 **33개 순수 Rust 크레이트**(모든 타깃 `unsafe` 블록 `0`개, `Cargo.lock` 외부 의존성 `0`개)로 구성하며, `crates.io` 배포용 Rust 라이브러리 워크스페이스, 19개 하위 명령을 갖춘 네이티브 CLI, 비공개 로컬 WebAssembly 브라우저 스튜디오(`web/`)를 제공합니다.
 
 ## 주요 기능
 
@@ -35,7 +34,7 @@
 - **레거시 `[MS-DOC]` 바이너리 엔진과 양방향 포맷 변환.** `nFib >= 0x00C1`(97–2003) 및 구버전 `nFib < 0x00C1`(6.0/95) FIB, CLX/피스 테이블(`Prm0`/`Prm1`), FKP `PAPX`/`CHPX`/`SEPX`/`TAPX`, SPRM, `STSH`, `PlfLst`/`PlfLfo`, Escher/OfficeArt, Binary RC4 / CryptoAPI RC4 복호화, `.doc` 변환을 구현했습니다. SHA-256으로 고정한 **453개 코퍼스**(`280`개 `.docx` + `173`개 `.doc`)에서 패닉 0건, `.doc` 173건 전체 명시 분류(`162`건 정상 변환 + `3`건 암호화 + `8`건 손상·95 이전 문서 실패 닫힘 거부)를 검증했습니다.
 - **조판, 셰이핑, 교정, 증분 레이아웃.** 22개 레이아웃 하위 시스템을 연결했습니다. UAX #14 줄바꿈, CJK 금칙 처리, UAX #9 BiDi, 아랍어·시리아어·응코어 연결과 카시다, 인딕·동남아·한글 셰이핑, UAX #50 세로쓰기 `tbRl`, 루비, Liang 하이픈 트라이, Knuth-Plass 줄바꿈, 첫 글자 장식, 균형 다단, 각주·미주, `w:trHeight`/`tblHeader`/`cantSplit`/`vMerge` 표 분할, 부동 개체 둘러싸기 다각형, 64비트 스타일 상속 마스크, 접두·접미 COW 증분 재배치(200문단 기준 말단 재배치 중앙값 `2.46 us`)를 지원합니다. `docx4-proof`에는 Hunspell 형태소 분석, BK-트리 + QWERTY 후보 정렬, 한글 자모·받침 음운·조사·띄어쓰기 검사, 영어 문법 규칙이 들어 있습니다.
 - **DrawingML, ChartML/ChartEx, OMML, 4x AA 래스터화, SVG 1.1, PDF 1.7.** 17연산 ECMA-376 가이드 수식 VM, 프리셋 도형 평가기, Hanan 격자 A\* 직교 커넥터 경로 탐색, SmartArt 레이아웃 솔버 9종, ChartML/ChartEx 통계 추세선과 축, OpenType `MATH` 상수 기반 TeX 방식 OMML 수식, 순수 Rust 4x AA 타일 풀 래스터라이저(1T/4T/8T 풀 간 `0-LSB` 결정성, Morton 글리프 아틀라스, `COLR`/`CPAL`, EMF/EMF+/WMF/PICT), 순수 Rust SVG 1.1 벡터 내보내기, 내장 `render-diff` 시각 비교기(불일치율·MAE·RMSE·PSNR·8x8 SSIM·diff PNG), TrueType/CFF 서브셋·`/ToUnicode`·ICC v2.1 sRGB `/OutputIntents`·AcroForm·PDF/UA-1 및 PDF/A-2b 검증을 포함한 바이트 재현형 PDF 1.7 내보내기를 제공합니다.
-- **WebAssembly 엔진과 브라우저 SDK (`@aquilaxk/docx4-wasm`).** 결정적 `wasm32-unknown-unknown` `cdylib`(`docx4_create_sample` 포함 C-ABI 32개 내보내기, `--remap-path-prefix`로 호스트 경로 0개), Canvas2D·WebGPU 렌더러, React·Vue·Custom Element 어댑터, 출처 검증(`isUsableParentOrigin`)을 거치는 MessagePort 호스트 셸 임베드 RPC, `host-fonts-v1`, 실패 닫힘 `PROVENANCE.json`, 네이티브 CLI 렌더 대비 **100% `0-LSB` 픽셀 일치**를 제공합니다.
+- **WebAssembly 엔진과 로컬 브라우저 스튜디오 (`web/`).** 결정적 `wasm32-unknown-unknown` `cdylib`(`docx4_create_sample` 포함 C-ABI 32개 내보내기, `--remap-path-prefix`로 호스트 경로 0개), Canvas2D·WebGPU 렌더러, React·Vue·Custom Element 어댑터, 출처 검증(`isUsableParentOrigin`)을 거치는 MessagePort 호스트 셸 임베드 RPC, `host-fonts-v1`, 실패 닫힘 `PROVENANCE.json`, 네이티브 CLI 렌더 대비 **100% `0-LSB` 픽셀 일치**를 제공합니다.
 - **비용 기반 쿼리 최적화기와 명령 엔진.** `DocQueryOptimizer`가 비용 모델에 따라 `LinearScan`, `Bloom256FilterScan`, `InvertedIndexPushdown`(Okapi BM25), `IntervalTreeRangeLookup`, `SpatialGridLookup`, `CachedStyleLookup` 중 최적 경로를 고르고 `explain_plan()` 진단을 반환합니다. `docx4-engine`은 등록된 명령 `688/688`건을 모두 처리하며(`UnsupportedCommand` 0건), 빌더 API, 트랜잭션 `EditSession`, Myers LCS 비교·3-way 병합, WCAG 2.1 AA / PDF/UA-1 접근성 검사, `render_template`을 제공합니다.
 
 ## 지원 포맷 및 출력
@@ -53,7 +52,7 @@
 
 ## 빠른 시작
 
-네이티브 워크스페이스와 CLI 빌드에는 Rust 1.88 이상(MSRV)이, `@aquilaxk/docx4-wasm` 패키지와 브라우저 스튜디오 실행에는 Node.js 24 이상이 필요합니다.
+네이티브 워크스페이스와 CLI 빌드에는 Rust 1.88 이상(MSRV)이, `web/` 아래 로컬 WebAssembly 브라우저 스튜디오 실행에는 Node.js 24 이상이 필요합니다.
 
 ### Rust CLI
 
@@ -70,43 +69,22 @@ cargo build --release --locked -p docx4-cli --bin docx4
 ./target/release/docx4 bench       sample.docx --iterations 5 --dpi 150 --json
 ```
 
-### Rust 크레이트
+### Rust 크레이트 (`crates.io`)
 
 ```toml
 [dependencies]
-docx4 = { git = "https://github.com/AquilaXk/docx4" }
+docx4 = "0.7"
 ```
 
-### npm 패키지 및 WebAssembly SDK (`@aquilaxk/docx4-wasm`)
-
-```bash
-npm install @aquilaxk/docx4-wasm
-```
-
-```ts
-import { Canvas2dPageRenderer, Docx4WasmBridge } from "@aquilaxk/docx4-wasm";
-
-const bridge = await Docx4WasmBridge.load();
-const session = bridge.createSample();
-
-session.appendParagraph("WebAssembly 환경에서 결정적 레이아웃과 렌더링을 실행합니다.");
-
-const frame = session.renderPageRgba(0, 150);
-const renderer = new Canvas2dPageRenderer(canvas);
-renderer.present(frame, session.getState().caret);
-
-const pdfBytes = session.exportPdf();
-const docxBytes = session.exportDocx();
-
-renderer.dispose();
-session.close();
-```
+### 로컬 WebAssembly 스튜디오 (`web/`)
 
 저장소에서 COOP/COEP와 엄격한 CSP 헤더가 적용된 로컬 브라우저 스튜디오를 바로 띄울 수 있습니다.
 
 ```bash
 npm run dev   # web/dev-server.mjs 실행
 ```
+
+로컬 ESM 모듈(`./dist/bridge.js`, `./dist/canvas2d.js`, `./dist/webgpu.js`, `./dist/embed/protocol.js`, `./dist/embed/host-fonts.js` 및 React·Vue·Custom Element 어댑터) 사용법은 [web/README.md](web/README.md)에 있습니다.
 
 ## API 및 CLI
 
@@ -140,11 +118,11 @@ assert!(Docx::validate_bytes(&saved).is_word_editable_clean());
 | `docx4 run <script.json>` / `commands` / `parity` / `mcp` | 688개 명령 배치 실행기, MCP JSON-RPC stdio/TCP 서버, `docx4-zotero` 인용 브리지 |
 
 <details>
-<summary>CLI 19개 하위 명령, WASM C-ABI 32개 내보내기 및 npm 서브패스 11개 전체 목록</summary>
+<summary>CLI 19개 하위 명령, WASM C-ABI 32개 내보내기 및 로컬 web ESM 11개 전체 목록</summary>
 
 - **CLI (19개):** `init-sample`, `validate`, `inspect`, `render`, `export-svg`, `render-diff`, `pdf`, `diff`, `convert-doc`, `explain-query`, `bench`, `convert`, `info`, `text`, `run`, `commands`, `parity`, `mcp` 및 `docx4-zotero` 인용 브리지 하위 명령.
 - **WASM C-ABI 내보내기 (32개):** `memory`, `docx4_abi_version`, `docx4_alloc`, `docx4_dealloc`, `docx4_set_clock_unix_secs`, `docx4_seed_rng`, `docx4_register_font_bytes`, `docx4_font_count`, `docx4_clear_fonts`, `docx4_create_blank`, `docx4_create_sample`, `docx4_open_bytes`, `docx4_close_session`, `docx4_verify_bytes`, `docx4_page_count`, `docx4_render_page_rgba`, `docx4_render_rgba_ptr`, `docx4_render_rgba_width`, `docx4_render_rgba_height`, `docx4_exec_command_json`, `docx4_undo`, `docx4_redo`, `docx4_export_docx`, `docx4_export_pdf`, `docx4_export_html`, `docx4_export_markdown`, `docx4_output_ptr`, `docx4_output_len`, `docx4_get_state_json`, `docx4_read_paragraphs_json`, `docx4_last_error_ptr`, `docx4_last_error_len`.
-- **`@aquilaxk/docx4-wasm` 패키지 내보내기 (11개):** `.`, `./bridge`, `./canvas2d`, `./webgpu`, `./embed/protocol`, `./embed/host-fonts`, `./adapters/react`, `./adapters/vue`, `./adapters/custom-element`, `./wasm`, `./provenance`. 자세한 내용은 [web/README.md](web/README.md)에 있습니다.
+- **로컬 `web/` ESM 내보내기 (11개):** `.`, `./bridge`, `./canvas2d`, `./webgpu`, `./embed/protocol`, `./embed/host-fonts`, `./adapters/react`, `./adapters/vue`, `./adapters/custom-element`, `./wasm`, `./provenance`. 자세한 내용은 [web/README.md](web/README.md)에 있습니다.
 
 </details>
 
@@ -213,11 +191,11 @@ docx4/
 │   ├── docx4-drawing/, docx4-chart/, docx4-omml/, docx4-metafile/, docx4-image/
 │   ├── docx4-render/, docx4-pdf/
 │   └── docx4-query/, docx4-engine/, docx4-session/, docx4-collab/, docx4-mcp/, docx4-zotero/
-├── web/                        # @aquilaxk/docx4-wasm 패키지 (src/, embed/, dist/, tests/, PROVENANCE.json)
+├── web/                        # 로컬 WebAssembly 스튜디오 & 브라우저 SDK (src/, embed/, dist/, tests/, PROVENANCE.json)
 ├── tests/corpus/               # SHA-256 고정 453개 허용 라이선스 코퍼스 (MANIFEST.sha256.tsv)
 ├── scripts/                    # build_all.sh, 구조 위생 감사, 외부 시각 패리티 하네스
 ├── docs/                       # 아키텍처 명세, 픽셀 패리티 보고서, 정책 결정, 단계별 벤치마크
-└── .github/workflows/          # SHA 고정 CI, 보안(Trivy/Semgrep), 회귀, 릴리스(OIDC npm 배포)
+└── .github/workflows/          # SHA 고정 CI, 보안(Trivy/Semgrep), 회귀, 릴리스
 ```
 
 </details>
@@ -256,7 +234,7 @@ DOCX4_FONT_DIR=assets/fonts python3 scripts/visual_parity_writer.py --cli ./targ
 
 - **구조 위생 감사.** `python3 scripts/audit_genuine_loc.py --strict`는 `Cargo.lock` 외부 의존성 0개, `#![forbid(unsafe_code)]`, 프로덕션 `.unwrap()`·`.expect()`·`todo!()` 부재, 실제 모듈 연결, 453개 코퍼스 SHA-256 일치, README 브랜드 정제를 검사합니다.
 - **정적 분석과 보안 스캔.** CI에서 SonarCloud 커버리지·품질 게이트(`sonar-project.properties`), Trivy 취약점·시크릿·설정 스캔(`trivy.yaml`), 버전 고정 Semgrep SAST(Rust·JavaScript·시크릿·GitHub Actions, `.github/workflows/security.yml`)를 실행하며 모든 워크플로 액션은 40자리 커밋 SHA로 고정합니다.
-- **릴리스와 npm 배포.** `v*` 태그를 올리면 4개 타깃 네이티브 바이너리, CycloneDX SBOM, `SHA256SUMS.txt`를 생성하고 npm OIDC Trusted Publishing과 Sigstore provenance로 `@aquilaxk/docx4-wasm`을 배포합니다(`.github/workflows/release.yml`).
+- **릴리스.** `v*` 태그를 올리면 4개 타깃 네이티브 바이너리, 결정적 `docx4_wasm.wasm` 및 `PROVENANCE.json`, CycloneDX SBOM, `SHA256SUMS.txt`를 생성해 GitHub Release에 첨부합니다(`.github/workflows/release.yml`).
 
 ## 문서
 
@@ -264,7 +242,7 @@ DOCX4_FONT_DIR=assets/fonts python3 scripts/visual_parity_writer.py --cli ./targ
 - [docs/PIXEL_PARITY_REPORT.md](docs/PIXEL_PARITY_REPORT.md) — `0-LSB` 네이티브/WASM 패리티, 자체 라운드트립 게이트 및 150 DPI 외부 패리티 보고서
 - [docs/policy-decisions.md](docs/policy-decisions.md) — 핵심 엔지니어링·보안·CSPRNG·CI/CD 정책 결정 기록
 - [PROVENANCE.md](PROVENANCE.md) — 표준 기반 구현 출처 및 엔지니어링 확인서
-- [web/README.md](web/README.md) — `@aquilaxk/docx4-wasm` 브라우저·Node.js SDK 안내서
+- [web/README.md](web/README.md) — 로컬 WebAssembly 스튜디오 및 브라우저 SDK 안내서
 - [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 ## 피드백

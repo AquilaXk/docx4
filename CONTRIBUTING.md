@@ -14,7 +14,7 @@ All changes must preserve the repository's specification-driven and reliability 
 
 ## Local Development & Verification
 
-Minimum supported Rust version (MSRV): **Rust 1.88** (`Cargo.toml`). Node.js **>= 22** is required for the `@aquilaxk/docx4-wasm` package under `web/`.
+Minimum supported Rust version (MSRV): **Rust 1.88** (`Cargo.toml`). Node.js **>= 24** is required for the local WebAssembly studio under `web/`.
 
 ```bash
 # Formatting, strict Clippy, and rustdoc
@@ -36,7 +36,6 @@ npm --prefix web run build
 node web/verify-provenance.mjs --generate
 npm --prefix web run verify:provenance
 npm --prefix web test
-npm --prefix web run pack:check
 node web/dev-server.mjs --check
 ```
 

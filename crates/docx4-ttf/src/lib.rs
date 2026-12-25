@@ -43,7 +43,12 @@ pub enum TtfError {
 
 impl fmt::Display for TtfError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:?}", self)
+        match self {
+            Self::TruncatedData => write!(f, "truncated OpenType/TrueType font data"),
+            Self::UnsupportedSfntMagic => write!(f, "unsupported sfnt/TTC font magic"),
+            Self::MissingRequiredTable(tag) => write!(f, "missing required font table '{}'", tag),
+            Self::MalformedTable(msg) => write!(f, "malformed font table: {}", msg),
+        }
     }
 }
 

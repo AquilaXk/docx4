@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-cli"
+readme.workspace = true
+keywords = ["docx", "ooxml", "cli", "pdf", "document"]
+categories = ["command-line-utilities", "parsing", "rendering"]
 description = "11-subcommand headless CLI integrating docx4 core, formats, engine, validate, MCP, and citation bridge"
 
 [lints]

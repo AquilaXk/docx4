@@ -357,7 +357,7 @@ impl std::fmt::Display for MetafileError {
             Self::PointLimitExceeded { count, max } => {
                 write!(f, "metafile point count {} exceeds limit {}", count, max)
             }
-            Self::BudgetRefusal(r) => write!(f, "metafile budget refusal: {:?}", r),
+            Self::BudgetRefusal(r) => write!(f, "metafile budget refusal: {}", r),
             Self::ImageError(e) => write!(f, "embedded metafile image error: {}", e),
         }
     }
@@ -366,6 +366,7 @@ impl std::fmt::Display for MetafileError {
 impl std::error::Error for MetafileError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
+            Self::BudgetRefusal(r) => Some(r),
             Self::ImageError(e) => Some(e),
             _ => None,
         }

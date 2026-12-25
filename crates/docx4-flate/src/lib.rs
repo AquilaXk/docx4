@@ -1,5 +1,18 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Pure-Rust spec-compliant RFC 1950/1951 DEFLATE/zlib codec and Slicing-by-4 IEEE 802.3 CRC-32.
+//!
+//! # Examples
+//!
+//! ```
+//! use docx4_flate::{crc32_ieee, deflate_zlib, inflate_zlib_bounded};
+//!
+//! let payload = b"pure-Rust deflate round-trip";
+//! let compressed = deflate_zlib(payload, 6)?;
+//! let restored = inflate_zlib_bounded(&compressed, 1024)?;
+//! assert_eq!(restored, payload);
+//! assert_ne!(crc32_ieee(payload), 0);
+//! # Ok::<(), docx4_flate::FlateError>(())
+//! ```
 
 #![forbid(unsafe_code)]
 

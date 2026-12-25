@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+//! Model Context Protocol (MCP) JSON-RPC server with dual-root filesystem confinement
+//! and control-key authentication for driving `docx4` document sessions.
 
 #![forbid(unsafe_code)]
 

@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/docx4-render"
+readme.workspace = true
+keywords = ["docx", "rasterizer", "rendering", "png", "graphics"]
+categories = ["rendering", "graphics"]
 description = "1:1 pixel-accurate page rasterizer with analytical 4x-subscanline TrueType/CFF AA, embedded PNG/JPEG blitting, and native PNG encoder"
 
 [lints]

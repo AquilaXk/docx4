@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Deterministic pixel, byte, dimension, and nested-container budget enforcement (`512 MiB` cap).
 
+use std::fmt;
+
 use crate::ImageDecodeError;
 
 pub const MAX_DECODED_BYTES: usize = 512 * 1024 * 1024;
@@ -9,6 +11,7 @@ pub const MAX_DIMENSION: u32 = 32_768;
 pub const MAX_METAFILE_NESTING: u8 = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Refusal {
     DimensionZero {
         width: u32,
@@ -38,6 +41,58 @@ pub enum Refusal {
         expanded: usize,
     },
 }
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::DimensionZero { width, height } => {
+                write!(f, "zero image dimension ({}x{})", width, height)
+            }
+            Self::DimensionExceedsCap {
+                width,
+                height,
+                max_dim,
+            } => write!(
+                f,
+                "image dimensions {}x{} exceed maximum side {}",
+                width, height, max_dim
+            ),
+            Self::TooLargePixels {
+                width,
+                height,
+                pixels,
+                max_pixels,
+            } => write!(
+                f,
+                "image {}x{} ({} pixels) exceeds pixel cap {}",
+                width, height, pixels, max_pixels
+            ),
+            Self::TooLargeBytes {
+                requested_bytes,
+                max_bytes,
+            } => write!(
+                f,
+                "decoded buffer {} bytes exceeds cap {} bytes",
+                requested_bytes, max_bytes
+            ),
+            Self::NestingDepthExceeded { depth, max_depth } => write!(
+                f,
+                "nested metafile depth {} exceeds limit {}",
+                depth, max_depth
+            ),
+            Self::CompressionRatioBomb {
+                compressed,
+                expanded,
+            } => write!(
+                f,
+                "compression bomb refused ({} compressed -> {} expanded bytes)",
+                compressed, expanded
+            ),
+        }
+    }
+}
+
+impl std::error::Error for Refusal {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PixelBudget {
