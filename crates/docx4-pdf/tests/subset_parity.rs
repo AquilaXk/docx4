@@ -75,11 +75,11 @@ fn build_synthesized_cff_sfnt() -> Vec<u8> {
         hmtx.extend_from_slice(&40i16.to_be_bytes());
     }
     let cmap = build_synth_cmap_fmt12(&[
-        (b'A' as u32, 1),
-        (b'B' as u32, 2),
-        (b'C' as u32, 3),
-        (b'1' as u32, 4),
-        (b'2' as u32, 5),
+        (b'1' as u32, 1),
+        (b'2' as u32, 2),
+        (b'A' as u32, 3),
+        (b'B' as u32, 4),
+        (b'C' as u32, 5),
     ]);
     let mut cs_list = vec![vec![14u8]];
     for i in 1..=5i32 {
