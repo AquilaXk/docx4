@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Strict Clean-Room & Genuine Algorithmic LOC Audit for docx4.
+"""Strict Hygiene & Genuine Algorithmic LOC Audit for docx4.
 
 Closes all 6 structural audit loopholes:
 1. Verifies Cargo.lock contains 0 external dependencies (workspace path crates only).

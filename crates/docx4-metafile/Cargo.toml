@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Clean-room pure-Rust WMF, EMF, and EMF+ vector metafile decoder"
+description = "Pure-Rust spec-compliant WMF, EMF, and EMF+ vector metafile decoder"
 
 [lints]
 workspace = true

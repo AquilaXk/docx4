@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! WebAssembly (`cdylib` + `rlib`) ABI for the `docx4` clean-room ECMA-376 document engine.
+//! WebAssembly (`cdylib` + `rlib`) ABI for the `docx4` pure-Rust ECMA-376 document engine.
 //!
 //! Safety & Architecture:
 //! - `#![forbid(unsafe_code)]` on all non-`wasm32` targets; zero `unsafe` blocks on EVERY target
@@ -462,6 +462,24 @@ pub extern "C" fn docx4_create_blank() -> u32 {
     let handle = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
     let mut sessions = SESSIONS.lock().unwrap_or_else(|e| e.into_inner());
     sessions.insert(handle, WasmSession::new(docx, "blank"));
+    clear_last_error();
+    handle
+}
+
+/// Creates a rich multi-element showcase sample session (headings, table, DrawingML diagram,
+/// ChartML chart, Office Math equation, header/footer) and returns its non-zero handle (`0` on error).
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
+pub extern "C" fn docx4_create_sample() -> u32 {
+    let docx = match Docx::create_sample() {
+        Ok(d) => d,
+        Err(e) => {
+            set_last_error(e.to_string());
+            return 0;
+        }
+    };
+    let handle = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
+    let mut sessions = SESSIONS.lock().unwrap_or_else(|e| e.into_inner());
+    sessions.insert(handle, WasmSession::new(docx, "sample"));
     clear_last_error();
     handle
 }
@@ -1181,6 +1199,14 @@ mod tests {
         assert!(docx4_get_state_json(h) > 20);
         assert!(docx4_read_paragraphs_json(h, 0, 10) > 2);
         assert_eq!(docx4_close_session(h), 0);
+
+        let hs = docx4_create_sample();
+        assert!(hs > 0);
+        assert!(docx4_page_count(hs) >= 1);
+        assert!(docx4_render_page_rgba(hs, 0, 72) > 0);
+        assert!(docx4_export_docx(hs) > 1000);
+        assert!(docx4_export_pdf(hs) > 1000);
+        assert_eq!(docx4_close_session(hs), 0);
     }
 
     fn exec_cmd(h: u32, json: &str) -> i32 {
@@ -1266,6 +1292,14 @@ mod tests {
         );
 
         assert_eq!(docx4_close_session(h), 0);
+
+        let hs = docx4_create_sample();
+        assert!(hs > 0);
+        assert!(docx4_page_count(hs) >= 1);
+        assert!(docx4_render_page_rgba(hs, 0, 72) > 0);
+        assert!(docx4_export_docx(hs) > 1000);
+        assert!(docx4_export_pdf(hs) > 1000);
+        assert_eq!(docx4_close_session(hs), 0);
     }
 
     #[test]
@@ -1305,6 +1339,14 @@ mod tests {
         assert!(read_output_string(h).contains("Second"));
 
         assert_eq!(docx4_close_session(h), 0);
+
+        let hs = docx4_create_sample();
+        assert!(hs > 0);
+        assert!(docx4_page_count(hs) >= 1);
+        assert!(docx4_render_page_rgba(hs, 0, 72) > 0);
+        assert!(docx4_export_docx(hs) > 1000);
+        assert!(docx4_export_pdf(hs) > 1000);
+        assert_eq!(docx4_close_session(hs), 0);
     }
 
     #[test]

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room DrawingML (`wps:wsp`, `wpg:wgp`, `a:prstGeom`, `a:custGeom`, `wps:txbx`) vector
+//! Pure-Rust DrawingML (`wps:wsp`, `wpg:wgp`, `a:prstGeom`, `a:custGeom`, `wps:txbx`) vector
 //! geometry parser, hierarchical Q16 2D affine group transformer, rotated connector/arrowhead
 //! tessellator, rich textbox extractor, and 8x8 `u64` bitboard-accelerated 2D vector hit-tester.
 

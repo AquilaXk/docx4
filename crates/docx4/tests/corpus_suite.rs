@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-Room Target Equivalent Corpus Verification Suite (`453` permissive upstream corpus documents:
+//! Spec-Compliant Target Equivalent Corpus Verification Suite (`453` permissive upstream corpus documents:
 //! `280` `.docx` + `173` `.doc`/`.DOC` binary CFBF corpus fixtures).
 //! Verifies exact SHA-256 manifest digests, the 5-stage `.docx` pipeline across ALL 280 `.docx`
 //! documents (including PNG render & PDF 1.7 export on `docx_rs_samples`, `word_real_samples`,

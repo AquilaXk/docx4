@@ -152,7 +152,7 @@ fn build_phase5_reference_docx() -> Docx {
 
     Docx::builder()
         .header("docx4 Phase 5 Reference Suite | 150-DPI Visual Parity, ChartML, SmartArt & PDF 1.7")
-        .page_x_of_y_footer("docx4 v0.5 Clean-Room Engine")
+        .page_x_of_y_footer("docx4 v0.5 Spec-Compliant Engine")
         .heading1("1. Phase 5 아키텍처 및 150 DPI 픽셀 정합성 기준")
         .numbered_item(
             1,
@@ -564,7 +564,7 @@ fn main() {
     let stories_ref = ref_docx.build_multi_story_context(MarkupViewMode::AllMarkup);
     let pdf_opts = PdfExportOptions {
         title: Some("docx4 Phase 5 Reference Suite".to_string()),
-        author: Some("docx4 Clean-Room Engine".to_string()),
+        author: Some("docx4 Spec-Compliant Engine".to_string()),
         compress_streams: true,
         ..PdfExportOptions::default()
     };

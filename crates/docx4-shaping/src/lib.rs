@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room pure-Rust Unicode & OpenType shaping pipeline (`docx4-shaping`, `#![forbid(unsafe_code)]`).
+//! Pure-Rust spec-compliant Unicode & OpenType shaping pipeline (`docx4-shaping`, `#![forbid(unsafe_code)]`).
 
 #![forbid(unsafe_code)]
 

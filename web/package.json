@@ -1,7 +1,7 @@
 {
   "name": "@aquilaxk/docx4-wasm",
   "version": "0.7.0",
-  "description": "Clean-room ECMA-376 WordprocessingML (.docx) and CFBF binary (.doc) WebAssembly engine, zero-copy Canvas2D/WebGPU renderers, framework adapters, and host office shell embed protocol.",
+  "description": "Pure-Rust spec-compliant ECMA-376 WordprocessingML (.docx) and CFBF binary (.doc) WebAssembly engine, zero-copy Canvas2D/WebGPU renderers, framework adapters, and host office shell embed protocol.",
   "author": "AquilaXk",
   "license": "MIT OR Apache-2.0",
   "homepage": "https://github.com/AquilaXk/docx4#readme",

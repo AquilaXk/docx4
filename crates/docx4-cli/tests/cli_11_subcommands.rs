@@ -112,7 +112,7 @@ fn cli_all_11_subcommands_end_to_end() {
     let pdf_path = work.join("sample.pdf");
     fs::write(
         &md_path,
-        b"# CLI Parity Check\n\nClean-room **docx4** subcommand suite.\n",
+        b"# CLI Parity Check\n\nPure-Rust **docx4** subcommand suite.\n",
     )
     .unwrap();
 
@@ -317,6 +317,194 @@ fn cli_all_11_subcommands_end_to_end() {
     assert!(String::from_utf8(mcp_res.stdout)
         .unwrap()
         .contains("agent_folders"));
+
+    let _ = fs::remove_dir_all(&work);
+}
+
+#[test]
+fn cli_init_sample_export_svg_render_diff_pdf_determinism_and_bench_json() {
+    let bin = env!("CARGO_BIN_EXE_docx4");
+    let work = std::env::temp_dir().join("docx4_cli_parity_gate_test");
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+
+    let sample_path = work.join("sample.docx");
+    let rt_path = work.join("sample_rt.docx");
+    let png_a = work.join("png_a");
+    let png_b = work.join("png_b");
+    let svg_dir = work.join("svgs");
+    let diff_png = work.join("diff.png");
+    let pdf1 = work.join("out1.pdf");
+    let pdf2 = work.join("out2.pdf");
+
+    // 1. init-sample -o <out.docx>
+    let init_out = Command::new(bin)
+        .args(["init-sample", "-o", sample_path.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        init_out.status.success(),
+        "init-sample failed: {}",
+        String::from_utf8_lossy(&init_out.stderr)
+    );
+    assert!(sample_path.exists());
+
+    // 2. strict validate
+    let val_out = Command::new(bin)
+        .args(["validate", sample_path.to_str().unwrap(), "--strict"])
+        .output()
+        .unwrap();
+    assert!(
+        val_out.status.success(),
+        "validate failed: {}",
+        String::from_utf8_lossy(&val_out.stdout)
+    );
+
+    // 3. convert roundtrip
+    assert!(Command::new(bin)
+        .args([
+            "convert",
+            sample_path.to_str().unwrap(),
+            rt_path.to_str().unwrap()
+        ])
+        .status()
+        .unwrap()
+        .success());
+
+    // 4. render both to PNG
+    for (inp, outd) in [(&sample_path, &png_a), (&rt_path, &png_b)] {
+        let r = Command::new(bin)
+            .args([
+                "render",
+                inp.to_str().unwrap(),
+                outd.to_str().unwrap(),
+                "--dpi",
+                "96",
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            r.status.success(),
+            "render failed: {}",
+            String::from_utf8_lossy(&r.stderr)
+        );
+    }
+    assert!(png_a.join("page_001.png").exists());
+    assert!(png_b.join("page_001.png").exists());
+
+    // 5. render-diff passes within 2.0% threshold & emits JSON + diff PNG
+    let rd_pass = Command::new(bin)
+        .args([
+            "render-diff",
+            png_a.join("page_001.png").to_str().unwrap(),
+            png_b.join("page_001.png").to_str().unwrap(),
+            "--threshold",
+            "2.0",
+            "--diff-out",
+            diff_png.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        rd_pass.status.success(),
+        "render-diff pass failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&rd_pass.stdout),
+        String::from_utf8_lossy(&rd_pass.stderr)
+    );
+    let rd_json = String::from_utf8(rd_pass.stdout).unwrap();
+    assert!(
+        rd_json.contains("\"mismatch_percent\":")
+            && rd_json.contains("\"mae\":")
+            && rd_json.contains("\"rmse\":")
+            && rd_json.contains("\"psnr\":")
+            && rd_json.contains("\"ssim_approx\":")
+            && rd_json.contains("\"passed\":true"),
+        "unexpected render-diff json: {}",
+        rd_json
+    );
+    assert!(diff_png.exists());
+
+    // 6. render-diff exits with code 2 when threshold exceeded
+    let mut black = docx4::RgbaPixmap::new_solid(16, 16, [0, 0, 0, 255]);
+    let white = docx4::RgbaPixmap::new_solid(16, 16, [255, 255, 255, 255]);
+    black.fill_rect(0, 0, 16, 16, [0, 0, 0, 255]);
+    let p_blk = work.join("blk.png");
+    let p_wht = work.join("wht.png");
+    fs::write(&p_blk, black.encode_png().unwrap()).unwrap();
+    fs::write(&p_wht, white.encode_png().unwrap()).unwrap();
+    let rd_fail = Command::new(bin)
+        .args([
+            "render-diff",
+            p_blk.to_str().unwrap(),
+            p_wht.to_str().unwrap(),
+            "--threshold",
+            "2.0",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(rd_fail.status.code(), Some(2));
+    assert!(String::from_utf8(rd_fail.stdout)
+        .unwrap()
+        .contains("\"passed\":false"));
+
+    // 7. export-svg
+    let svg_out = Command::new(bin)
+        .args([
+            "export-svg",
+            sample_path.to_str().unwrap(),
+            svg_dir.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        svg_out.status.success(),
+        "export-svg failed: {}",
+        String::from_utf8_lossy(&svg_out.stderr)
+    );
+    let svg_p1 = fs::read_to_string(svg_dir.join("page_001.svg")).unwrap();
+    assert!(svg_p1.contains("<svg ") && svg_p1.contains("</svg>"));
+
+    // 8. byte-reproducible PDF export
+    for out_pdf in [&pdf1, &pdf2] {
+        assert!(Command::new(bin)
+            .args([
+                "pdf",
+                sample_path.to_str().unwrap(),
+                out_pdf.to_str().unwrap()
+            ])
+            .status()
+            .unwrap()
+            .success());
+    }
+    assert_eq!(
+        fs::read(&pdf1).unwrap(),
+        fs::read(&pdf2).unwrap(),
+        "PDF export must be byte-reproducible"
+    );
+
+    // 9. bench --json
+    let bench_out = Command::new(bin)
+        .args([
+            "bench",
+            sample_path.to_str().unwrap(),
+            "--iterations",
+            "2",
+            "--dpi",
+            "72",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(bench_out.status.success());
+    let bench_json = String::from_utf8(bench_out.stdout).unwrap();
+    assert!(
+        bench_json.contains("\"open_us\":")
+            && bench_json.contains("\"layout_avg_us\":")
+            && bench_json.contains("\"query_us\":")
+            && bench_json.contains("\"render_p1_us\":"),
+        "unexpected bench json: {}",
+        bench_json
+    );
 
     let _ = fs::remove_dir_all(&work);
 }

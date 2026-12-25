@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room `#![forbid(unsafe_code)]` Pure-Rust PNG & Baseline JPEG (`SOF0`) Image Decoder
+//! Spec-compliant `#![forbid(unsafe_code)]` Pure-Rust PNG & Baseline JPEG (`SOF0`) Image Decoder
 //! and Area-Box / Bilinear Subpixel Resampler for embedded `word/media/*` assets.
 //!
 //! - PNG: Supports `IHDR`, `PLTE`, `tRNS`, concatenated `IDAT` streams (inflated via `docx4_flate`),

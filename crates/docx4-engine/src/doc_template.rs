@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room ECMA-376 document template compiler (`{{var}}`, `{{#if}}`, `{{#each}}`, pipes)
+//! Pure-Rust ECMA-376 document template compiler (`{{var}}`, `{{#if}}`, `{{#each}}`, pipes)
 //! operating structurally over `WordDocument` paragraphs and repeating table rows.
 
 use std::collections::BTreeMap;

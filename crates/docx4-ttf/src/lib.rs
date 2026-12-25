@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room pure-Rust OpenType / TrueType (`sfnt`, `ttcf`, `glyf`, and `CFF `) binary font engine.
+//! Pure-Rust spec-compliant OpenType / TrueType (`sfnt`, `ttcf`, `glyf`, and `CFF `) binary font engine.
 //! Implements:
 //! - ECMA-376 vertical metrics (`OS/2` `USE_TYPO_METRICS` vs `usWinAscent`/`usWinDescent`, `hhea`)
 //! - Horizontal glyph advances (`hmtx`)

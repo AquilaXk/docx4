@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room TrueType (`glyf`/`loca`/`hmtx`/`hhea`/`maxp`/`head`/`OS/2`/`name`/`post`/`cmap`) binary SFNT subsetter.
+//! Pure-Rust TrueType (`glyf`/`loca`/`hmtx`/`hhea`/`maxp`/`head`/`OS/2`/`name`/`post`/`cmap`) binary SFNT subsetter.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 

@@ -156,7 +156,7 @@ fn viewport_hit_index_and_pixel_hit_test_locate_pages_across_multipage_document(
     let lines: Vec<String> = (0..90)
         .map(|i| {
             format!(
-                "Paragraph {:02}: Clean-room pagination and Fenwick viewport hit-test verification line.",
+                "Paragraph {:02}: Pure-Rust pagination and Fenwick viewport hit-test verification line.",
                 i
             )
         })

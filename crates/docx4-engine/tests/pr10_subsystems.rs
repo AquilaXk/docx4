@@ -73,7 +73,7 @@ fn mail_merge_rules_envelopes_and_labels() {
 #[test]
 fn compare_and_combine_cjk_tables_and_comments() {
     let mut v1 = doc_from_md(
-        "# 개요\n\n클린룸 엔진 성능 100% 검증\n\n| 항목 | 값 |\n| --- | --- |\n| 지연 | 0.35ms |\n",
+        "# 개요\n\n순수 Rust 엔진 성능 100% 검증\n\n| 항목 | 값 |\n| --- | --- |\n| 지연 | 0.35ms |\n",
     );
     if let Block::Paragraph(p) = &mut v1.body.blocks[1] {
         p.inlines.insert(
@@ -88,8 +88,8 @@ fn compare_and_combine_cjk_tables_and_comments() {
             extra_attrs: Vec::new(),
         });
     }
-    let v2 = doc_from_md("# 개요\n\n클린룸 코어 엔진 성능 100% 완료\n\n| 항목 | 값 |\n| --- | --- |\n| 지연 | 0.20ms |\n");
-    let v3 = doc_from_md("# 개요\n\n클린룸 코어 엔진 성능 및 정합성 100% 완료\n\n| 항목 | 값 |\n| --- | --- |\n| 지연 | 0.20ms |\n");
+    let v2 = doc_from_md("# 개요\n\n순수 Rust 코어 엔진 성능 100% 완료\n\n| 항목 | 값 |\n| --- | --- |\n| 지연 | 0.20ms |\n");
+    let v3 = doc_from_md("# 개요\n\n순수 Rust 코어 엔진 성능 및 정합성 100% 완료\n\n| 항목 | 값 |\n| --- | --- |\n| 지연 | 0.20ms |\n");
 
     let cmp = compare_documents(&v1, &v2, &CompareOptions::default());
     assert!(cmp.insertions >= 2);

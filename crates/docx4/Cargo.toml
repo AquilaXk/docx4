@@ -4,7 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Ergonomic DX-friendly unified facade, fluent builder, cost-based BitChunk64 query API, DrawingML/SmartArt, ChartML, Office Math (m:oMath), sub-ms incremental relayout, interactive IME/OT session, 150-DPI PNG renderer, and PDF 1.7 exporter"
+repository.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+keywords.workspace = true
+categories.workspace = true
+description = "Ergonomic DX-friendly unified facade, fluent builder, cost-based BitChunk64 query API, DrawingML/SmartArt, ChartML, Office Math (m:oMath), sub-ms incremental relayout, interactive IME/OT session, 150-DPI PNG/SVG renderer, and PDF 1.7 exporter"
 
 [lints]
 workspace = true

@@ -1,6 +1,6 @@
 # `@aquilaxk/docx4-wasm`
 
-Node.js 24 or newer. Ships zero-dependency ESM entrypoints, TypeScript declarations, the deterministic `docx4_wasm.wasm` engine (31 C-ABI exports, 0 `unsafe` blocks), Canvas2D and WebGPU renderers, framework adapters, and the host office shell embed protocol.
+Node.js 24 or newer. Ships zero-dependency ESM entrypoints, TypeScript declarations, the deterministic `docx4_wasm.wasm` engine (32 C-ABI exports, 0 `unsafe` blocks), Canvas2D and WebGPU renderers, framework adapters, and the host office shell embed protocol.
 
 ## Install
 
@@ -16,7 +16,7 @@ npm install @aquilaxk/docx4-wasm
 import { Canvas2dPageRenderer, Docx4WasmBridge } from "@aquilaxk/docx4-wasm";
 
 const bridge = await Docx4WasmBridge.load();
-const session = bridge.createBlank();
+const session = bridge.createSample(); // or bridge.createBlank()
 
 session.appendParagraph("Project Brief", "Heading1");
 session.appendParagraph("Rendered directly from WebAssembly linear memory.");
@@ -64,7 +64,7 @@ Every release pins exact byte lengths and SHA-256 digests of `docx4_wasm.wasm` a
 
 ```bash
 npm run build             # Emit ESM (.js) and declarations (.d.ts) into dist/
-npm run verify:provenance # Verify PROVENANCE.json byte sizes, SHA-256 hashes, and 31 WASM exports
+npm run verify:provenance # Verify PROVENANCE.json byte sizes, SHA-256 hashes, and 32 WASM exports
 npm test                  # Run Node WASM runtime, 0-LSB parity, embed RPC, and provenance tests
 npm run pack:check        # Dry-run npm tarball manifest check
 npm run dev               # Start CSP-safe COOP/COEP browser studio dev server

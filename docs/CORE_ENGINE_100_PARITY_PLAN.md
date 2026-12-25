@@ -1,6 +1,6 @@
 # docx4 Core Engine Architecture & Algorithmic Parity Roadmap
 
-This document records the layered architecture, subsystem budgets, and clean-room engineering milestones for the self-contained `docx4` headless document engine (`33` workspace crates, `0` external Cargo dependencies, `#![forbid(unsafe_code)]`, `0` unwired modules, and `0` synthetic unrolled test shards).
+This document records the layered architecture, subsystem budgets, and spec-compliant engineering milestones for the self-contained `docx4` headless document engine (`33` workspace crates, `0` external Cargo dependencies, `#![forbid(unsafe_code)]`, `0` unwired modules, and `0` synthetic unrolled test shards).
 
 ## 1. Self-Contained Layered Architecture
 
@@ -24,7 +24,7 @@ Because `docx4` enforces zero external Cargo dependencies (`Cargo.lock` contains
 
 ## 2. Structural Quality Gates (`scripts/audit_genuine_loc.py`)
 
-Every commit is audited against strict anti-padding and clean-room invariants:
+Every commit is audited against strict anti-padding and spec-compliance invariants:
 
 1. **Zero external dependencies**: `Cargo.lock` contains workspace path crates only (`0` external crates).
 2. **Memory safety**: `#![forbid(unsafe_code)]` on all 32 pure-Rust crates and `cfg_attr(not(target_arch = "wasm32"), forbid(unsafe_code))` on `docx4-wasm` with `0` `unsafe` blocks across all targets.

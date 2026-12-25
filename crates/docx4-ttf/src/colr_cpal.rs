@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room OpenType `CPAL` v0/v1 and `COLR` v0 multi-layer color glyph parser and builder.
+//! Pure-Rust OpenType `CPAL` v0/v1 and `COLR` v0 multi-layer color glyph parser and builder.
 
 use crate::gsub::{r_u16, r_u32};
 

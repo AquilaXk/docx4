@@ -97,7 +97,7 @@ fn odt_fodt_and_encrypted_odt_roundtrip() {
 
 #[test]
 fn rtf_cjk_html_mht_and_latex_roundtrip() {
-    let kr_md = "# 한글 문서 변환 검증\n\n**클린룸** 코어 엔진과 *수식* 변환 테스트입니다.\n\n| 항목 | 결과 |\n| --- | --- |\n| 속도 | 정상 |\n";
+    let kr_md = "# 한글 문서 변환 검증\n\n**순수 Rust** 코어 엔진과 *수식* 변환 테스트입니다.\n\n| 항목 | 결과 |\n| --- | --- |\n| 속도 | 정상 |\n";
     let docx =
         import_to_docx_bytes(kr_md.as_bytes(), Some(DocumentFormat::Markdown), None).unwrap();
 

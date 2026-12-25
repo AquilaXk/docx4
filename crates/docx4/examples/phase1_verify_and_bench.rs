@@ -201,11 +201,11 @@ fn main() {
     );
 
     let mut showcase = Docx::builder()
-        .header("docx4 Clean-Room Rust Document Engine | Phase 1 Multi-Story & Pixel Parity")
+        .header("docx4 Pure-Rust Document Engine | Phase 1 Multi-Story & Pixel Parity")
         .footer("Page 1 | ECMA-376 A4 (11906 x 16838 Twips = 1240 x 1754 px @ 150 DPI)")
-        .heading1("docx4 Phase 1 클린룸 워드 엔진 픽셀 렌더링 검증")
+        .heading1("docx4 Phase 1 순수 Rust 워드 엔진 픽셀 렌더링 검증")
         .paragraph(
-            "본 페이지는 외부 복제 없이 100% 클린룸 순수 Rust로 구현한 TrueType(glyf) 및 OpenType(CFF Type 2) 아웃라인 래스터라이저와 다중 스토리 조판기가 직접 렌더링한 150 DPI 결과물입니다.",
+            "본 페이지는 외부 복제 없이 100% 순수 Rust로 구현한 TrueType(glyf) 및 OpenType(CFF Type 2) 아웃라인 래스터라이저와 다중 스토리 조판기가 직접 렌더링한 150 DPI 결과물입니다.",
         )
         .paragraph_with_redline(
             "라이선스 및 보안 정책: 비신뢰 문서 열기 시 ",

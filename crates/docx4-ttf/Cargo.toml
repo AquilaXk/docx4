@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Pure-Rust clean-room TrueType/TTC binary table parser (head, hhea, OS/2, maxp, cmap fmt 4/12, hmtx, loca, glyf simple & composite contours)"
+description = "Pure-Rust spec-compliant TrueType/TTC binary table parser (head, hhea, OS/2, maxp, cmap fmt 4/12, hmtx, loca, glyf simple & composite contours)"
 
 [lints]
 workspace = true

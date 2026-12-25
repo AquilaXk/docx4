@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room `#![forbid(unsafe_code)]` vector metafile interpreter, rasterizer, PDF operator emitter,
+//! Pure-Rust `#![forbid(unsafe_code)]` vector metafile interpreter, rasterizer, PDF operator emitter,
 //! and binary encoder for `[MS-WMF]`, `[MS-EMF]`, `[MS-EMFPLUS]`, and Apple QuickDraw `PICT`.
 
 #![forbid(unsafe_code)]

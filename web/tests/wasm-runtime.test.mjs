@@ -250,6 +250,20 @@ test("WASM runtime: ABI init, font registration, real .docx/.doc corpus load, ed
   // 3. Reject invalid bytes Fail-Closed
   assert.equal(bridge.verifyBytes(new Uint8Array([0, 1, 2, 3, 4, 5])), false);
 
+  // 3b. Built-in showcase sample via bridge.createSample()
+  const sampleSession = bridge.createSample();
+  try {
+    assert.ok(sampleSession.pageCount() >= 1);
+    const sampleFrame = sampleSession.renderPageRgba(0, 96);
+    assert.ok(sampleFrame.width > 100 && sampleFrame.height > 100);
+    const sampleParas = sampleSession.readParagraphRange(0, 20);
+    assert.ok(sampleParas.some((p) => p.text.includes("docx4 Engineering Showcase Report")));
+    const sampleBytes = sampleSession.exportDocx();
+    assert.equal(bridge.verifyBytes(sampleBytes), true);
+  } finally {
+    sampleSession.close();
+  }
+
   // 4. Blank session editing, undo/redo, copilot edits, mark_saved, and all 4 export formats
   const editSession = bridge.createBlank();
   try {

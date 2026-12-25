@@ -239,9 +239,9 @@ fn main() {
     );
 
     let mut showcase = Docx::builder()
-        .header("docx4 Phase 2 Clean-Room Rust Document Engine | Multi-Column, Fields, Images & Corpus")
+        .header("docx4 Phase 2 Pure-Rust Document Engine | Multi-Column, Fields, Images & Corpus")
         .page_x_of_y_footer("ECMA-376 A4 (1240 x 1754 px @ 150 DPI)")
-        .heading1("1. docx4 Phase 2 클린룸 워드 엔진 통합 검증")
+        .heading1("1. docx4 Phase 2 순수 Rust 워드 엔진 통합 검증")
         .toc_field("자동 생성 목차 (2-Pass TOC Field)")
         .floating_right_image_png(
             chart_png.clone(),
@@ -251,7 +251,7 @@ fn main() {
         )
         .numbered_item(1, 0, "다단계 번호매기기(numbering.xml): 9레벨 스택 카운터 레지스터와 한글 가나다 포매터")
         .numbered_item(1, 1, "하위 가나다 항목: 토글 비트셋(ToggleBitset16) 및 BitChunk64 기수 정렬 조인")
-        .numbered_item(1, 1, "하위 가나다 항목: 149개 실제 클린룸 샘플 문서(보정 30종 + 실문서 119종) 전수 통과")
+        .numbered_item(1, 1, "하위 가나다 항목: 149개 실제 순수 Rust 샘플 문서(보정 30종 + 실문서 119종) 전수 통과")
         .paragraph_with_redline(
             "보안 및 적합성 게이트: 외부 코퍼스 검증 시 ",
             "단순 텍스트 추출만 확인",
@@ -285,7 +285,7 @@ fn main() {
                 ],
                 vec![
                     ("", Some(false)),
-                    ("클린룸 코퍼스 149종 라운드트립 및 픽셀 렌더링", None),
+                    ("순수 Rust 코퍼스 149종 라운드트립 및 픽셀 렌더링", None),
                     ("149 / 149 PASS", None),
                 ],
             ],
@@ -312,7 +312,7 @@ fn main() {
             "단 나눔(w:br type=column) 이후 텍스트는 같은 2페이지의 우측 두 번째 단 상단으로 즉시 이동하며 가운데 수직 구분선(w:sep)이 두 단 사이에 렌더링됩니다.",
         )
         .paragraph(
-            "로컬 macOS(Apple Silicon arm64) 환경과 Linux 환경 모두 외부 C++ 의존성 없이 시스템 기본 libz 링크만으로 즉시 빌드되며 오프라인 상태에서도 149개 전체 클린룸 샘플 테스트를 재현할 수 있습니다.",
+            "로컬 macOS(Apple Silicon arm64) 환경과 Linux 환경 모두 외부 C++ 의존성 없이 시스템 기본 libz 링크만으로 즉시 빌드되며 오프라인 상태에서도 149개 전체 순수 Rust 샘플 테스트를 재현할 수 있습니다.",
         )
         .build()
         .expect("Phase 2 showcase build failed");

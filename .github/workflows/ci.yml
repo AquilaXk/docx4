@@ -20,23 +20,30 @@ env:
 
 jobs:
   audit-and-lint:
-    name: Clean-Room Audit, Fmt, Clippy & Rustdoc
+    name: Hygiene Audit, Fmt, Clippy & Rustdoc
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: rustfmt, clippy
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      - name: Verify Zero-3P Cargo.lock & Clean-Room Strict Audit
+      - name: Verify Zero-3P Cargo.lock & Structural Hygiene Audit
         run: |
           python3 scripts/audit_genuine_loc.py --strict
-          python3 -c 'import tomllib, pathlib; d = tomllib.loads(pathlib.Path("Cargo.lock").read_text()); ext = [p["name"] for p in d.get("package", []) if "source" in p]; assert not ext, f"External Cargo.lock deps forbidden: {ext}"; print(f"LOCKFILE_ZERO_3P=PASS workspace_pkgs={len(d.get(\"package\", []))}")'
+          python3 - <<'PY'
+          import pathlib, tomllib
+          d = tomllib.loads(pathlib.Path("Cargo.lock").read_text(encoding="utf-8"))
+          pkgs = d.get("package", [])
+          ext = [p["name"] for p in pkgs if "source" in p]
+          assert not ext, f"External Cargo.lock deps forbidden: {ext}"
+          print(f"LOCKFILE_ZERO_3P=PASS workspace_pkgs={len(pkgs)}")
+          PY
 
       - name: Check Formatting
         run: cargo fmt --all -- --check
@@ -54,12 +61,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Install Rust 1.88 (MSRV)
-        uses: dtolnay/rust-toolchain@1.88.0
+        uses: dtolnay/rust-toolchain@b0370f15e7a32973a9170f1a645263f87c5f1d19 # 1.88.0
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Check Workspace Compiles on MSRV 1.88
         run: cargo check --workspace --all-targets --locked
@@ -73,17 +80,19 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      - name: Run Workspace Tests
+      - name: Run Workspace Tests (All Targets & Doctests)
         env:
           DOCX4_FONT_DIR: ${{ github.workspace }}/assets/fonts
-        run: cargo test --workspace --locked
+        run: |
+          cargo test --workspace --all-targets --locked
+          cargo test --workspace --doc --locked
 
       - name: Release CLI Smoke Test
         shell: bash
@@ -91,15 +100,117 @@ jobs:
           cargo build --release -p docx4-cli --bin docx4 --locked
           ./target/release/docx4 --help >/dev/null
 
+  visual-and-determinism-gate:
+    name: Visual Parity (<=2%) & Determinism Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Build Release CLI
+        run: cargo build --release -p docx4-cli --bin docx4 --locked
+
+      - name: Sample Roundtrip Visual Gate, SVG Export, PDF Byte Reproducibility & Strict Validate
+        env:
+          DOCX4_FONT_DIR: ${{ github.workspace }}/assets/fonts
+        run: |
+          mkdir -p ci_gate_out/png_a ci_gate_out/png_b ci_gate_out/svg ci_gate_out/diff
+          ./target/release/docx4 init-sample -o ci_gate_out/sample.docx
+          ./target/release/docx4 validate ci_gate_out/sample.docx --strict
+          ./target/release/docx4 convert ci_gate_out/sample.docx ci_gate_out/sample_rt.docx
+          ./target/release/docx4 validate ci_gate_out/sample_rt.docx --strict
+          ./target/release/docx4 render ci_gate_out/sample.docx ci_gate_out/png_a --dpi 120
+          ./target/release/docx4 render ci_gate_out/sample_rt.docx ci_gate_out/png_b --dpi 120
+          ./target/release/docx4 export-svg ci_gate_out/sample.docx ci_gate_out/svg
+
+          shopt -s nullglob
+          pages_a=(ci_gate_out/png_a/page_*.png)
+          pages_b=(ci_gate_out/png_b/page_*.png)
+          if [ "${#pages_a[@]}" -eq 0 ]; then
+            echo "ERROR: No PNG pages rendered from sample.docx" >&2
+            exit 1
+          fi
+          if [ "${#pages_a[@]}" -ne "${#pages_b[@]}" ]; then
+            echo "ERROR: Page count mismatch: orig=${#pages_a[@]} vs roundtrip=${#pages_b[@]}" >&2
+            exit 1
+          fi
+          for img_a in "${pages_a[@]}"; do
+            base="$(basename "$img_a")"
+            ./target/release/docx4 render-diff "$img_a" "ci_gate_out/png_b/${base}" --threshold 2.0 --diff-out "ci_gate_out/diff/${base}"
+          done
+
+          ./target/release/docx4 pdf ci_gate_out/sample.docx ci_gate_out/out1.pdf
+          ./target/release/docx4 pdf ci_gate_out/sample.docx ci_gate_out/out2.pdf
+          cmp -s ci_gate_out/out1.pdf ci_gate_out/out2.pdf
+          sha256sum ci_gate_out/out1.pdf ci_gate_out/out2.pdf
+
+      - name: Upload Visual Gate Artifacts on Failure
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: visual-gate-artifacts
+          path: ci_gate_out/
+          retention-days: 7
+
+  bench-summary:
+    name: Benchmark Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Build Release CLI
+        run: cargo build --release -p docx4-cli --bin docx4 --locked
+
+      - name: Run Benchmark & Write Step Summary
+        env:
+          DOCX4_FONT_DIR: ${{ github.workspace }}/assets/fonts
+        run: |
+          mkdir -p ci_bench_out
+          ./target/release/docx4 init-sample -o ci_bench_out/sample.docx
+          ./target/release/docx4 bench ci_bench_out/sample.docx --iterations 10 --dpi 150 --json > ci_bench_out/bench.json
+          cat ci_bench_out/bench.json
+          python3 - <<'PY'
+          import json, os, pathlib
+          b = json.loads(pathlib.Path("ci_bench_out/bench.json").read_text(encoding="utf-8"))
+          lines = [
+              "## docx4 Benchmark Summary",
+              "",
+              f"- **Sample**: `{b['file']}` ({int(b['bytes'])} bytes, {int(b['pages'])} page(s), {int(b['iterations'])} iterations, {int(b['dpi'])} DPI)",
+              "",
+              "| Stage | Value |",
+              "| :--- | ---: |",
+              f"| Open & Parse | {int(b['open_us'])} us |",
+              f"| Layout (Average) | {int(b['layout_avg_us'])} us |",
+              f"| Secondary Index + Table Query | {int(b['query_us'])} us ({int(b['table_hits'])} hits) |",
+              f"| Render Page 1 ({int(b['dpi'])} DPI) | {int(b['render_p1_us'])} us |",
+              "",
+          ]
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as fh:
+                  fh.write("\n".join(lines))
+          PY
+
   wasm-and-npm:
     name: WASM cdylib Build, Provenance & npm Test
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Install Rust + wasm32-unknown-unknown
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: wasm32-unknown-unknown
 
@@ -108,18 +219,56 @@ jobs:
         with:
           node-version: "24"
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      - name: Build Native CLI (for 0-LSB Native vs WASM Parity) & Verify Committed WASM + Provenance
+      - name: Verify Committed WASM Provenance BEFORE Fresh CI Rebuild
         run: |
-          cargo build --release -p docx4-cli --bin docx4 --locked
-          RUSTFLAGS="--remap-path-prefix=${{ github.workspace }}=/workspace" cargo build --release -p docx4-wasm --target wasm32-unknown-unknown --locked
           npm run build
           npm run verify:provenance
-          node -e 'const fs = require("node:fs"); const crypto = require("node:crypto"); const a = fs.readFileSync("target/wasm32-unknown-unknown/release/docx4_wasm.wasm"); const b = fs.readFileSync("web/docx4_wasm.wasm"); if (a.byteLength === 0) throw new Error("empty built wasm"); const mod = new WebAssembly.Module(a); console.log("BUILT_WASM_OK bytes=" + a.byteLength + " exports=" + WebAssembly.Module.exports(mod).length + " committed_sha=" + crypto.createHash("sha256").update(b).digest("hex").slice(0, 16));'
+
+      - name: Build Native CLI, Rebuild Fresh WASM, Run 0-LSB Parity, pack:check & Standalone ESM Export Check
+        env:
+          WORKSPACE_ROOT: ${{ github.workspace }}
+          DOCX4_FONT_DIR: ${{ github.workspace }}/assets/fonts
+        run: |
+          cargo build --release -p docx4-cli --bin docx4 --locked
+          RUSTFLAGS="--remap-path-prefix=${WORKSPACE_ROOT}=/workspace" cargo build --release -p docx4-wasm --target wasm32-unknown-unknown --locked
+          node -e '
+            const fs = require("node:fs");
+            const crypto = require("node:crypto");
+            const a = fs.readFileSync("target/wasm32-unknown-unknown/release/docx4_wasm.wasm");
+            const b = fs.readFileSync("web/docx4_wasm.wasm");
+            if (a.byteLength === 0) throw new Error("empty built wasm");
+            const mod = new WebAssembly.Module(a);
+            console.log("BUILT_WASM_OK bytes=" + a.byteLength + " exports=" + WebAssembly.Module.exports(mod).length + " committed_sha=" + crypto.createHash("sha256").update(b).digest("hex").slice(0, 16));
+          '
           npm test
           npm run pack:check
           node web/dev-server.mjs --check
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import path from "node:path";
+            import { pathToFileURL } from "node:url";
+            const pkg = JSON.parse(fs.readFileSync("web/package.json", "utf8"));
+            const keys = Object.keys(pkg.exports);
+            if (keys.length !== 11) throw new Error(`Expected 11 exports, got ${keys.length}`);
+            for (const key of keys) {
+              const entry = pkg.exports[key];
+              if (typeof entry === "string") {
+                const target = path.resolve("web", entry);
+                if (!fs.existsSync(target) || fs.statSync(target).size === 0) {
+                  throw new Error(`Missing or empty asset export ${key} -> ${entry}`);
+                }
+              } else {
+                const jsTarget = path.resolve("web", entry.import);
+                const dtsTarget = path.resolve("web", entry.types);
+                if (!fs.existsSync(dtsTarget)) throw new Error(`Missing types for ${key}: ${entry.types}`);
+                const mod = await import(pathToFileURL(jsTarget).href);
+                if (Object.keys(mod).length === 0) throw new Error(`Empty ESM export surface for ${key}`);
+              }
+            }
+            console.log(`STANDALONE_ESM_EXPORTS=PASS count=${keys.length}`);
+          '
 
   sonar:
     name: SonarCloud Coverage & Quality Gate
@@ -130,23 +279,25 @@ jobs:
     steps:
       - name: Checkout Full History
         if: env.SONAR_TOKEN != ''
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
 
       - name: Install Rust Toolchain with llvm-tools-preview
         if: env.SONAR_TOKEN != ''
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: llvm-tools-preview, clippy
 
       - name: Cache Cargo Build
         if: env.SONAR_TOKEN != ''
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Install cargo-llvm-cov
         if: env.SONAR_TOKEN != ''
-        uses: taiki-e/install-action@cargo-llvm-cov
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2
+        with:
+          tool: cargo-llvm-cov
 
       - name: Generate LCOV Coverage Report
         if: env.SONAR_TOKEN != ''
@@ -158,6 +309,6 @@ jobs:
 
       - name: SonarCloud Scan
         if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@e805d875275f728fac1885b413934be6d7c63f65 # v8.4.1
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

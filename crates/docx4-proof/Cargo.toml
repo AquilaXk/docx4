@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Clean-room pure-Rust Hunspell spellcheck, hyphenation, and grammar proofing engine"
+description = "Pure-Rust spec-compliant Hunspell spellcheck, hyphenation, and grammar proofing engine"
 
 [lints]
 workspace = true

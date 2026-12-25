@@ -116,10 +116,7 @@ impl PdfColorSpaceSpec {
 pub fn synthesize_minimal_srgb_icc_profile() -> Vec<u8> {
     let tags: [([u8; 4], Vec<u8>); 4] = [
         (*b"desc", build_icc_ascii_desc("sRGB IEC61966-2.1")),
-        (
-            *b"cprt",
-            build_icc_text_tag("Public Domain Clean-Room sRGB"),
-        ),
+        (*b"cprt", build_icc_text_tag("Public Domain Pure-Rust sRGB")),
         (*b"wtpt", build_icc_xyz_tag(0.9642, 1.0000, 0.8249)),
         (*b"rXYZ", build_icc_xyz_tag(0.4361, 0.2225, 0.0139)),
     ];

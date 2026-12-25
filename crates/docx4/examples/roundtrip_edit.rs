@@ -32,7 +32,7 @@ fn main() {
     let doc =
         parse_document_xml(doc_bytes, &limits.xml_limits).expect("failed to parse document.xml");
 
-    let mut session = EditorSession::new(doc, styles, "docx4-cleanroom");
+    let mut session = EditorSession::new(doc, styles, "docx4-author");
     session.mode = EditMode::Editing;
     session.selection = Selection::Collapsed(CaretPos {
         block_index: 0,
@@ -42,8 +42,8 @@ fn main() {
 
     session.ime_composition_start();
     session.ime_composition_update(" [클린");
-    session.ime_composition_update(" [클린룸 검증 완료]");
-    session.ime_composition_end(" [클린룸 검증 완료]", 1, "2026-12-22T12:40:00Z");
+    session.ime_composition_update(" [순수 Rust 검증 완료]");
+    session.ime_composition_end(" [순수 Rust 검증 완료]", 1, "2026-12-22T12:40:00Z");
 
     let pages = session.render_pages_with_preedit();
     let _ = DeterministicFontOracle;

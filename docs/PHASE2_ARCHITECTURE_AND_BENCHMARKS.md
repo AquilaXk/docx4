@@ -1,6 +1,6 @@
 # docx4 Phase 2 architecture and benchmark reference
 
-This document specifies the bit-level data structures, query optimizer execution paths, 2-pass layout mechanics, pure-Rust image decoders, and 149-document clean-room conformance suite in `docx4` Phase 2.
+This document specifies the bit-level data structures, query optimizer execution paths, 2-pass layout mechanics, pure-Rust image decoders, and 149-document pure-Rust conformance suite in `docx4` Phase 2.
 
 ## 1. Bit-level and low-level data structures
 
@@ -35,4 +35,4 @@ Measured with `cargo run --release -p docx4 --example phase2_verify_and_bench` (
 | 8,000-block selective multi-predicate query | 27 us (full AST scan) | 12 us (`BitChunk64` POPCNT join) | 2.25x | `3 / 8,000` candidates checked (99.96% pruned) |
 | 4,000-block (211-page) single-paragraph edit relayout | 192.86 ms (cold pagination) | 35.93 ms (`Arc` cache + Fenwick) | 5.37x | `3,999` hits, `1` miss, identical 211 pages |
 | Pure-Rust PNG decode (`220 × 150` RGBA chart) | n/a | 211 us | n/a | Exact pixel dimensions and RGBA buffer |
-| 149-document clean-room corpus 4-stage pipeline | n/a | 1,242.11 ms total | n/a | 131 roundtrips + 18 corrupt caught + 155 pages |
+| 149-document conformance corpus 4-stage pipeline | n/a | 1,242.11 ms total | n/a | 131 roundtrips + 18 corrupt caught + 155 pages |

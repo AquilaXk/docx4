@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room `word/numbering.xml` multi-level list engine (ECMA-376 Part 1 §17.9).
+//! Pure-Rust `word/numbering.xml` multi-level list engine (ECMA-376 Part 1 §17.9).
 //! Uses stack-allocated 9-level counter registers (`[i32; 9]` + `u16` active-level bitmasks)
 //! with zero per-step counter heap allocations, supporting `abstractNum`, `num`, `lvlOverride`,
 //! `startOverride`, `lvlRestart`, `isLgl`, `numStyleLink`/`styleLink`, full international

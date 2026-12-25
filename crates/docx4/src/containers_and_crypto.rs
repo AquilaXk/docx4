@@ -97,7 +97,7 @@ impl Docx {
                 code: "E_CRYPTO_CSPRNG",
                 part: None,
                 message: e.to_string(),
-                hint: "Ensure OS CSPRNG (/dev/urandom) is available.",
+                hint: "Ensure OS CSPRNG is available or seed the host DRBG.",
             }
         })?;
         encrypt_agile_package(&zip_bytes, password, &params).map_err(|e| DocxDiagnostic {

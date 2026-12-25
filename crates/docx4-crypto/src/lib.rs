@@ -172,7 +172,87 @@ pub fn fill_os_csprng(buf: &mut [u8]) -> Result<(), CryptoError> {
     Ok(())
 }
 
-#[cfg(any(not(unix), target_arch = "wasm32"))]
+static STD_DRBG: Mutex<Option<HostCsprngState>> = Mutex::new(None);
+
+fn mix_std_random_state_entropy() -> [u8; 32] {
+    use std::collections::hash_map::RandomState;
+    use std::hash::{BuildHasher, Hash, Hasher};
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+    static SEED_SEQ: AtomicU64 = AtomicU64::new(1);
+    let seq = SEED_SEQ.fetch_add(1, Ordering::Relaxed);
+    let mut material = Vec::with_capacity(96);
+    // Rust std's RandomState::new() seeds each instance from the OS CSPRNG
+    // (BCryptGenRandom on Windows, getrandom/urandom on Unix).
+    for domain in 0u64..4 {
+        let rs = RandomState::new();
+        let mut h = rs.build_hasher();
+        domain.hash(&mut h);
+        seq.hash(&mut h);
+        material.extend_from_slice(&h.finish().to_le_bytes());
+    }
+    if let Ok(dur) = SystemTime::now().duration_since(UNIX_EPOCH) {
+        material.extend_from_slice(&dur.as_nanos().to_le_bytes());
+    }
+    let inst = Instant::now();
+    let rs_meta = RandomState::new();
+    let mut h_meta = rs_meta.build_hasher();
+    inst.hash(&mut h_meta);
+    std::thread::current().id().hash(&mut h_meta);
+    std::process::id().hash(&mut h_meta);
+    material.extend_from_slice(&h_meta.finish().to_le_bytes());
+
+    let digest = sha256_digest(&material);
+    zeroize_bytes(&mut material);
+    digest
+}
+
+/// Generates cryptographically strong bytes using a SHA-256 CTR-DRBG seeded from
+/// Rust `std`'s OS-backed `RandomState` (`BCryptGenRandom` on Windows) plus monotonic
+/// time and thread/process mixing, with forward-secret rekeying and zero `unsafe` code.
+pub fn fill_std_drbg_csprng(buf: &mut [u8]) -> Result<(), CryptoError> {
+    if buf.is_empty() {
+        return Ok(());
+    }
+    let mut guard = STD_DRBG.lock().unwrap_or_else(|e| e.into_inner());
+    let state = guard.get_or_insert_with(|| HostCsprngState {
+        key: mix_std_random_state_entropy(),
+        counter: 1,
+    });
+    let mut offset = 0usize;
+    while offset < buf.len() {
+        let mut block_in = [0u8; 40];
+        block_in[..32].copy_from_slice(&state.key);
+        block_in[32..40].copy_from_slice(&state.counter.to_le_bytes());
+        state.counter = state.counter.wrapping_add(1);
+        let digest = sha256_digest(&block_in);
+        let take = (buf.len() - offset).min(digest.len());
+        buf[offset..offset + take].copy_from_slice(&digest[..take]);
+        offset += take;
+    }
+    let fresh = mix_std_random_state_entropy();
+    let mut rekey_in = [0u8; 72];
+    rekey_in[..32].copy_from_slice(&state.key);
+    rekey_in[32..40].copy_from_slice(&state.counter.to_le_bytes());
+    rekey_in[40..72].copy_from_slice(&fresh);
+    state.key = sha256_digest(&rekey_in);
+    state.counter = state.counter.wrapping_add(1);
+    zeroize_bytes(&mut rekey_in);
+    if buf.len() >= 16 && buf.iter().all(|&b| b == 0) {
+        return Err(CryptoError::CsprngUnavailable(
+            "degenerate all-zero DRBG output",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(all(not(unix), not(target_arch = "wasm32")))]
+pub fn fill_os_csprng(buf: &mut [u8]) -> Result<(), CryptoError> {
+    fill_std_drbg_csprng(buf)
+}
+
+#[cfg(target_arch = "wasm32")]
 pub fn fill_os_csprng(buf: &mut [u8]) -> Result<(), CryptoError> {
     fill_host_csprng(buf)
 }
@@ -292,4 +372,20 @@ pub fn seal_session_token_gcm(
     plaintext: &[u8],
 ) -> Result<(Vec<u8>, [u8; 16]), CryptoError> {
     crate::ctr_gcm::aes_gcm_encrypt(key32, nonce12, aad, plaintext)
+}
+
+#[cfg(test)]
+mod csprng_tests {
+    use super::*;
+
+    #[test]
+    fn std_drbg_csprng_produces_distinct_nonzero_blocks_without_unsafe() {
+        let mut a = [0u8; 32];
+        let mut b = [0u8; 32];
+        fill_std_drbg_csprng(&mut a).unwrap();
+        fill_std_drbg_csprng(&mut b).unwrap();
+        assert!(!a.iter().all(|&x| x == 0));
+        assert!(!b.iter().all(|&x| x == 0));
+        assert_ne!(a, b, "consecutive DRBG blocks must differ");
+    }
 }

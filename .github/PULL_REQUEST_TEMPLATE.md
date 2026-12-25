@@ -11,7 +11,7 @@
 - [ ] `python3 scripts/audit_genuine_loc.py --strict`
 - [ ] If `crates/docx4-wasm` or `web/` changed: rebuilt deterministic `.wasm`, updated `web/PROVENANCE.json`, and passed `npm --prefix web test` + `npm --prefix web run verify:provenance` + `npm --prefix web run pack:check`
 
-## Clean-Room & Security Checklist
+## Engineering & Security Checklist
 
 - [ ] Zero external Cargo dependencies added (`Cargo.lock` remains workspace-only)
 - [ ] Zero `unsafe` blocks, zero production `.unwrap()`/`.expect()`/`todo!()`, zero `pub fn -> Result<_, String>`

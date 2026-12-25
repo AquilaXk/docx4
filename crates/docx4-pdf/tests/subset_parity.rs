@@ -274,7 +274,7 @@ fn end_to_end_subset_pdf_export_shrinks_size_and_passes_poppler_pdffonts_pdftote
     );
     for idx in 1..=12 {
         body_xml.push_str(&format!(
-            "<w:p><w:r><w:t>Section {} Clean-Room Subset Font Verification 한글 서브셋 폰트 임베딩 검증 2026</w:t></w:r></w:p>",
+            "<w:p><w:r><w:t>Section {} Pure-Rust Subset Font Verification 한글 서브셋 폰트 임베딩 검증 2026</w:t></w:r></w:p>",
             idx
         ));
     }
@@ -327,7 +327,7 @@ fn end_to_end_subset_pdf_export_shrinks_size_and_passes_poppler_pdffonts_pdftote
     if let Ok(out) = Command::new("pdftotext").arg(&tmp_pdf).arg("-").output() {
         if out.status.success() {
             let extracted = String::from_utf8_lossy(&out.stdout);
-            assert!(extracted.contains("Clean-Room Subset Font Verification"));
+            assert!(extracted.contains("Pure-Rust Subset Font Verification"));
             assert!(extracted.contains("한글 서브셋 폰트 임베딩 검증"));
         }
     }

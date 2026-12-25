@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Clean-room DrawingML vector shape, arrow/connector, nested 2D affine group (wpg:wgp), custom geometry, rich textbox, and bitboard 2D hit-testing engine"
+description = "Pure-Rust DrawingML vector shape, arrow/connector, nested 2D affine group (wpg:wgp), custom geometry, rich textbox, and bitboard 2D hit-testing engine"
 
 [lints]
 workspace = true

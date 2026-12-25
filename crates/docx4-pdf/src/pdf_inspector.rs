@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room PDF 1.7 structural parser and self-verification oracle (`docx4-pdf`).
+//! Pure-Rust PDF 1.7 structural parser and self-verification oracle (`docx4-pdf`).
 //! Parses `%PDF-1.7` headers, `xref` tables, `trailer` dictionaries, indirect objects,
 //! `/FlateDecode` streams, content-stream operators, `/ToUnicode` CMaps, and `/Outlines` graphs.
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room 1:1 pixel-accurate `PageDisplayList` rasterizer and native PNG encoder.
+//! Pure-Rust 1:1 pixel-accurate `PageDisplayList` rasterizer and native PNG encoder.
 //! Uses 4x vertical sub-scanline + continuous analytical horizontal coverage non-zero winding
 //! rasterization over `docx4-ttf` TrueType/CFF outlines, subpixel glyph alpha caching,
 //! `docx4-image` resampled RGBA image blitting, and anti-aliased rounded callout rendering.
@@ -12,6 +12,8 @@ pub mod effects_compositor;
 pub mod glyph_atlas;
 pub mod gradients;
 pub mod path_rasterizer;
+pub mod render_diff;
+pub mod svg_export;
 pub mod tile_pool;
 
 /// Typed error returned by page rasterization, metafile painting, and PNG encoding.
@@ -92,6 +94,8 @@ pub use path_rasterizer::{
     expand_path_stroke, fill_vector_path, stroke_vector_path, FillRule, FlattenedSubpath, LineCap,
     LineJoin, PathCmd, StrokeStyle, VectorPath,
 };
+pub use render_diff::{compare_png_bytes, RenderDiffMetrics};
+pub use svg_export::render_page_to_svg;
 pub use tile_pool::{
     downsample_thumbnail, paint_colr_glyph_layers, paint_metafile_picture,
     render_dirty_tiles_with_bitboard, render_page_parallel_tiles,

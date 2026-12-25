@@ -1,9 +1,50 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Ergonomic DX-friendly top-level facade for the `docx4` Phase 5 clean-room ECMA-376 WordprocessingML (`.docx`) engine.
-//! Integrates 20 pure-Rust crates: lazy multi-story OPC storage, empirical ECMA-376 conformance validation,
+//! Ergonomic DX-friendly top-level facade for the `docx4` Phase 5 pure-Rust ECMA-376 WordprocessingML (`.docx`) engine.
+//! Integrates 33 pure-Rust crates: lazy multi-story OPC storage, empirical ECMA-376 conformance validation,
 //! `BitChunk64` Roaring-style inverted bitmap query optimizer, multi-level Korean/Latin numbering,
 //! 2-pass `PAGE`/`NUMPAGES`/`PAGEREF`/`TOC` field convergence, page-checkpointed sub-millisecond incremental layout,
-//! DrawingML, native ChartML + Extended ChartML, SmartArt diagrams, Office Math, 150-DPI PNG rendering, and PDF 1.7 export.
+//! DrawingML, native ChartML + Extended ChartML, SmartArt diagrams, Office Math, 150-DPI PNG/SVG rendering, and PDF 1.7 export.
+//!
+//! # Examples
+//!
+//! Build a `.docx` document with the fluent builder and inspect its extracted text:
+//!
+//! ```
+//! use docx4::Docx;
+//!
+//! let mut doc = Docx::builder()
+//!     .heading1("Quarterly Engineering Report")
+//!     .paragraph("Deterministic pure-Rust layout and export.")
+//!     .build()?;
+//! assert!(doc.plain_text_body().contains("Quarterly Engineering Report"));
+//! let bytes = doc.save_bytes()?;
+//! assert!(bytes.starts_with(b"PK"));
+//! # Ok::<(), docx4::DocxDiagnostic>(())
+//! ```
+//!
+//! Generate the built-in multi-element showcase sample and validate it:
+//!
+//! ```
+//! use docx4::Docx;
+//!
+//! let mut sample = Docx::create_sample()?;
+//! let saved = sample.save_bytes()?;
+//! let report = Docx::validate_bytes(&saved);
+//! assert!(report.is_word_editable_clean());
+//! # Ok::<(), docx4::DocxDiagnostic>(())
+//! ```
+//!
+//! Build the secondary `BitChunk64` bitmap index and execute a structured query:
+//!
+//! ```
+//! use docx4::{DocumentQuery, Docx};
+//!
+//! let mut sample = Docx::create_sample()?;
+//! sample.build_secondary_index();
+//! let res = sample.execute_query(&DocumentQuery::new().with_tables());
+//! assert!(!res.hits.is_empty());
+//! # Ok::<(), docx4::DocxDiagnostic>(())
+//! ```
 
 #![forbid(unsafe_code)]
 
@@ -99,8 +140,8 @@ pub use docx4_query::{
     STORY_COMMENTS, STORY_ENDNOTES, STORY_FOOTERS, STORY_FOOTNOTES, STORY_HEADERS, STORY_MAIN,
 };
 pub use docx4_render::{
-    HitProbeOverlay, ImePreeditOverlay, PageEditorOverlay, PagePixelRenderer, RemoteCursorOverlay,
-    RgbaPixmap, SelectionOverlayRect,
+    compare_png_bytes, render_page_to_svg, HitProbeOverlay, ImePreeditOverlay, PageEditorOverlay,
+    PagePixelRenderer, RemoteCursorOverlay, RenderDiffMetrics, RgbaPixmap, SelectionOverlayRect,
 };
 pub use docx4_session::{
     map_2beolsik_ascii, CaretPos, EditMode, EditorSession, Hangul2BeolsikAutomaton,
@@ -404,6 +445,12 @@ impl Docx {
 
     pub fn builder() -> DocxBuilder {
         DocxBuilder::new()
+    }
+
+    /// Builds a rich multi-element showcase `.docx` sample (headings, styled table,
+    /// DrawingML diagram, ChartML chart, Office Math equation, header, and `Page X of Y` footer).
+    pub fn create_sample() -> Result<Self, DocxDiagnostic> {
+        DocxBuilder::sample().build()
     }
 
     /// Builds both the `O(1)` bookmark/comment hash index and the Roaring-style `BitChunk64` inverted index.
@@ -765,6 +812,15 @@ impl Docx {
         Ok(out)
     }
 
+    pub fn render_all_pages_svg(
+        &self,
+        markup_mode: MarkupViewMode,
+        fonts: &TrueTypeFontRegistry,
+    ) -> Result<Vec<String>, DocxDiagnostic> {
+        let laid_out = self.layout(fonts, markup_mode)?;
+        Ok(laid_out.pages.iter().map(render_page_to_svg).collect())
+    }
+
     pub fn save_bytes(&mut self) -> Result<Vec<u8>, DocxDiagnostic> {
         let main_part = self.package.main_document_part_name();
         let xml_bytes = docx4_model::serialize_document_xml(&self.document);
@@ -825,7 +881,7 @@ mod tests {
         let badge_png = badge_pix.encode_png().unwrap();
 
         let mut docx = Docx::builder()
-            .header("docx4 Phase 2 Clean-Room Document Engine")
+            .header("docx4 Phase 2 Spec-Compliant Document Engine")
             .page_x_of_y_footer("CONFIDENTIAL")
             .heading1("1. Phase 2 통합 조판 및 옵티마이저 검증")
             .toc_field("목차 (Table of Contents)")

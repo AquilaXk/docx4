@@ -1,0 +1,24 @@
+name: Feature Request
+description: Propose a new ECMA-376 / [MS-DOC] capability, CLI command, or WASM SDK improvement.
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or specification requirement
+      description: Describe the use case and cite the relevant public specification section (ECMA-376, [MS-DOC], ISO 32000-1, OpenType, UAX) if applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API or CLI behavior
+      description: Outline the desired Rust API, CLI flags, or WASM method signature.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional notes on trade-offs or workarounds.

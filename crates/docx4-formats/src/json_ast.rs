@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room zero-dependency RFC 8259 recursive-descent JSON parser, canonical/pretty serializer,
+//! Pure-Rust zero-dependency RFC 8259 recursive-descent JSON parser, canonical/pretty serializer,
 //! and full-fidelity bidirectional `IntermediateDoc` / `WordDocument` <-> JSON AST codec.
 
 use crate::ir::{docx_bytes_to_ir, ir_to_docx_bytes, IntermediateDoc, IrBlock, IrCell, RichSpan};
@@ -93,7 +93,7 @@ impl std::fmt::Display for JsonError {
 
 impl std::error::Error for JsonError {}
 
-/// Clean-room RFC 8259 JSON value DOM using deterministic `BTreeMap` object ordering.
+/// Pure-Rust RFC 8259 JSON value DOM using deterministic `BTreeMap` object ordering.
 #[derive(Debug, Clone, PartialEq)]
 pub enum JsonValue {
     Null,

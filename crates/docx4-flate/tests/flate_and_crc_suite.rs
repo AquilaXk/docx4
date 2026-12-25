@@ -89,7 +89,7 @@ fn deflate_raw_and_inflate_roundtrip_empty_and_tiny_inputs() {
 
 #[test]
 fn deflate_raw_default_level_minus_one_and_vec_helper() {
-    let input = b"Clean-room OOXML deflate payload with repeated OOXML deflate tokens!".repeat(40);
+    let input = b"Pure-Rust OOXML deflate payload with repeated OOXML deflate tokens!".repeat(40);
     let c_neg = deflate_raw(&input, -1).expect("level -1");
     let c_six = deflate_raw_vec(&input, 6);
     assert_eq!(c_neg, c_six);

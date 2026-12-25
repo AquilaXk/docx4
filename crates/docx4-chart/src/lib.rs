@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room pure-Rust ECMA-376 DrawingML ChartML (`c:chartSpace` / `word/charts/chart*.xml`)
+//! Pure-Rust spec-compliant ECMA-376 DrawingML ChartML (`c:chartSpace` / `word/charts/chart*.xml`)
 //! parser, Wilkinson/Heckbert nice-number axis compiler, Ordinary Least Squares (`c:trendline`)
 //! solver, vector primitive layout engine, and 8x8 `u64` bitboard + `O(log N)` monotonic series
 //! 2D data-point hit-tester.

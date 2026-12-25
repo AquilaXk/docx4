@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room `#![forbid(unsafe_code)]` Offline Multi-Language Spellcheck, Hunspell Morphological
+//! Pure-Rust `#![forbid(unsafe_code)]` Offline Multi-Language Spellcheck, Hunspell Morphological
 //! Affix & Compound Engine, Ranked Suggestions, `CUSTOM.DIC`, Frank Liang TeX Hyphenation,
 //! English Grammar, and Korean Hangul Batchim Josa & Spacing Proofing (`docx4-proof`).
 

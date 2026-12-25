@@ -19,6 +19,7 @@ export const DOCX4_REQUIRED_EXPORTS = [
   "docx4_font_count",
   "docx4_clear_fonts",
   "docx4_create_blank",
+  "docx4_create_sample",
   "docx4_open_bytes",
   "docx4_close_session",
   "docx4_verify_bytes",
@@ -59,6 +60,7 @@ export interface Docx4WasmExports extends WebAssembly.Exports {
   docx4_font_count(): number;
   docx4_clear_fonts(): void;
   docx4_create_blank(): number;
+  docx4_create_sample(): number;
   docx4_open_bytes(ptr: number, len: number): number;
   docx4_close_session(handle: number): number;
   docx4_verify_bytes(ptr: number, len: number): number;
@@ -374,6 +376,15 @@ export class Docx4WasmBridge {
     const handle = this.exports.docx4_create_blank();
     if (handle <= 0) {
       throw new Error(`docx4_create_blank failed: ${this.getLastError()}`);
+    }
+    return new Docx4Session(this, handle);
+  }
+
+  public createSample(): Docx4Session {
+    this.syncClock();
+    const handle = this.exports.docx4_create_sample();
+    if (handle <= 0) {
+      throw new Error(`docx4_create_sample failed: ${this.getLastError()}`);
     }
     return new Docx4Session(this, handle);
   }

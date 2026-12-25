@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Clean-room pure-Rust ECMA-376 DrawingML ChartML (c:chartSpace) parser, nice-axis layout compiler, OLS trendline solver, and 8x8 bitboard + O(log N) 2D hit-tester"
+description = "Pure-Rust spec-compliant ECMA-376 DrawingML ChartML (c:chartSpace) parser, nice-axis layout compiler, OLS trendline solver, and 8x8 bitboard + O(log N) 2D hit-tester"
 
 [lints]
 workspace = true

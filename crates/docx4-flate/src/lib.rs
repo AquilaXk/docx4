@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room pure-Rust RFC 1950/1951 DEFLATE/zlib codec and Slicing-by-4 IEEE 802.3 CRC-32.
+//! Pure-Rust spec-compliant RFC 1950/1951 DEFLATE/zlib codec and Slicing-by-4 IEEE 802.3 CRC-32.
 
 #![forbid(unsafe_code)]
 

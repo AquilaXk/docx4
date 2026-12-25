@@ -75,7 +75,7 @@ pub fn build_full_srgb_icc_v2_profile() -> Vec<u8> {
     let trc = build_srgb_curv_256_tag();
     let tags: [([u8; 4], Vec<u8>); 10] = [
         (*b"desc", build_icc_desc_tag("sRGB IEC61966-2.1")),
-        (*b"cprt", build_icc_text_tag("Clean-Room sRGB Profile")),
+        (*b"cprt", build_icc_text_tag("Pure-Rust sRGB Profile")),
         (*b"wtpt", build_icc_xyz_tag(0.9642, 1.0000, 0.8249)),
         (*b"bkpt", build_icc_xyz_tag(0.0, 0.0, 0.0)),
         (*b"rXYZ", build_icc_xyz_tag(0.43607, 0.22249, 0.01392)),

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! DX-friendly Clean-Room Corpus Runner (`cargo run --release --bin docx4-corpus -- [dir]`).
+//! DX-friendly Spec-Compliant Corpus Runner (`cargo run --release --bin docx4-corpus -- [dir]`).
 //! Walks any directory of `.docx` files and executes the 4-stage verification pipeline:
 //! 1. Empirical ECMA-376 Conformance Validation (`Docx::validate_bytes`)
 //! 2. Open + `BitChunk64` Inverted Index Build + Query Equivalence Check

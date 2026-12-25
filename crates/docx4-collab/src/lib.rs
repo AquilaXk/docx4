@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room real-time collaborative Operational Transformation (`CollabOp` TP1 diamond algebra,
+//! Pure-Rust real-time collaborative Operational Transformation (`CollabOp` TP1 diamond algebra,
 //! Jupiter client-server `CollabHub`, active Korean IME anchor & selection transformation) and
 //! non-destructive LCA `UndoTree` (`#![forbid(unsafe_code)]`, zero external crates).
 
@@ -1786,7 +1786,7 @@ mod tests {
     #[test]
     fn three_peer_jupiter_ot_fuzz_converges_and_selective_undo_preserves_remote_edits() {
         let init = make_doc(&[
-            "초기 클린룸 워드 협업 엔진 테스트 문장입니다.",
+            "초기 순수 Rust 워드 협업 엔진 테스트 문장입니다.",
             "두 번째 문단입니다.",
         ]);
         let mut d1 = init.clone();
@@ -1807,7 +1807,7 @@ mod tests {
             text: "실시간 ".to_string(),
         };
         let op3 = CollabOp::SplitParagraph {
-            pos: DocPos::new(0, "초기 클린룸 ".len() as u32),
+            pos: DocPos::new(0, "초기 순수 Rust ".len() as u32),
         };
 
         op1.apply_to_document(&mut d1, None).unwrap();
@@ -1834,7 +1834,7 @@ mod tests {
 
         assert_eq!(doc_paragraphs(&d1), doc_paragraphs(&d2));
         assert_eq!(doc_paragraphs(&d2), doc_paragraphs(&d3));
-        assert_eq!(doc_paragraphs(&d1)[0], "[Kim] 초기 실시간 클린룸 ");
+        assert_eq!(doc_paragraphs(&d1)[0], "[Kim] 초기 실시간 순수 Rust ");
         assert_eq!(doc_paragraphs(&d1)[1], "워드 협업 엔진 테스트 문장입니다.");
 
         let undo1 = c1.build_selective_undo_op(0).unwrap();
@@ -1848,7 +1848,7 @@ mod tests {
         }
         assert_eq!(doc_paragraphs(&d1), doc_paragraphs(&d2));
         assert_eq!(doc_paragraphs(&d2), doc_paragraphs(&d3));
-        assert_eq!(doc_paragraphs(&d1)[0], "초기 실시간 클린룸 ");
+        assert_eq!(doc_paragraphs(&d1)[0], "초기 실시간 순수 Rust ");
     }
 
     #[test]

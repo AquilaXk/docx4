@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room OpenType `MATH` table parser (`MathConstants`, `MathGlyphInfo`, `MathVariants`)
+//! Pure-Rust OpenType `MATH` table parser (`MathConstants`, `MathGlyphInfo`, `MathVariants`)
 //! and stretchy delimiter / integral / radical multi-part `GlyphAssembly` solver.
 
 use std::collections::BTreeMap;

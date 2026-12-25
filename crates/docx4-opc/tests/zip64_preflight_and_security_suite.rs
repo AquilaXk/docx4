@@ -177,7 +177,7 @@ fn docprops_metadata_custom_xml_store_and_digital_signature_manifest_roundtrip()
         pages: Some(12),
         words: Some(3450),
         paragraphs: Some(84),
-        company: Some(String::from("Cleanroom Systems")),
+        company: Some(String::from("Spec Systems")),
         ..ExtendedAppProperties::default()
     };
     let mut custom = BTreeMap::new();

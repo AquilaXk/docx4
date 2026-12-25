@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Clean-room pure-Rust RFC 1950/1951 deflate/zlib codec and Slicing-by-4 IEEE 802.3 CRC-32"
+description = "Pure-Rust spec-compliant RFC 1950/1951 deflate/zlib codec and Slicing-by-4 IEEE 802.3 CRC-32"
 
 [lints]
 workspace = true

@@ -395,8 +395,8 @@ fn myers_diff_word_and_char_granularity_latin_korean_emoji() {
     assert!(edits.contains(&DiffEdit::Insert('y')));
 
     let word_edits = diff_text(
-        "클린룸 워드 엔진 테스트 🚀",
-        "클린룸 고급 워드 엔진 검증 🚀",
+        "순수 Rust 워드 엔진 테스트 🚀",
+        "순수 Rust 고급 워드 엔진 검증 🚀",
         DiffGranularity::Word,
     );
     assert!(word_edits

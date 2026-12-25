@@ -1,0 +1,30 @@
+# Policy Decisions
+
+This document records durable architectural, security, and release policy decisions for `docx4`.
+
+## 1. Zero External Cargo Dependencies
+
+- **Decision**: `Cargo.lock` contains workspace crates only (`0` third-party crates).
+- **Rationale**: Eliminates transitive supply-chain risk, guarantees deterministic `wasm32-unknown-unknown` builds, and avoids C/C++ `-sys` build toolchains.
+- **Enforcement**: `scripts/audit_genuine_loc.py --strict`, `deny.toml`, and CI lockfile check.
+
+## 2. Memory Safety (`0` `unsafe` Blocks)
+
+- **Decision**: All 32 native crates declare `#![forbid(unsafe_code)]`; `docx4-wasm` declares `#![cfg_attr(not(target_arch = "wasm32"), forbid(unsafe_code))]` and maintains `0` `unsafe` blocks on every target.
+- **Cross-Platform CSPRNG**: Unix targets read `/dev/urandom`; Windows and other non-Unix native targets use a pure-Rust SHA-256 CTR-DRBG seeded from `std::collections::hash_map::RandomState` (backed by OS `BCryptGenRandom` inside `std`) plus monotonic time/thread/process mixing with forward-secret rekeying; `wasm32` requires explicit host Web Crypto seeding (`docx4_seed_rng`) and fails closed otherwise.
+
+## 3. Fail-Closed Untrusted Input Handling
+
+- **Decision**: Every container, XML, image, font, metafile, and legacy binary parser enforces explicit byte, entry, pixel, compression-ratio, and recursion depth caps, rejecting DTD/XXE, path traversal, active macros, SSRF beacons, and malformed structures fail-closed.
+
+## 4. Deterministic Rendering & Bundled Reference Fonts
+
+- **Decision**: Bundle OFL metric-compatible `assets/fonts/Carlito-*.ttf` and honor `DOCX4_FONT_DIR` (native) / `host-fonts-v1` (WASM) so native CLI, CI runners (Linux/macOS/Windows), and WebAssembly produce bit-exact (`0-LSB`) PNG/RGBA8 renders and byte-reproducible PDF 1.7 outputs.
+
+## 5. WASM Provenance & CI Verification Order
+
+- **Decision**: `web/PROVENANCE.json` pins SHA-256 digests and export counts of the committed `web/docx4_wasm.wasm` and generated `web/dist/*`. CI runs `npm run build && npm run verify:provenance` **before** rebuilding a fresh Linux WASM binary so cross-OS compiler codegen differences never falsely invalidate the committed artifact while still verifying fresh compilation, `0-LSB` parity, `pack:check`, and standalone ESM imports across all 11 package exports.
+
+## 6. Supply-Chain Pinning & npm OIDC Trusted Publishing
+
+- **Decision**: Every GitHub Actions `uses:` reference is pinned to a full 40-character commit SHA. All workflow expressions passed into shell steps are bound via `env:` to eliminate shell injection. Releases publish `@aquilaxk/docx4-wasm` via npm OIDC Trusted Publishing with Sigstore provenance.

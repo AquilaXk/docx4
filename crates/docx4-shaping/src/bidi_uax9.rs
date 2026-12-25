@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room Unicode Bidirectional Algorithm (`UAX #9`) resolver and visual line reorderer.
+//! Pure-Rust Unicode Bidirectional Algorithm (`UAX #9`) resolver and visual line reorderer.
 
 use crate::bidi_data::{bidi_class_of, bidi_mirror_char, BidiClass};
 

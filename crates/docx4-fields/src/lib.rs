@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room WordprocessingML Field Parser, Formula/DateTime/Numeric-Picture Evaluators,
+//! Pure-Rust WordprocessingML Field Parser, Formula/DateTime/Numeric-Picture Evaluators,
 //! Dependency Graph Planner, and Multi-Pass Convergence Engine (ECMA-376 Part 1 §17.16).
 
 #![forbid(unsafe_code)]

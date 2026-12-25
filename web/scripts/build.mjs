@@ -39,6 +39,7 @@ const REQUIRED_WASM_EXPORTS = [
   "docx4_font_count",
   "docx4_clear_fonts",
   "docx4_create_blank",
+  "docx4_create_sample",
   "docx4_open_bytes",
   "docx4_close_session",
   "docx4_verify_bytes",

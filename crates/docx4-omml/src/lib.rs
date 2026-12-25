@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room ECMA-376 Part 1 §22.1 Office Math (`m:oMath` / `m:oMathPara`) AST parser,
+//! Pure-Rust ECMA-376 Part 1 §22.1 Office Math (`m:oMath` / `m:oMathPara`) AST parser,
 //! TeX & OpenType-Math recursive box typesetter, resolution-independent vector surd/delimiter/n-ary
 //! synthesizer, and 8x8 `u64` bitboard-accelerated 2D sub-atom hit-tester.
 

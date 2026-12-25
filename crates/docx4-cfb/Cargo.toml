@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Clean-room pure-Rust [MS-CFB] OLE2 Compound File Binary container reader and writer"
+description = "Pure-Rust spec-compliant [MS-CFB] OLE2 Compound File Binary container reader and writer"
 
 [lints]
 workspace = true

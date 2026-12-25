@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room Adobe Tech Note #5176 CFF v1.0 `/CIDFontType0C` binary subsetter for OpenType `OTTO` fonts.
+//! Pure-Rust Adobe Tech Note #5176 CFF v1.0 `/CIDFontType0C` binary subsetter for OpenType `OTTO` fonts.
 
 use std::collections::{BTreeMap, BTreeSet};
 

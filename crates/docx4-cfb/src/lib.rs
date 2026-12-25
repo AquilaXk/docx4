@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room pure-Rust `[MS-CFB]` OLE2 Compound File Binary container reader and writer.
+//! Pure-Rust spec-compliant `[MS-CFB]` OLE2 Compound File Binary container reader and writer.
 
 #![forbid(unsafe_code)]
 

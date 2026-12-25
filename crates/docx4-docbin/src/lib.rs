@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room `#![forbid(unsafe_code)]` `[MS-CFB]` Compound File Binary (OLE2) and `[MS-DOC]`
+//! Pure-Rust `#![forbid(unsafe_code)]` `[MS-CFB]` Compound File Binary (OLE2) and `[MS-DOC]`
 //! Legacy [MS-DOC] legacy 6.0/95 & [MS-DOC] 97-2003 (`.doc` / `.dot`) binary reader, decryptor, and `.docx` converter.
 
 #![forbid(unsafe_code)]

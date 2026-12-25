@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Clean-room pure-Rust PNG, APNG, JPEG, GIF, BMP, TIFF, WebP, ICO, TGA, and PNM decoder"
+description = "Pure-Rust spec-compliant PNG, APNG, JPEG, GIF, BMP, TIFF, WebP, ICO, TGA, and PNM decoder"
 
 [lints]
 workspace = true

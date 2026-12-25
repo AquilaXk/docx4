@@ -4,12 +4,12 @@ Thank you for your interest in contributing to `docx4`.
 
 ## Core Engineering Invariants
 
-All changes must preserve the repository's clean-room and reliability guarantees:
+All changes must preserve the repository's specification-driven and reliability guarantees:
 
 - **Zero external Cargo dependencies**: `Cargo.lock` must contain workspace path crates only.
 - **Memory safety**: `#![forbid(unsafe_code)]` on all 32 native workspace crates and `cfg_attr(not(target_arch = "wasm32"), forbid(unsafe_code))` on `docx4-wasm`, with zero `unsafe` blocks on any target.
 - **No production panics or stubs**: zero `.unwrap()`, `.expect()`, `todo!()`, or `unimplemented!()` in production `src/` code, and zero `pub fn -> Result<_, String>`.
-- **Clean-room provenance**: derive behavior exclusively from public specifications (`ECMA-376`, `[MS-DOC]`, `[MS-CFB]`, `[MS-OFFCRYPTO]`, OpenType, Unicode UAX, ISO 32000-1). Never copy or inspect copyleft office-suite codebases (see [`CLEANROOM_PROVENANCE.md`](CLEANROOM_PROVENANCE.md)).
+- **Specification provenance**: derive behavior exclusively from public specifications (`ECMA-376`, `[MS-DOC]`, `[MS-CFB]`, `[MS-OFFCRYPTO]`, OpenType, Unicode UAX, ISO 32000-1). Never copy or inspect copyleft office-suite codebases (see [`PROVENANCE.md`](PROVENANCE.md)).
 - **Fail-Closed untrusted input handling**: enforce explicit byte, entry, pixel, and recursion depth caps on all parsers and decoders, accompanied by adversarial input tests.
 
 ## Local Development & Verification
@@ -25,7 +25,7 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 # Full 33-crate workspace test suite
 DOCX4_FONT_DIR=assets/fonts cargo test --workspace --locked
 
-# Structural clean-room, wiring, corpus SHA-256, and README audit
+# Structural hygiene, wiring, corpus SHA-256, and README audit
 python3 scripts/audit_genuine_loc.py --strict
 
 # Deterministic WASM build, provenance, and browser package checks

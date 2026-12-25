@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Enhanced clean-room RTF 1.9 bidirectional parser & serializer with Fail-Closed depth/byte/binary limits,
+//! Enhanced pure-Rust RTF 1.9 bidirectional parser & serializer with Fail-Closed depth/byte/binary limits,
 //! font table (`\fonttbl` + `\fcharset` codepages), color table (`\colortbl`), `\uN` surrogates, `\binN`,
 //! embedded `\pict` BLIPs, lists (`\ls`/`\ilvl`), tables (`\trowd`/`\cellx`/`\clmgf`/`\clmrg`/`\trhdr`),
 //! borders/shading, hyperlinks, footnotes, and `\info` metadata.

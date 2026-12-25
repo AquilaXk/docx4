@@ -111,7 +111,7 @@ impl Default for PdfDocumentMetadata {
             author: None,
             subject: None,
             keywords: Vec::new(),
-            creator_tool: String::from("docx4 Clean-Room Document Engine"),
+            creator_tool: String::from("docx4 Spec-Compliant Document Engine"),
             producer: String::from("docx4 Pure-Rust PDF 1.7 Engine"),
             language: String::from("ko-KR"),
             created: None,

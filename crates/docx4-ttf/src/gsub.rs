@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room OpenType `GSUB` table parser, lookup evaluator (`Single`, `Multiple`, `Alternate`,
+//! Pure-Rust OpenType `GSUB` table parser, lookup evaluator (`Single`, `Multiple`, `Alternate`,
 //! `Ligature`, `Context`), and synthetic `GSUB` binary builder.
 
 #[derive(Debug, Clone, PartialEq, Eq)]

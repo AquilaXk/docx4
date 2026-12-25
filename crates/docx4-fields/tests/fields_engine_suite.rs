@@ -188,7 +188,7 @@ fn doc_properties_styleref_ask_set_and_topological_multipass_graph_converge() {
     ctx.doc_file_path = "/docs/specs/engine_spec.docx".to_string();
     ctx.doc_subject = "OOXML Processing".to_string();
     ctx.doc_keywords = "rust,ooxml,docx".to_string();
-    ctx.doc_comments = "Clean room".to_string();
+    ctx.doc_comments = "Pure Rust".to_string();
     ctx.doc_num_words = 14250;
     ctx.doc_num_chars = 98765;
     ctx.doc_properties
@@ -238,7 +238,7 @@ fn doc_properties_styleref_ask_set_and_topological_multipass_graph_converge() {
     );
     assert_eq!(
         ctx.evaluate(&ParsedField::parse("COMMENTS"), None),
-        "Clean room"
+        "Pure Rust"
     );
 
     let mut graph = FieldDependencyGraph::new();
@@ -450,18 +450,18 @@ fn toc_level_filtering_hyperlink_fallback_and_citation_suppress_flags() {
 #[test]
 fn format_switches_upper_lower_firstcap_title_and_korean_ganada() {
     let mut ctx = FieldEvalContext::new();
-    ctx.doc_title = "clean room ooxml engine".to_string();
+    ctx.doc_title = "pure rust ooxml engine".to_string();
     assert_eq!(
         ctx.evaluate(&ParsedField::parse(r#"TITLE \* Upper"#), None),
-        "CLEAN ROOM OOXML ENGINE"
+        "PURE RUST OOXML ENGINE"
     );
     assert_eq!(
         ctx.evaluate(&ParsedField::parse(r#"TITLE \* FirstCap"#), None),
-        "Clean room ooxml engine"
+        "Pure rust ooxml engine"
     );
     assert_eq!(
         ctx.evaluate(&ParsedField::parse(r#"TITLE \* Title"#), None),
-        "Clean Room Ooxml Engine"
+        "Pure Rust Ooxml Engine"
     );
 
     ctx.current_page_1based = 3;

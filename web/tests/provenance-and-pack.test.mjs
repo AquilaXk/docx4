@@ -19,7 +19,7 @@ test("PROVENANCE.json passes Fail-Closed SHA-256 and WASM export verification", 
   const result = verifyProvenance();
   assert.ok(result.artifacts >= 19, `Expected >= 19 verified artifacts, got ${result.artifacts}`);
   assert.ok(result.wasmBytes > 10_000, `Expected real compiled WASM binary, got ${result.wasmBytes} bytes`);
-  assert.ok(result.wasmExports >= 31, `Expected >= 31 WASM exports, got ${result.wasmExports}`);
+  assert.ok(result.wasmExports >= 32, `Expected >= 32 WASM exports, got ${result.wasmExports}`);
 });
 
 test("CSP-safe studio dev-server smoke check passes with strict headers", () => {

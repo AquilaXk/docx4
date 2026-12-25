@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room pure-Rust PDF 1.7 exporter (`docx4-pdf`, `#![forbid(unsafe_code)]`).
+//! Pure-Rust spec-compliant PDF 1.7 exporter (`docx4-pdf`, `#![forbid(unsafe_code)]`).
 //! Supports TrueType (`/FontFile2`) and OpenType CFF (`/FontFile3` `/CIDFontType0C`) binary font subsetting,
 //! vector glyph outlines, `/ToUnicode` CMap text extraction, PDF/UA-1 `/StructTreeRoot` tagging,
 //! `/Outlines` bookmarks, `/Annots` `/Link` hyperlinks, `/DCTDecode` JPEG passthrough, and print imposition.
@@ -442,6 +442,7 @@ fn export_page_refs_with_report(
     );
 
     let mut face_collectors: HashMap<usize, FontFaceCollector> = HashMap::new();
+    let mut collector_order: Vec<usize> = Vec::new();
     if use_subset_mode {
         for page in &pages {
             for cmd in &page.commands {
@@ -463,6 +464,7 @@ fn export_page_refs_with_report(
                                     + (ttf.num_glyphs as usize);
                                 let next_idx = face_collectors.len() + 2;
                                 let entry = face_collectors.entry(key).or_insert_with(|| {
+                                    collector_order.push(key);
                                     let idx = next_idx;
                                     let obj_id = pdf.alloc_id();
                                     let suffix = match (*bold, *italic) {
@@ -491,10 +493,8 @@ fn export_page_refs_with_report(
     let mut compiled_subset_maps: HashMap<usize, (String, u32, BTreeMap<char, u16>)> =
         HashMap::new();
     let mut embedded_subset_fonts = 0usize;
-    let mut sorted_keys: Vec<usize> = face_collectors.keys().copied().collect();
-    sorted_keys.sort_unstable();
 
-    for key in sorted_keys {
+    for key in collector_order {
         if let Some(fc) = face_collectors.get(&key) {
             let pairs: Vec<(char, u16)> = fc.used_chars.iter().map(|(&c, &g)| (c, g)).collect();
             if fc.ttf.has_glyf_outlines() {

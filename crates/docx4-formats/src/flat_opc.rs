@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room bidirectional Flat OPC XML (`pkg:package` / `http://schemas.microsoft.com/office/2006/xmlPackage`)
+//! Pure-Rust bidirectional Flat OPC XML (`pkg:package` / `http://schemas.microsoft.com/office/2006/xmlPackage`)
 //! serializer and parser supporting XML parts (`pkg:xmlData`), Base64 binary parts (`pkg:binaryData`),
 //! strict path-traversal rejection, and Fail-Closed resource bounds.
 

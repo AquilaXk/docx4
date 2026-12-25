@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "package": "@aquilaxk/docx4-wasm",
   "version": "0.7.0",
-  "commit": "6d7e41e11f7e8f5c639ec69ede7d90e46edb6f15",
+  "commit": "3b87afb943ac38205ee42568826da2a326ae14ed",
   "rustToolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
   "rustflags": "--remap-path-prefix=$WORKSPACE=/workspace",
   "buildCommand": "CARGO_BUILD_JOBS=2 cargo build -p docx4-wasm --target wasm32-unknown-unknown --release --locked",
   "wasmTarget": "wasm32-unknown-unknown",
-  "wasmExportCount": 31,
+  "wasmExportCount": 32,
   "artifacts": [
     {
       "path": "docx4_wasm.wasm",
-      "bytes": 3012529,
-      "sha256": "7e75f67f5240f4fcdb9abc5dc7d0b81c09abd43d524cf50868e4dc489bd381b3"
+      "bytes": 3025288,
+      "sha256": "15d804a02bdcacdd8b4968ac071a99403c285a5c096af52d4029b7e4fbb240ce"
     },
     {
       "path": "dist/adapters/custom-element.d.ts",
@@ -46,13 +46,13 @@
     },
     {
       "path": "dist/bridge.d.ts",
-      "bytes": 7218,
-      "sha256": "83b008f2d6ba59ab1e74415b4471f90891367c21f10c87b611d2c8c1d3280e97"
+      "bytes": 7290,
+      "sha256": "cbc2106dd7dbd3812b7c40000e15f95863bea7e55b7277c43bc0d6763a2a6578"
     },
     {
       "path": "dist/bridge.js",
-      "bytes": 22332,
-      "sha256": "ed51d91e8e1a03138d1f8ae76bc369edcc202c70e0027181c724409d3becaf5f"
+      "bytes": 22661,
+      "sha256": "59584acfd28f182f0e7a72f2cfc4471ab61e25b76714bd7cec5fd44aaf0480e2"
     },
     {
       "path": "dist/canvas2d.d.ts",

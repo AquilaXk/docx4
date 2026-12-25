@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room `#![forbid(unsafe_code)]` RFC 1950/1951 inflate decoder, WOFF 1.0 (`wOFF`) SFNT unpacker/packer,
+//! Pure-Rust `#![forbid(unsafe_code)]` RFC 1950/1951 inflate decoder, WOFF 1.0 (`wOFF`) SFNT unpacker/packer,
 //! and ECMA-376 Section 17.8.1 `.odttf` embedded GUID-XOR font de-obfuscator.
 
 use crate::gsub::{r_u16, r_u32};

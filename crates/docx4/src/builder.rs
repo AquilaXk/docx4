@@ -43,6 +43,60 @@ impl DocxBuilder {
         }
     }
 
+    /// Constructs a rich multi-element showcase sample builder containing a header,
+    /// `Page X of Y` footer, headings, bilingual prose, a styled table, a DrawingML
+    /// architecture diagram, a clustered column chart, and an Office Math equation.
+    pub fn sample() -> Self {
+        let quadratic_omml = concat!(
+            "<m:r><m:t>x=</m:t></m:r>",
+            "<m:f>",
+            "<m:num><m:r><m:t>-b±</m:t></m:r><m:rad><m:radPr><m:degHide m:val=\"1\"/></m:radPr><m:deg><m:r><m:t>2</m:t></m:r></m:deg><m:e>",
+            "<m:sSup><m:e><m:r><m:t>b</m:t></m:r></m:e><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup>",
+            "<m:r><m:t>-4ac</m:t></m:r></m:e></m:rad></m:num>",
+            "<m:den><m:r><m:t>2a</m:t></m:r></m:den>",
+            "</m:f>"
+        );
+        Self::new()
+            .header("docx4 Sample Document — Specification-Compliant Engine")
+            .page_x_of_y_footer("docx4 Sample")
+            .heading1("docx4 Engineering Showcase Report")
+            .paragraph(
+                "Deterministic pure-Rust ECMA-376 WordprocessingML (.docx) layout, rendering, and PDF 1.7 export with zero external Cargo dependencies.",
+            )
+            .paragraph(
+                "한글 및 영문 다국어 조판, 표 분할, DrawingML 벡터 도형, ChartML 차트, Office Math 수식 및 0-LSB 결정적 렌더링 검증 샘플 문서입니다.",
+            )
+            .table(
+                &[2400, 4400, 2226],
+                &["Subsystem", "Capability", "Status"],
+                &[
+                    vec!["OPC / XML", "Fail-closed ZIP64 & SWAR XML 1.0", "Verified"],
+                    vec!["Layout / Shaping", "UAX #9/#14/#50 + OpenType GSUB/GPOS", "Verified"],
+                    vec!["Render / PDF", "4x AA PNG, SVG 1.1, PDF 1.7 subsetting", "Verified"],
+                ],
+            )
+            .heading2_with_bookmark("Architecture, Charts & Math", "SecVisual", 10)
+            .drawingml_group_architecture_diagram(
+                "OPC & XML",
+                "Zero-3P Parser",
+                "Layout Engine",
+                "Incremental COW",
+                "Render & PDF",
+                "0-LSB Parity",
+            )
+            .chart_column_clustered(
+                "Quarterly Throughput (MB/s)",
+                &["Q1", "Q2", "Q3", "Q4"],
+                &[
+                    ("docx4 Native", &[385.0, 412.0, 448.0, 490.0]),
+                    ("docx4 WASM", &[240.0, 265.0, 290.0, 318.0]),
+                ],
+                7600,
+                3400,
+            )
+            .paragraph_with_inline_omml("Quadratic formula: ", quadratic_omml, " (ECMA-376 Office Math)")
+    }
+
     pub fn header(mut self, text: impl Into<String>) -> Self {
         self.header_text = Some(text.into());
         self

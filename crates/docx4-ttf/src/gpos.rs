@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Clean-room OpenType `GPOS` table parser (`PairPos` Format 1 & Format 2 kerning, `MarkBasePos`),
+//! Pure-Rust OpenType `GPOS` table parser (`PairPos` Format 1 & Format 2 kerning, `MarkBasePos`),
 //! evaluator, and binary table synthesizer.
 
 use std::collections::BTreeMap;

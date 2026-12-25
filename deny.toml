@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
-# Clean-Room Dependency & License Gate for docx4 (cargo-deny configuration)
+# Dependency & License Gate for docx4 (cargo-deny configuration)
 # Rejects all copyleft (AGPL, GPL, LGPL, MPL), BSD-3-Clause without waiver,
 # unmaintained crates (RUSTSEC-2026-0192 ttf-parser/rustybuzz), and C/C++ -sys crates on WASM.
 
