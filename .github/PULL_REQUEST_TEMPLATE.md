@@ -2,12 +2,17 @@
 
 - What changed and why:
 
+## Related Issue
+
+Fixes #<!-- issue number if applicable -->
+
 ## Verification
 
 - [ ] `cargo fmt --all -- --check`
 - [ ] `cargo clippy --workspace --all-targets --locked -- -D warnings`
 - [ ] `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked`
 - [ ] `DOCX4_FONT_DIR=assets/fonts cargo test --workspace --locked`
+- [ ] `python3 scripts/public_api_snapshot.py --check`
 - [ ] `python3 scripts/audit_genuine_loc.py --strict`
 - [ ] If `crates/docx4-wasm` or `web/` changed: rebuilt deterministic `.wasm`, updated `web/PROVENANCE.json`, and passed `npm --prefix web test` + `npm --prefix web run verify:provenance` + `node web/dev-server.mjs --check`
 
