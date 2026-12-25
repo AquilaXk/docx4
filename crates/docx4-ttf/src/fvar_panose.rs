@@ -292,7 +292,10 @@ impl Os2Metrics {
         let (sx_height, s_cap_height) = if version >= 2 && data.len() >= 90 {
             (r_i16(data, 86).unwrap_or(0), r_i16(data, 88).unwrap_or(0))
         } else {
-            ((typo_ascender * 53) / 100, (typo_ascender * 72) / 100)
+            (
+                ((i32::from(typo_ascender) * 53) / 100) as i16,
+                ((i32::from(typo_ascender) * 72) / 100) as i16,
+            )
         };
         Some(Self {
             version,
