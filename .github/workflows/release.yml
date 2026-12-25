@@ -9,6 +9,11 @@ on:
         description: "Release tag override (e.g. v0.7.0)"
         required: false
         default: ""
+      dry_run:
+        description: "Run build, verification, and dry-run packaging only (do not publish to npm)"
+        required: true
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -122,6 +127,7 @@ jobs:
           RUSTFLAGS="--remap-path-prefix=${{ github.workspace }}=/workspace" cargo build --release -p docx4-wasm --target wasm32-unknown-unknown --locked
           npm run build
           npm run verify:provenance
+          npm run pack:check
           mkdir -p release-assets
           cp web/docx4_wasm.wasm release-assets/docx4_wasm.wasm
           cp web/PROVENANCE.json release-assets/docx4_wasm.PROVENANCE.json
@@ -175,34 +181,60 @@ jobs:
             --generate-notes
 
   publish-npm:
-    name: Publish @aquilaxk/docx4-wasm to npm (OIDC Provenance)
+    name: Publish @aquilaxk/docx4-wasm to npm (OIDC Trusted Publishing)
     needs: [build-wasm-npm, publish]
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.dry_run == false)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@aquilaxk/docx4-wasm
     permissions:
       contents: read
       id-token: write
-    env:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
-      - name: Checkout Repository
-        if: env.NPM_TOKEN != ''
+      - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
-      - name: Setup Node.js with npm Registry
-        if: env.NPM_TOKEN != ''
+      - name: Setup Node.js 24
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
-          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
 
-      - name: Build, Verify Provenance & Publish Package
-        if: env.NPM_TOKEN != ''
+      - name: Verify npm CLI supports OIDC Trusted Publishing (>= 11.5.1)
+        run: |
+          node -e '
+            const ver = require("node:child_process").execFileSync("npm", ["--version"], { encoding: "utf8" }).trim();
+            const [maj, min, pat] = ver.split(".").map(Number);
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)));
+            if (!ok) { console.error(`npm >= 11.5.1 is required for OIDC Trusted Publishing, got ${ver}`); process.exit(1); }
+            console.log(`npm ${ver} supports OIDC Trusted Publishing and provenance.`);
+          '
+
+      - name: Build and verify committed provenance
         working-directory: web
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           npm run build
           npm run verify:provenance
+          npm run pack:check
+
+      - name: Publish @aquilaxk/docx4-wasm to npm with provenance
+        working-directory: web
+        env:
+          # Leave NPM_TOKEN unset when npm Trusted Publishing (OIDC) is configured.
+          # Only set NPM_TOKEN temporarily if bootstrapping a brand-new package via CI.
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "${NPM_TOKEN:-}" ]; then
+            cfg="$(mktemp)"
+            chmod 600 "$cfg"
+            trap 'rm -f "$cfg"' EXIT
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$cfg"
+            export NPM_CONFIG_USERCONFIG="$cfg"
+          fi
           npm publish --provenance --access public

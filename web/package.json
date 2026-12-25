@@ -2,18 +2,21 @@
   "name": "@aquilaxk/docx4-wasm",
   "version": "0.7.0",
   "description": "Clean-room ECMA-376 WordprocessingML (.docx) and CFBF binary (.doc) WebAssembly engine, zero-copy Canvas2D/WebGPU renderers, framework adapters, and host office shell embed protocol.",
+  "author": "AquilaXk",
   "license": "MIT OR Apache-2.0",
+  "homepage": "https://github.com/AquilaXk/docx4#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/AquilaXk/docx4.git",
+    "url": "git+https://github.com/AquilaXk/docx4.git",
     "directory": "web"
   },
-  "homepage": "https://github.com/AquilaXk/docx4#readme",
   "bugs": {
     "url": "https://github.com/AquilaXk/docx4/issues"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true,
+    "registry": "https://registry.npmjs.org/"
   },
   "type": "module",
   "main": "./dist/index.js",
@@ -21,7 +24,7 @@
   "types": "./dist/index.d.ts",
   "sideEffects": false,
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=24.0.0"
   },
   "exports": {
     ".": {
@@ -65,6 +68,8 @@
   },
   "files": [
     "dist/",
+    "embed/",
+    "src/",
     "docx4_wasm.wasm",
     "PROVENANCE.json",
     "verify-provenance.mjs",
