@@ -236,9 +236,8 @@ impl AnalyticCoverageRow {
         if px1 > px0 + 1 {
             let span_count = (px1 - px0 - 1) as i32;
             let dy_step = ((dy as i64) * 256 / (dx as i64)) as i32;
-            for px in (px0 + 1)..px1 {
-                self.area[px] +=
-                    dy_first * 256 + ((px - px0 - 1) as i32) * dy_step * 256 + (dy_step * 128);
+            for (step, slot) in self.area[(px0 + 1)..px1].iter_mut().enumerate() {
+                *slot += dy_first * 256 + (step as i32) * dy_step * 256 + (dy_step * 128);
             }
             rem_dy -= dy_step * span_count;
         }

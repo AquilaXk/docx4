@@ -262,15 +262,11 @@ fn should_skip_spell_token(full_text: &str, b0: usize, b1: usize, tok: &str) -> 
     }
     let before = &full_text[..b0];
     let after = &full_text[b1..];
-    if before.ends_with("://")
+    before.ends_with("://")
         || before.ends_with('@')
         || before.ends_with('.')
         || after.starts_with("://")
         || after.starts_with('@')
-    {
-        return true;
-    }
-    false
 }
 
 fn locale_to_lcid(locale: &str) -> u16 {
