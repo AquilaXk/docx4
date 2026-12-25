@@ -131,8 +131,8 @@ jobs:
 
       - name: Build All 4 libFuzzer Targets & Run Short Smoke Corpus Pass
         run: |
-          cargo +nightly fuzz build
-          cargo +nightly fuzz run fuzz_xml_parse -- -runs=256 -max_total_time=10
-          cargo +nightly fuzz run fuzz_docx_open_save -- -runs=128 -max_total_time=10
-          cargo +nightly fuzz run fuzz_docbin_open -- -runs=128 -max_total_time=10
-          cargo +nightly fuzz run fuzz_layout_render -- -runs=64 -max_total_time=10
+          cargo +nightly fuzz build --target x86_64-unknown-linux-gnu
+          cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_xml_parse -- -runs=256 -max_total_time=10
+          cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_docx_open_save -- -runs=128 -max_total_time=10
+          cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_docbin_open -- -runs=128 -max_total_time=10
+          cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_layout_render -- -runs=64 -max_total_time=10
