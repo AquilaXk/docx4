@@ -28,6 +28,12 @@ DOCX4_FONT_DIR=assets/fonts cargo test --workspace --locked
 # Structural hygiene, wiring, corpus SHA-256, and README audit
 python3 scripts/audit_genuine_loc.py --strict
 
+# Public API snapshot, SemVer guard, and topological crates.io publish dry-run
+python3 scripts/public_api_snapshot.py --check
+./scripts/run_semver_checks.sh --print-plan
+./scripts/publish_crates.sh --list
+./scripts/publish_crates.sh --dry-run
+
 # Deterministic WASM build, provenance, and browser package checks
 RUSTFLAGS="--remap-path-prefix=$PWD=/workspace" \
   cargo build --release --locked -p docx4-wasm --target wasm32-unknown-unknown

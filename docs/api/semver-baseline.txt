@@ -1,0 +1,11 @@
+# Baseline git commit for cargo-semver-checks on unpublished workspace crates
+# prior to the first crates.io release or v* tag.
+#
+# Policy:
+# - Once a crate is published on crates.io, scripts/run_semver_checks.sh
+#   automatically checks against the published crates.io release.
+# - While unpublished, pull requests check against origin/${GITHUB_BASE_REF},
+#   and branch pushes check against the latest v* tag (or this commit if no
+#   v* tag exists yet).
+# - Advance this SHA only at an intentional breaking version boundary.
+1fc91509fad0db0f23d0d3ea3239aa0493b6af29
