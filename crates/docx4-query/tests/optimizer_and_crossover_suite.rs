@@ -290,8 +290,8 @@ fn style_cascade_cache_policy_switches_across_memory_and_invalidation_regimes() 
 fn style_cascade_cache_tracks_hits_misses_evictions_and_epoch_invalidation() {
     let doc = build_synthetic_corpus(20);
     let mut cache = StyleCascadeCache::new(4);
-    for i in 0..6 {
-        if let docx4_model::Block::Paragraph(p) = &doc.body.blocks[i] {
+    for (i, blk) in doc.body.blocks.iter().enumerate().take(6) {
+        if let docx4_model::Block::Paragraph(p) = blk {
             let _ = cache.get_or_resolve(i, p);
         }
     }

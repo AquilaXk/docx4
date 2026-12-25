@@ -675,8 +675,7 @@ pub fn expand_polyline_stroke(
     let mut left_side = Vec::with_capacity(clean.len() * 3);
     let mut right_side = Vec::with_capacity(clean.len() * 3);
 
-    for i in 0..clean.len() {
-        let p = clean[i];
+    for (i, &p) in clean.iter().enumerate() {
         if !closed && i == 0 {
             let n = normals[0].scale(half_width);
             left_side.push(p.add(n));

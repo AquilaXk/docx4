@@ -292,10 +292,10 @@ fn hit_probe_overlay_callouts_never_overlap_smartart_or_each_other() {
     let placements = solve_hit_probe_callouts(&probes, &obstacles, 1240, 1754);
     assert_eq!(placements.len(), 4);
 
-    for i in 0..placements.len() {
-        let a = placements[i].pill_rect;
+    for (i, placement) in placements.iter().enumerate() {
+        let a = placement.pill_rect;
         assert!(a.x0 >= 0 && a.x1 <= 1240 && a.y0 >= 0 && a.y1 <= 1754);
-        assert!(placements[i].leader_points.len() >= 2);
+        assert!(placement.leader_points.len() >= 2);
         for (j, other) in placements.iter().enumerate().skip(i + 1) {
             assert_eq!(
                 a.overlap_area(other.pill_rect),

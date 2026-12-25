@@ -533,8 +533,7 @@ impl<'a> EvalCtx<'a> {
         if end > self.table.layer_paint_offsets.len() {
             return None;
         }
-        for i in first..end {
-            let p_off = self.table.layer_paint_offsets[i];
+        for &p_off in &self.table.layer_paint_offsets[first..end] {
             self.eval_paint(p_off, xform, depth + 1)?;
         }
         Some(())

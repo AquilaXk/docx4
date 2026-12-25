@@ -322,9 +322,9 @@ fn pure_inflate_raw_inner(deflate: &[u8], max_out: usize) -> Result<Vec<u8>, Str
             let mut code: i32 = 0;
             let mut first: i32 = 0;
             let mut index: usize = 0;
-            for len in 1..=15 {
+            for &cnt_raw in &self.counts[1..=15] {
                 code |= bs.read_bits(1)? as i32;
-                let cnt = self.counts[len] as i32;
+                let cnt = cnt_raw as i32;
                 if code - cnt < first {
                     return self
                         .symbols
@@ -388,18 +388,10 @@ fn pure_inflate_raw_inner(deflate: &[u8], max_out: usize) -> Result<Vec<u8>, Str
             1 | 2 => {
                 let (lit_tree, dist_tree) = if btype == 1 {
                     let mut ll = vec![0u8; 288];
-                    for v in &mut ll[0..=143] {
-                        *v = 8;
-                    }
-                    for v in &mut ll[144..=255] {
-                        *v = 9;
-                    }
-                    for v in &mut ll[256..=279] {
-                        *v = 7;
-                    }
-                    for v in &mut ll[280..=287] {
-                        *v = 8;
-                    }
+                    ll[0..=143].fill(8);
+                    ll[144..=255].fill(9);
+                    ll[256..=279].fill(7);
+                    ll[280..=287].fill(8);
                     let dl = vec![5u8; 32];
                     (HuffTree::build(&ll)?, HuffTree::build(&dl)?)
                 } else {
@@ -407,8 +399,8 @@ fn pure_inflate_raw_inner(deflate: &[u8], max_out: usize) -> Result<Vec<u8>, Str
                     let hdist = (bs.read_bits(5)? as usize) + 1;
                     let hclen = (bs.read_bits(4)? as usize) + 4;
                     let mut cl_lens = [0u8; 19];
-                    for i in 0..hclen {
-                        cl_lens[CL_ORDER[i]] = bs.read_bits(3)? as u8;
+                    for &ord in &CL_ORDER[..hclen] {
+                        cl_lens[ord] = bs.read_bits(3)? as u8;
                     }
                     let cl_tree = HuffTree::build(&cl_lens)?;
                     let mut combined = Vec::with_capacity(hlit + hdist);

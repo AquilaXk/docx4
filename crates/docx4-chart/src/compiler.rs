@@ -515,10 +515,8 @@ fn compile_xy_scatter(
     let mut max_y = f64::NEG_INFINITY;
 
     for s in &model.series {
-        let n = s.y_values.len();
-        for i in 0..n {
+        for (i, &yv) in s.y_values.iter().enumerate() {
             let xv = s.x_values.get(i).copied().unwrap_or((i + 1) as f64);
-            let yv = s.y_values[i];
             min_x = min_x.min(xv);
             max_x = max_x.max(xv);
             min_y = min_y.min(yv);
@@ -625,9 +623,8 @@ fn compile_xy_scatter(
         let mut is_strict_mono = true;
         let mut hit_ids = Vec::with_capacity(n);
 
-        for i in 0..n {
+        for (i, &yv) in ser.y_values.iter().enumerate() {
             let xv = ser.x_values.get(i).copied().unwrap_or((i + 1) as f64);
-            let yv = ser.y_values[i];
             xs_f.push(xv);
             let fx = ((xv - ax_x0) / span_x).clamp(0.0, 1.0);
             let fy = ((yv - ax_y0) / span_y).clamp(0.0, 1.0);

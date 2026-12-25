@@ -216,13 +216,9 @@ pub fn is_cross_glossary_boundary_leak(
         return false;
     }
     if owner_in_glossary && !target_in_glossary {
-        if target_part.starts_with("word/media/")
+        return !(target_part.starts_with("word/media/")
             || target_part.starts_with("word/fonts/")
-            || target_part.starts_with("word/theme/")
-        {
-            return false;
-        }
-        return true;
+            || target_part.starts_with("word/theme/"));
     }
     true
 }

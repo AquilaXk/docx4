@@ -171,11 +171,9 @@ pub fn solve_smartart_diagram(
                     depth: 0,
                 });
             }
-            for i in 0..nodes.len() {
-                let j = (i + 1) % nodes.len();
+            for (i, a) in nodes.iter().enumerate() {
                 if nodes.len() > 1 {
-                    let a = &nodes[i];
-                    let b = &nodes[j];
+                    let b = &nodes[(i + 1) % nodes.len()];
                     connectors.push(SmartArtConnectorSegment {
                         from_id: a.id,
                         to_id: b.id,

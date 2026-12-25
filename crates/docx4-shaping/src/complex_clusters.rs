@@ -73,10 +73,7 @@ fn should_join_grapheme(prev: char, next: char) -> bool {
     if (is_hangul_v(pc) || is_hangul_lv(pc)) && (is_hangul_v(nc) || is_hangul_t(nc)) {
         return true;
     }
-    if (is_hangul_t(pc) || is_hangul_lvt(pc)) && is_hangul_t(nc) {
-        return true;
-    }
-    false
+    (is_hangul_t(pc) || is_hangul_lvt(pc)) && is_hangul_t(nc)
 }
 
 fn is_extending_mark(cp: u32) -> bool {

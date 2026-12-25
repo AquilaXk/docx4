@@ -680,9 +680,7 @@ fn apply_weak_w4_w6(local: &mut [BidiClass]) {
             let touches_en =
                 (i > 0 && local[i - 1] == BidiClass::EN) || (j < len && local[j] == BidiClass::EN);
             if touches_en {
-                for slot in &mut local[i..j] {
-                    *slot = BidiClass::EN;
-                }
+                local[i..j].fill(BidiClass::EN);
             }
             i = j;
         } else {
@@ -900,9 +898,7 @@ fn apply_neutrals_n1_n2(local: &mut [BidiClass], level: u8, sos: BidiClass, eos:
             .find_map(|&bc| strong_for_neutral(bc))
             .unwrap_or(eos);
         let resolved = if left == right { left } else { embed_dir };
-        for slot in &mut local[i..j] {
-            *slot = resolved;
-        }
+        local[i..j].fill(resolved);
         i = j;
     }
 }

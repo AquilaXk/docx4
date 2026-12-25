@@ -160,8 +160,8 @@ fn swar_fast_unescape_and_escape_roundtrip() {
 #[test]
 fn swar_microbenchmark_outperforms_scalar_baseline_on_large_xml_text() {
     let mut payload = vec![b'A'; 65_536];
-    for pos in (1024..65_536).step_by(2048) {
-        payload[pos] = b'<';
+    for byte in payload[1024..65_536].iter_mut().step_by(2048) {
+        *byte = b'<';
     }
     let iterations = 400usize;
 

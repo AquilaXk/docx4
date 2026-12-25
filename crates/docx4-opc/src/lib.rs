@@ -1447,6 +1447,94 @@ pub mod zip_codec {
     }
 }
 
+pub fn build_zip_from_named_parts(parts: &[(String, Vec<u8>, bool)]) -> Vec<u8> {
+    let mut entries = Vec::with_capacity(parts.len());
+    for (name, data, compress) in parts {
+        let crc = crc32_ieee(data);
+        let (method, payload) = if *compress && data.len() > 32 {
+            let comp = deflate_pure::deflate_raw_vec(data, 6);
+            if comp.len() < data.len() {
+                (8u16, comp)
+            } else {
+                (0u16, data.clone())
+            }
+        } else {
+            (0u16, data.clone())
+        };
+        entries.push(zip_codec::ZipOutEntry {
+            name: name.clone(),
+            method,
+            crc32: crc,
+            uncompressed_len: data.len() as u64,
+            compressed: payload,
+        });
+    }
+    zip_codec::write_zip_archive(&entries)
+}
+
+pub mod xml_containers;
+pub use xml_containers::{
+    docx_zip_to_flat_opc_xml, docx_zip_to_wordml_2003_xml, flat_opc_xml_to_docx_zip,
+    is_strict_ooxml_package, rewrite_opc_package_conformance, sniff_xml_container_kind,
+    wordml_2003_xml_to_docx_zip,
+};
+
+impl OpcPackage {
+    pub fn preflight_archive(
+        zip_bytes: &[u8],
+        limits: &PackageLimits,
+    ) -> Result<crate::zip64_preflight::ZipPreflightReport, OpcError> {
+        crate::zip64_preflight::preflight_zip_archive(zip_bytes, limits)
+    }
+
+    pub fn open_lenient_with_warnings(
+        raw_bytes: &[u8],
+        limits: &PackageLimits,
+    ) -> Result<crate::lenient_recover::RecoveredPackageOutcome, OpcError> {
+        crate::lenient_recover::open_package_lenient(raw_bytes, limits)
+    }
+
+    pub fn audit_relationship_graph(&self) -> crate::rel_uri_graph::RelationshipGraphAudit {
+        crate::rel_uri_graph::analyze_package_relationship_graph(self)
+    }
+
+    pub fn deduplicate_media(&mut self) -> crate::part_delta_store::MediaDeduplicationSummary {
+        crate::part_delta_store::deduplicate_package_media(self)
+    }
+}
+
+impl OpcPackage {
+    pub fn is_ole_compound_file(raw: &[u8]) -> bool {
+        crate::cfb_container::CfbCompoundArchive::is_cfb_bytes(raw)
+    }
+
+    pub fn load_metadata(
+        &self,
+        limits: &XmlLimits,
+    ) -> Result<crate::docprops_core_app::PackageMetadataTuple, OpcError> {
+        crate::docprops_core_app::read_package_metadata(self, limits)
+    }
+}
+
+impl OpcPackage {
+    pub fn audit_digital_signatures(
+        &self,
+        limits: &XmlLimits,
+    ) -> Result<crate::customxml_digitalsig::DigitalSignatureAudit, OpcError> {
+        crate::customxml_digitalsig::audit_package_digital_signatures(self, limits)
+    }
+}
+
+impl OpcPackage {
+    pub fn inventory(&self) -> crate::opc_part_catalog::OpcInventorySummary {
+        crate::opc_part_catalog::build_package_inventory(self)
+    }
+
+    pub fn repair_content_types(&mut self) -> Result<usize, OpcError> {
+        crate::opc_part_catalog::repair_missing_content_type_overrides(self)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1549,93 +1637,5 @@ mod tests {
             OpcPackage::open(&b10.save().unwrap(), &PackageLimits::default()).unwrap_err(),
             OpcError::InvalidMediaMagicBytes { .. }
         ));
-    }
-}
-
-pub fn build_zip_from_named_parts(parts: &[(String, Vec<u8>, bool)]) -> Vec<u8> {
-    let mut entries = Vec::with_capacity(parts.len());
-    for (name, data, compress) in parts {
-        let crc = crc32_ieee(data);
-        let (method, payload) = if *compress && data.len() > 32 {
-            let comp = deflate_pure::deflate_raw_vec(data, 6);
-            if comp.len() < data.len() {
-                (8u16, comp)
-            } else {
-                (0u16, data.clone())
-            }
-        } else {
-            (0u16, data.clone())
-        };
-        entries.push(zip_codec::ZipOutEntry {
-            name: name.clone(),
-            method,
-            crc32: crc,
-            uncompressed_len: data.len() as u64,
-            compressed: payload,
-        });
-    }
-    zip_codec::write_zip_archive(&entries)
-}
-
-pub mod xml_containers;
-pub use xml_containers::{
-    docx_zip_to_flat_opc_xml, docx_zip_to_wordml_2003_xml, flat_opc_xml_to_docx_zip,
-    is_strict_ooxml_package, rewrite_opc_package_conformance, sniff_xml_container_kind,
-    wordml_2003_xml_to_docx_zip,
-};
-
-impl OpcPackage {
-    pub fn preflight_archive(
-        zip_bytes: &[u8],
-        limits: &PackageLimits,
-    ) -> Result<crate::zip64_preflight::ZipPreflightReport, OpcError> {
-        crate::zip64_preflight::preflight_zip_archive(zip_bytes, limits)
-    }
-
-    pub fn open_lenient_with_warnings(
-        raw_bytes: &[u8],
-        limits: &PackageLimits,
-    ) -> Result<crate::lenient_recover::RecoveredPackageOutcome, OpcError> {
-        crate::lenient_recover::open_package_lenient(raw_bytes, limits)
-    }
-
-    pub fn audit_relationship_graph(&self) -> crate::rel_uri_graph::RelationshipGraphAudit {
-        crate::rel_uri_graph::analyze_package_relationship_graph(self)
-    }
-
-    pub fn deduplicate_media(&mut self) -> crate::part_delta_store::MediaDeduplicationSummary {
-        crate::part_delta_store::deduplicate_package_media(self)
-    }
-}
-
-impl OpcPackage {
-    pub fn is_ole_compound_file(raw: &[u8]) -> bool {
-        crate::cfb_container::CfbCompoundArchive::is_cfb_bytes(raw)
-    }
-
-    pub fn load_metadata(
-        &self,
-        limits: &XmlLimits,
-    ) -> Result<crate::docprops_core_app::PackageMetadataTuple, OpcError> {
-        crate::docprops_core_app::read_package_metadata(self, limits)
-    }
-}
-
-impl OpcPackage {
-    pub fn audit_digital_signatures(
-        &self,
-        limits: &XmlLimits,
-    ) -> Result<crate::customxml_digitalsig::DigitalSignatureAudit, OpcError> {
-        crate::customxml_digitalsig::audit_package_digital_signatures(self, limits)
-    }
-}
-
-impl OpcPackage {
-    pub fn inventory(&self) -> crate::opc_part_catalog::OpcInventorySummary {
-        crate::opc_part_catalog::build_package_inventory(self)
-    }
-
-    pub fn repair_content_types(&mut self) -> Result<usize, OpcError> {
-        crate::opc_part_catalog::repair_missing_content_type_overrides(self)
     }
 }

@@ -150,10 +150,6 @@ fn is_near_miss_ooxml_namespace(uri: &str) -> bool {
     if CANONICAL_OOXML_NAMESPACES.binary_search(&uri).is_ok() {
         return false;
     }
-    if uri.starts_with("http://schemas.openxmlformats.org/wordprocessingml/")
+    uri.starts_with("http://schemas.openxmlformats.org/wordprocessingml/")
         || uri.starts_with("http://purl.oclc.org/ooxml/wordprocessingml/")
-    {
-        return true;
-    }
-    false
 }

@@ -708,9 +708,7 @@ fn internal_raster_determinism_cache_multithread_dirty_and_roundtrip() {
 
     let mut stale_base = pix_1t.clone();
     let row_bytes = (stale_base.width as usize) * 4;
-    for b in &mut stale_base.pixels[(120 * row_bytes)..(360 * row_bytes)] {
-        *b = 0;
-    }
+    stale_base.pixels[(120 * row_bytes)..(360 * row_bytes)].fill(0);
     let pix_dirty = renderer.render_page_dirty_region(page0, &stale_base, 120, 360, 150, &fonts);
     assert_zero_pixel_diff(
         &pix_1t,

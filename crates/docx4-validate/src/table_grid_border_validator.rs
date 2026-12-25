@@ -448,9 +448,7 @@ fn reconcile_single_table_row(
 
         match vmerge_state {
             Some("restart") => {
-                for slot in &mut next_vmerge[col_cursor..col_cursor + span] {
-                    *slot = true;
-                }
+                next_vmerge[col_cursor..col_cursor + span].fill(true);
             }
             Some("continue") | Some("") => {
                 audit.vmerge_continuations += 1;
@@ -468,9 +466,7 @@ fn reconcile_single_table_row(
                         );
                     }
                 }
-                for slot in &mut next_vmerge[col_cursor..col_cursor + span] {
-                    *slot = true;
-                }
+                next_vmerge[col_cursor..col_cursor + span].fill(true);
             }
             Some(other) => {
                 rep.push(

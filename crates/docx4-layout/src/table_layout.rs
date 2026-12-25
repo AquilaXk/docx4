@@ -419,9 +419,8 @@ pub(crate) fn layout_table_with_merges_depth(
     }
 
     let mut row_heights_raw: Vec<i32> = rows_out.iter().map(|r| r.height.0).collect();
-    for r_idx in 0..rows_out.len() {
-        for c_idx in 0..rows_out[r_idx].cells.len() {
-            let cell = &rows_out[r_idx].cells[c_idx];
+    for (r_idx, row) in rows_out.iter().enumerate() {
+        for cell in &row.cells {
             if cell.v_merge == Some(VMergeState::Restart) {
                 let req_h = cell.content_h.0 + cell.pad_top.0 + cell.pad_bottom.0;
                 let mut end_r = r_idx;
@@ -663,7 +662,7 @@ pub(crate) fn emit_merged_table_row(
                     line_counter += 1;
                 }
                 CellBlockItem::NestedTable(nt) => {
-                    for nr_i in 0..nt.rows.len() {
+                    for (nr_i, nrow) in nt.rows.iter().enumerate() {
                         emit_merged_table_row(
                             page,
                             block_index,
@@ -672,7 +671,7 @@ pub(crate) fn emit_merged_table_row(
                             nt,
                             nr_i,
                         );
-                        cy += nt.rows[nr_i].height;
+                        cy += nrow.height;
                     }
                 }
             }

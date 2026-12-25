@@ -480,14 +480,17 @@ fn dispatch_fields(
             Ok(CmdResult::success(cmd_id, "Updated field"))
         }
         "fields.updateAllFields" => {
-            let mut updated = 0usize;
-            for i in 0..tab.state.fields.len() {
-                if !tab.state.fields[i].locked {
-                    let instr = tab.state.fields[i].instruction.clone();
-                    let val = evaluate_simple_field_value(tab, &instr);
-                    tab.state.fields[i].cached_result = val;
-                    updated += 1;
-                }
+            let evaluated: Vec<(usize, String)> = tab
+                .state
+                .fields
+                .iter()
+                .enumerate()
+                .filter(|(_, f)| !f.locked)
+                .map(|(i, f)| (i, evaluate_simple_field_value(tab, &f.instruction)))
+                .collect();
+            let updated = evaluated.len();
+            for (i, val) in evaluated {
+                tab.state.fields[i].cached_result = val;
             }
             Ok(CmdResult::success(cmd_id, "Updated all fields")
                 .with_kv("updated", CmdVal::Int(updated as i64)))

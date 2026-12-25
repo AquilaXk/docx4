@@ -222,11 +222,11 @@ impl WildcardPattern {
             }
         }
 
-        for ci in start_ci..chars.len() {
+        for (offset, &(_, ch)) in chars[start_ci..].iter().enumerate() {
+            let ci = start_ci + offset;
             if current.is_empty() {
                 break;
             }
-            let (_, ch) = chars[ci];
             let next_byte = chars.get(ci + 1).map(|p| p.0).unwrap_or(total_bytes);
             let mut next_threads: Vec<(usize, Vec<Option<usize>>)> = Vec::new();
             let mut next_vis = vec![false; n_states];

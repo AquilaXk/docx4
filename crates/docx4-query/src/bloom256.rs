@@ -210,9 +210,9 @@ impl Bloom256Table {
                 pruned += end - start;
                 continue;
             }
-            for idx in start..end {
-                if self.block_sigs[idx].may_contain_all(query_sig) {
-                    candidates.push(idx);
+            for (offset, sig) in self.block_sigs[start..end].iter().enumerate() {
+                if sig.may_contain_all(query_sig) {
+                    candidates.push(start + offset);
                 } else {
                     pruned += 1;
                 }

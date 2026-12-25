@@ -1009,12 +1009,12 @@ fn aes128_encrypt_block(input: &[u8; 16], rk: &[[u8; 16]; 11]) -> [u8; 16] {
 fn aes128_decrypt_block(input: &[u8; 16], rk: &[[u8; 16]; 11]) -> [u8; 16] {
     let mut s = *input;
     add_round_key(&mut s, &rk[10]);
-    for round in (1..10).rev() {
+    for round_key in rk[1..10].iter().rev() {
         inv_shift_rows(&mut s);
         for b in &mut s {
             *b = aes_inv_sbox(*b);
         }
-        add_round_key(&mut s, &rk[round]);
+        add_round_key(&mut s, round_key);
         inv_mix_columns(&mut s);
     }
     inv_shift_rows(&mut s);

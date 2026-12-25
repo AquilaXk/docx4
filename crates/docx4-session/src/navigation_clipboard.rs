@@ -542,31 +542,34 @@ pub fn copy_selection_to_fragment(
     let last_b = end.block_index.min(doc.body.blocks.len() - 1);
     let mut blocks = Vec::new();
     let mut plain_parts = Vec::new();
-    for b_idx in start.block_index..=last_b {
-        match &doc.body.blocks[b_idx] {
-            Block::Paragraph(p) => {
-                let full = p.plain_text();
-                let s = if b_idx == start.block_index {
-                    clamp_utf8(&full, start.utf8_offset)
-                } else {
-                    0
-                };
-                let e = if b_idx == end.block_index {
-                    clamp_utf8(&full, end.utf8_offset)
-                } else {
-                    full.len()
-                };
-                plain_parts.push(full[s..e.max(s)].to_string());
-                blocks.push(RichClipboardBlock::Paragraph {
-                    props: p.props.clone(),
-                    runs: slice_paragraph_runs(p, s, e.max(s)),
-                });
+    if let Some(slice) = doc.body.blocks.get(start.block_index..=last_b) {
+        for (offset, blk) in slice.iter().enumerate() {
+            let b_idx = start.block_index + offset;
+            match blk {
+                Block::Paragraph(p) => {
+                    let full = p.plain_text();
+                    let s = if b_idx == start.block_index {
+                        clamp_utf8(&full, start.utf8_offset)
+                    } else {
+                        0
+                    };
+                    let e = if b_idx == end.block_index {
+                        clamp_utf8(&full, end.utf8_offset)
+                    } else {
+                        full.len()
+                    };
+                    plain_parts.push(full[s..e.max(s)].to_string());
+                    blocks.push(RichClipboardBlock::Paragraph {
+                        props: p.props.clone(),
+                        runs: slice_paragraph_runs(p, s, e.max(s)),
+                    });
+                }
+                Block::Table(t) => {
+                    blocks.push(RichClipboardBlock::Table(t.clone()));
+                    plain_parts.push("[Table]".to_string());
+                }
+                Block::Opaque(_) => {}
             }
-            Block::Table(t) => {
-                blocks.push(RichClipboardBlock::Table(t.clone()));
-                plain_parts.push("[Table]".to_string());
-            }
-            Block::Opaque(_) => {}
         }
     }
     ClipboardFragment {
@@ -970,8 +973,8 @@ fn next_para_block(doc: &WordDocument, from: usize) -> Option<usize> {
 }
 
 fn last_paragraph_end(doc: &WordDocument) -> CaretPos {
-    for i in (0..doc.body.blocks.len()).rev() {
-        if let Block::Paragraph(p) = &doc.body.blocks[i] {
+    for (i, blk) in doc.body.blocks.iter().enumerate().rev() {
+        if let Block::Paragraph(p) = blk {
             return CaretPos {
                 block_index: i,
                 utf8_offset: p.plain_text().len(),

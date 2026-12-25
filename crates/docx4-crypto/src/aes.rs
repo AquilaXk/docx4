@@ -128,11 +128,11 @@ impl AesCipher {
     pub fn encrypt_block(&self, block: &[u8; 16]) -> [u8; 16] {
         let mut s = *block;
         add_round_key(&mut s, &self.round_keys[0]);
-        for r in 1..self.rounds {
+        for rk in &self.round_keys[1..self.rounds] {
             sub_bytes(&mut s);
             shift_rows(&mut s);
             mix_columns(&mut s);
-            add_round_key(&mut s, &self.round_keys[r]);
+            add_round_key(&mut s, rk);
         }
         sub_bytes(&mut s);
         shift_rows(&mut s);
@@ -143,10 +143,10 @@ impl AesCipher {
     pub fn decrypt_block(&self, block: &[u8; 16]) -> [u8; 16] {
         let mut s = *block;
         add_round_key(&mut s, &self.round_keys[self.rounds]);
-        for r in (1..self.rounds).rev() {
+        for rk in self.round_keys[1..self.rounds].iter().rev() {
             inv_shift_rows(&mut s);
             inv_sub_bytes(&mut s);
-            add_round_key(&mut s, &self.round_keys[r]);
+            add_round_key(&mut s, rk);
             inv_mix_columns(&mut s);
         }
         inv_shift_rows(&mut s);

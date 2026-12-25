@@ -225,9 +225,9 @@ impl HuffDecoder {
         let mut code: i32 = 0;
         let mut first: i32 = 0;
         let mut index: usize = 0;
-        for len in 1..=15 {
+        for &count_raw in &self.counts[1..=15] {
             code |= br.read_bits(1)? as i32;
-            let count = self.counts[len] as i32;
+            let count = count_raw as i32;
             if code - count < first {
                 let sym_idx = index + ((code - first) as usize);
                 return self
@@ -305,8 +305,8 @@ fn inflate_raw_bounded_inner(input: &[u8], max_out: usize) -> Result<Vec<u8>, St
                         return Err(String::from("invalid HLIT/HDIST in DEFLATE header"));
                     }
                     let mut cl_lens = [0u8; 19];
-                    for idx in 0..hclen {
-                        cl_lens[CL_ORDER[idx]] = br.read_bits(3)? as u8;
+                    for &ord in &CL_ORDER[..hclen] {
+                        cl_lens[ord] = br.read_bits(3)? as u8;
                     }
                     let cl_dec = HuffDecoder::build(&cl_lens)?;
                     let total_codes = hlit + hdist;

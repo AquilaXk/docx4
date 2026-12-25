@@ -162,16 +162,16 @@ pub fn aes_key_unwrap_raw(
     a.copy_from_slice(&ciphertext[0..8]);
     let mut r = split_blocks_8(&ciphertext[8..]);
     for j in (0..6u64).rev() {
-        for i in (0..n).rev() {
+        for (i, ri) in r[..n].iter_mut().enumerate().rev() {
             let t = ((n as u64) * j + (i as u64) + 1).to_be_bytes();
             let mut blk = [0u8; 16];
             for k in 0..8 {
                 blk[k] = a[k] ^ t[k];
             }
-            blk[8..16].copy_from_slice(&r[i]);
+            blk[8..16].copy_from_slice(ri);
             let b = cipher.decrypt_block(&blk);
             a.copy_from_slice(&b[0..8]);
-            r[i].copy_from_slice(&b[8..16]);
+            ri.copy_from_slice(&b[8..16]);
         }
     }
     let mut plain = Vec::with_capacity(n * 8);

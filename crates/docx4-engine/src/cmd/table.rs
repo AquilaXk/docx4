@@ -397,9 +397,9 @@ fn merge_cells_range(t: &mut Table, r: usize, c: usize, args: &BTreeMap<String, 
         }
     }
     if end_r > r && end_r < t.rows.len() {
-        for ri in r..=end_r {
-            if let Some(cell) = t.rows[ri].cells.get_mut(c) {
-                cell.v_merge = Some(if ri == r {
+        for (offset, row) in t.rows[r..=end_r].iter_mut().enumerate() {
+            if let Some(cell) = row.cells.get_mut(c) {
+                cell.v_merge = Some(if offset == 0 {
                     VMergeState::Restart
                 } else {
                     VMergeState::Continue

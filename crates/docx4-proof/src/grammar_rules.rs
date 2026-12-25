@@ -969,8 +969,7 @@ fn check_double_negatives(
     const NEG_WORDS: [&str; 7] = [
         "nothing", "nobody", "nowhere", "neither", "none", "never", "no",
     ];
-    for idx in 0..tokens.len() {
-        let (s0, _, w0) = tokens[idx];
+    for (idx, &(s0, _, w0)) in tokens.iter().enumerate() {
         if !NEG_AUX.contains(&w0.to_ascii_lowercase().as_str()) {
             continue;
         }

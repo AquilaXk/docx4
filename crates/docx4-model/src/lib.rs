@@ -1335,6 +1335,39 @@ fn compute_table_fast_hash(t: &Table) -> u64 {
     }
 }
 
+impl WordDocument {
+    pub fn plain_text(&self) -> String {
+        let mut out = String::new();
+        for blk in &self.body.blocks {
+            match blk {
+                Block::Paragraph(p) => {
+                    if !out.is_empty() {
+                        out.push('\n');
+                    }
+                    out.push_str(&p.plain_text());
+                }
+                Block::Table(tbl) => {
+                    for row in &tbl.rows {
+                        for cell in &row.cells {
+                            for cb in &cell.blocks {
+                                if let Block::Paragraph(cp) = cb {
+                                    if !out.is_empty() {
+                                        out.push('\t');
+                                    }
+                                    out.push_str(&cp.plain_text());
+                                }
+                            }
+                        }
+                        out.push('\n');
+                    }
+                }
+                Block::Opaque(_) => {}
+            }
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1375,39 +1408,6 @@ mod tests {
                 .unwrap()
                 .serialize_xml()
         );
-    }
-}
-
-impl WordDocument {
-    pub fn plain_text(&self) -> String {
-        let mut out = String::new();
-        for blk in &self.body.blocks {
-            match blk {
-                Block::Paragraph(p) => {
-                    if !out.is_empty() {
-                        out.push('\n');
-                    }
-                    out.push_str(&p.plain_text());
-                }
-                Block::Table(tbl) => {
-                    for row in &tbl.rows {
-                        for cell in &row.cells {
-                            for cb in &cell.blocks {
-                                if let Block::Paragraph(cp) = cb {
-                                    if !out.is_empty() {
-                                        out.push('\t');
-                                    }
-                                    out.push_str(&cp.plain_text());
-                                }
-                            }
-                        }
-                        out.push('\n');
-                    }
-                }
-                Block::Opaque(_) => {}
-            }
-        }
-        out
     }
 }
 

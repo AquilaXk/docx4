@@ -433,12 +433,12 @@ fn tidy_first_walk(node: &mut TidyNode) {
         tidy_first_walk(child);
     }
     let mut prev_right = right_contour(&node.children[0], 0.0);
-    for i in 1..node.children.len() {
-        let cur_left = left_contour(&node.children[i], 0.0);
+    for child in &mut node.children[1..] {
+        let cur_left = left_contour(child, 0.0);
         let shift = compute_contour_separation(&prev_right, &cur_left, 1.2);
-        node.children[i].prelim_x += shift;
-        node.children[i].modifier += shift;
-        let cur_right = right_contour(&node.children[i], 0.0);
+        child.prelim_x += shift;
+        child.modifier += shift;
+        let cur_right = right_contour(child, 0.0);
         merge_right_contour(&mut prev_right, &cur_right);
     }
     let first_x = node.children[0].prelim_x;
@@ -619,7 +619,7 @@ pub fn layout_cycle(labels: &[String], w: i32, h: i32) -> Vec<FlattenedShape> {
     let node_r = (orbit_r * 0.38).clamp(150.0, 340.0).round() as i32;
     let mut out = Vec::with_capacity(n * 2);
     let mut next_id = 1u16;
-    for i in 0..n {
+    for (i, label) in labels.iter().enumerate() {
         let a0 = -std::f64::consts::FRAC_PI_2 + (i as f64) * std::f64::consts::TAU / (n as f64);
         let a1 =
             -std::f64::consts::FRAC_PI_2 + ((i + 1) as f64) * std::f64::consts::TAU / (n as f64);
@@ -643,7 +643,7 @@ pub fn layout_cycle(labels: &[String], w: i32, h: i32) -> Vec<FlattenedShape> {
             poly,
             SMARTART_PALETTE[i % SMARTART_PALETTE.len()],
             None,
-            &labels[i],
+            label,
             tb,
             "FFFFFF",
         ));

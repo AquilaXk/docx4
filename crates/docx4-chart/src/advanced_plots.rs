@@ -1086,9 +1086,8 @@ fn bubble_data_extents(model: &ChartSpaceModel) -> (f64, f64, f64, f64, f64) {
     let mut y_hi = f64::NEG_INFINITY;
     let mut max_sz = 0.0f64;
     for s in &model.series {
-        for i in 0..s.y_values.len() {
+        for (i, &y) in s.y_values.iter().enumerate() {
             let x = s.x_values.get(i).copied().unwrap_or((i + 1) as f64);
-            let y = s.y_values[i];
             let sz = s.bubble_sizes.get(i).copied().unwrap_or(1.0).abs();
             x_lo = x_lo.min(x);
             x_hi = x_hi.max(x);
@@ -1140,12 +1139,12 @@ fn emit_single_bubble(
 
 fn detect_bubble_overlaps(circles: &[BubbleCircleMeta]) -> Vec<BubbleOverlapPair> {
     let mut overlaps = Vec::new();
-    for i in 0..circles.len() {
-        for j in (i + 1)..circles.len() {
-            let dx = (circles[i].center.x.0 - circles[j].center.x.0) as f64;
-            let dy = (circles[i].center.y.0 - circles[j].center.y.0) as f64;
+    for (i, ci) in circles.iter().enumerate() {
+        for (j, cj) in circles.iter().enumerate().skip(i + 1) {
+            let dx = (ci.center.x.0 - cj.center.x.0) as f64;
+            let dy = (ci.center.y.0 - cj.center.y.0) as f64;
             let dist = (dx * dx + dy * dy).sqrt();
-            let min_dist = (circles[i].radius_twip + circles[j].radius_twip) as f64;
+            let min_dist = (ci.radius_twip + cj.radius_twip) as f64;
             if dist < min_dist {
                 overlaps.push(BubbleOverlapPair {
                     first_index: i,

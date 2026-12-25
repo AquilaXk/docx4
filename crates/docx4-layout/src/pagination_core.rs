@@ -939,8 +939,7 @@ impl LayoutEngine {
                             })
                             .collect();
 
-                    for r_idx in 0..shaped_tbl.rows.len() {
-                        let row = &shaped_tbl.rows[r_idx];
+                    for (r_idx, row) in shaped_tbl.rows.iter().enumerate() {
                         let eff_limit_now = body_bottom.0 - reserved_footnote_h;
                         let rem_now = eff_limit_now - cur_y.0;
                         let full_avail = body_bottom.0 - col_top_anchor.0;
@@ -979,7 +978,9 @@ impl LayoutEngine {
                                 let _ = flush_and_advance_page!(ck, active_sect_idx, true);
                             }
                             if r_idx >= header_count {
-                                for h_i in 0..header_count {
+                                for (h_i, header_row) in
+                                    shaped_tbl.rows.iter().enumerate().take(header_count)
+                                {
                                     emit_merged_table_row(
                                         &mut cur_page,
                                         b_idx,
@@ -988,7 +989,7 @@ impl LayoutEngine {
                                         &shaped_tbl,
                                         h_i,
                                     );
-                                    cur_y += shaped_tbl.rows[h_i].height;
+                                    cur_y += header_row.height;
                                 }
                             }
                         }

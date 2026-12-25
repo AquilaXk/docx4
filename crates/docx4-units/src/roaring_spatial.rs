@@ -634,8 +634,8 @@ where
 {
     let mut best = (0usize, 1usize);
     let mut worst_waste = i128::MIN;
-    for i in 0..items.len() {
-        let bi = box_of(&items[i]);
+    for (i, item_i) in items.iter().enumerate() {
+        let bi = box_of(item_i);
         for (j, item_j) in items.iter().enumerate().skip(i + 1) {
             let bj = box_of(item_j);
             let waste = (aabb_union(bi, bj).area_i64() as i128)

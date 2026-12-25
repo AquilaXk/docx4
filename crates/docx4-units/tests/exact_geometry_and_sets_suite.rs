@@ -295,10 +295,10 @@ fn mat4_inversion_3x3_qr_and_normal_matrix_preserve_3d_identities() {
         .mul(&Mat4F::scaling(2.0, 3.0, 0.5));
     let inv = invert_mat4(&m).expect("invertible 4x4");
     let prod = m.mul(&inv);
-    for r in 0..4 {
-        for c in 0..4 {
+    for (r, row) in prod.m.iter().enumerate() {
+        for (c, &val) in row.iter().enumerate() {
             let expected = if r == c { 1.0 } else { 0.0 };
-            assert!((prod.m[r][c] - expected).abs() < 1e-9);
+            assert!((val - expected).abs() < 1e-9);
         }
     }
 

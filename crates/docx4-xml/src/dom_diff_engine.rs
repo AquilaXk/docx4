@@ -305,11 +305,11 @@ fn diff_children_aligned(
     }
 
     if b_mid.len() > shared {
-        for rel in (shared..b_mid.len()).rev() {
+        for (offset, old_node) in b_mid[shared..].iter().enumerate().rev() {
             ops.push(StructuralDiffOp::DeleteChild {
                 path: path.clone(),
-                index: prefix + rel,
-                old_node: b_mid[rel].clone(),
+                index: prefix + shared + offset,
+                old_node: old_node.clone(),
             });
         }
     } else if a_mid.len() > shared {

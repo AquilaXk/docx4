@@ -161,8 +161,8 @@ impl BigUint {
         }
         let mut out = Vec::with_capacity(self.limbs.len());
         let mut borrow = 0i64;
-        for i in 0..self.limbs.len() {
-            let a = self.limbs[i] as i64;
+        for (i, &limb) in self.limbs.iter().enumerate() {
+            let a = limb as i64;
             let b = *other.limbs.get(i).unwrap_or(&0) as i64;
             let mut diff = a - b - borrow;
             if diff < 0 {
@@ -271,8 +271,8 @@ impl BigUint {
 
     fn sub_assign_unchecked(&mut self, other: &Self) {
         let mut borrow = 0i64;
-        for i in 0..self.limbs.len() {
-            let a = self.limbs[i] as i64;
+        for (i, limb) in self.limbs.iter_mut().enumerate() {
+            let a = *limb as i64;
             let b = *other.limbs.get(i).unwrap_or(&0) as i64;
             let mut diff = a - b - borrow;
             if diff < 0 {
@@ -281,7 +281,7 @@ impl BigUint {
             } else {
                 borrow = 0;
             }
-            self.limbs[i] = diff as u32;
+            *limb = diff as u32;
         }
         self.trim();
     }

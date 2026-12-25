@@ -168,8 +168,8 @@ fn lookup_slot_with_link_to_previous<'a>(
     want_footer: bool,
     stories: &'a HashMap<String, HeaderFooterStory>,
 ) -> Option<&'a HeaderFooterStory> {
-    for s_i in (0..=start_sect).rev() {
-        for r in &sections[s_i].header_footer_refs {
+    for sect in sections[..=start_sect].iter().rev() {
+        for r in &sect.header_footer_refs {
             if r.is_footer == want_footer && r.slot == slot {
                 if let Some(st) = stories.get(&r.rel_id) {
                     return Some(st);

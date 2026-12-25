@@ -983,12 +983,12 @@ mod tests {
             .filter_map(|s| s.textbox_rect)
             .collect();
         assert_eq!(node_boxes.len(), 6);
-        for i in 0..node_boxes.len() {
-            for j in (i + 1)..node_boxes.len() {
-                let overlap = node_boxes[i].min_x.0 < node_boxes[j].max_x.0
-                    && node_boxes[i].max_x.0 > node_boxes[j].min_x.0
-                    && node_boxes[i].min_y.0 < node_boxes[j].max_y.0
-                    && node_boxes[i].max_y.0 > node_boxes[j].min_y.0;
+        for (i, bi) in node_boxes.iter().enumerate() {
+            for (j, bj) in node_boxes.iter().enumerate().skip(i + 1) {
+                let overlap = bi.min_x.0 < bj.max_x.0
+                    && bi.max_x.0 > bj.min_x.0
+                    && bi.min_y.0 < bj.max_y.0
+                    && bi.max_y.0 > bj.min_y.0;
                 assert!(!overlap, "org-chart boxes {} and {} overlapped", i, j);
             }
         }

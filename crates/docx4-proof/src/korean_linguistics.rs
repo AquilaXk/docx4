@@ -884,8 +884,7 @@ fn check_token_confusables(tok: &str, tok_start: usize, out: &mut Vec<KoreanLing
 }
 
 fn check_confusable_phrases(tokens: &[(usize, usize, &str)], out: &mut Vec<KoreanLinguisticIssue>) {
-    for idx in 0..tokens.len() {
-        let (s0, _, raw0) = tokens[idx];
+    for (idx, &(s0, _, raw0)) in tokens.iter().enumerate() {
         let w0 = trim_korean_punct(raw0);
         if w0 == "어떻게"
             && (raw0.ends_with('?')
