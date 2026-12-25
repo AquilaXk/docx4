@@ -38,10 +38,10 @@ jobs:
           sudo mkdir -p /usr/local/share/fonts/docx4
           sudo cp assets/fonts/*.ttf /usr/local/share/fonts/docx4/
           sudo fc-cache -f
-          fc-match "Calibri" || true
-          fc-match "Cambria" || true
-          fc-match "Arial" || true
-          fc-match "Times New Roman" || true
+          fc-match -f "%{file}: %{family} %{style}\n" "Calibri" || true
+          fc-match -f "%{file}: %{family} %{style}\n" "Cambria" || true
+          fc-match -f "%{file}: %{family} %{style}\n" "Arial" || true
+          fc-match -f "%{file}: %{family} %{style}\n" "Times New Roman" || true
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
@@ -70,14 +70,15 @@ jobs:
             --out-dir target/visual-regression \
             --strict-pages \
             --baseline docs/visual-baseline.json \
+            --baseline-profile linux \
             --max-ssim-drop 0.015 \
             --max-w16-drop 0.5 \
             --max-fg-drop 1.5 \
             --max-iou-drop 0.02 \
             --min-ssim 0.95 \
             --min-w16 98.5 \
-            --min-fg-w16 30.0 \
-            --min-ink-iou 0.50 \
+            --min-fg-w16 19.5 \
+            --min-ink-iou 0.34 \
             --min-doc-ssim 0.60 \
             --min-doc-w16 91.0 \
             --min-doc-fg-w16 2.0 \

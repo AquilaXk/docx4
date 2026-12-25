@@ -620,6 +620,12 @@ def main() -> int:
     parser.add_argument("--include-self-artifacts", action="store_true", help="Also include self-generated showcase docs under artifacts/ (excluded by default)")
     parser.add_argument("--strict-pages", action="store_true", help="Fail if any document page count differs from headless reference renderer")
     parser.add_argument("--baseline", default=None, help="Path to committed visual baseline JSON (e.g. docs/visual-baseline.json) for per-document ratchet gating")
+    parser.add_argument(
+        "--baseline-profile",
+        default="auto",
+        choices=["auto", "macos", "linux"],
+        help="Platform baseline profile to select from schema v2 visual-baseline.json (default: auto)",
+    )
     parser.add_argument("--update-baseline", action="store_true", help="Write measured per-document metrics to --baseline (or docs/visual-baseline.json)")
     parser.add_argument("--max-ssim-drop", type=float, default=0.015, help="Max allowed per-doc SSIM drop below baseline (default: 0.015)")
     parser.add_argument("--max-w16-drop", type=float, default=0.5, help="Max allowed per-doc Whole <=16pp drop below baseline (default: 0.5)")
@@ -792,11 +798,48 @@ def main() -> int:
     print(md_text)
     print(f"Saved JSON report to {json_path}")
 
+    active_profile = args.baseline_profile
+    if active_profile == "auto":
+        active_profile = "linux" if sys.platform.startswith("linux") else "macos"
+
     if args.update_baseline:
         base_target = (root / (args.baseline or "docs/visual-baseline.json")).resolve()
         base_target.parent.mkdir(parents=True, exist_ok=True)
+        existing_profiles: Dict[str, object] = {}
+        if base_target.is_file():
+            try:
+                old_data = json.loads(base_target.read_text(encoding="utf-8"))
+                if isinstance(old_data.get("profiles"), dict):
+                    existing_profiles = dict(old_data["profiles"])
+            except Exception:
+                existing_profiles = {}
+        cur_docs_map = {
+            ds["document"]: {
+                "pages": ds["pages_reference"],
+                "ssim": ds["mean_ssim"],
+                "within16_pct": ds["mean_within16_pct"],
+                "fg_within16_pct": ds["mean_fg_within16_pct"],
+                "fg_within16_1px_pct": ds["mean_fg_within16_1px_pct"],
+                "ink_iou": ds["mean_ink_iou"],
+            }
+            for ds in doc_summaries
+        }
+        existing_profiles[active_profile] = {
+            "aggregates": summary["aggregates"],
+            "documents": cur_docs_map,
+        }
+        top_agg = (
+            existing_profiles["macos"]["aggregates"]
+            if "macos" in existing_profiles
+            else summary["aggregates"]
+        )
+        top_docs = (
+            existing_profiles["macos"]["documents"]
+            if "macos" in existing_profiles
+            else cur_docs_map
+        )
         baseline_payload = {
-            "schema_version": 1,
+            "schema_version": 2,
             "dpi": args.dpi,
             "documents_count": len(doc_summaries),
             "pages_compared": len(all_pages_ref),
@@ -806,21 +849,12 @@ def main() -> int:
                 "max_fg_drop": args.max_fg_drop,
                 "max_iou_drop": args.max_iou_drop,
             },
-            "aggregates": summary["aggregates"],
-            "documents": {
-                ds["document"]: {
-                    "pages": ds["pages_reference"],
-                    "ssim": ds["mean_ssim"],
-                    "within16_pct": ds["mean_within16_pct"],
-                    "fg_within16_pct": ds["mean_fg_within16_pct"],
-                    "fg_within16_1px_pct": ds["mean_fg_within16_1px_pct"],
-                    "ink_iou": ds["mean_ink_iou"],
-                }
-                for ds in doc_summaries
-            },
+            "aggregates": top_agg,
+            "documents": top_docs,
+            "profiles": existing_profiles,
         }
         base_target.write_text(json.dumps(baseline_payload, indent=2) + "\n", encoding="utf-8", newline="\n")
-        print(f"VISUAL_BASELINE=UPDATED path={base_target} docs={len(doc_summaries)}")
+        print(f"VISUAL_BASELINE=UPDATED profile={active_profile} path={base_target} docs={len(doc_summaries)}")
 
     failures: List[str] = []
     if args.baseline and not args.update_baseline:
@@ -829,7 +863,14 @@ def main() -> int:
             failures.append(f"missing visual baseline file: {base_path}")
         else:
             bdata = json.loads(base_path.read_text(encoding="utf-8"))
-            bdocs: Dict[str, Dict[str, object]] = bdata.get("documents", {})
+            profiles = bdata.get("profiles")
+            if isinstance(profiles, dict) and active_profile in profiles:
+                bdocs: Dict[str, Dict[str, object]] = profiles[active_profile].get("documents", {})
+                selected_profile = active_profile
+            else:
+                bdocs = bdata.get("documents", {})
+                selected_profile = "default"
+            print(f"VISUAL_BASELINE_PROFILE={selected_profile} docs={len(bdocs)}")
             cur_by_doc = {ds["document"]: ds for ds in doc_summaries}
             for bdoc, bvals in bdocs.items():
                 if bdoc not in cur_by_doc:
