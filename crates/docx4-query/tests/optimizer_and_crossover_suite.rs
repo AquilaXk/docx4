@@ -3,6 +3,7 @@
 //! `Bloom256`, `InvertedTextIndex` (BM25), `IntervalTree`, `SpatialGrid2D`, `StyleCascadeCachePolicy`,
 //! CSS/XPath selector AST parsing, and `explain_plan()` formatting.
 
+#[cfg(not(debug_assertions))]
 use std::time::Instant;
 
 use docx4_model::{
@@ -498,75 +499,110 @@ fn live_crossover_benchmark_proves_inverted_bloom_and_interval_speedup_over_line
         .clone()
         .with_forced_plan(PhysicalPlanOp::InvertedIndexPushdown);
 
-    let rounds = 40usize;
+    let r_auto_text = opt.execute(&doc, &q_base);
+    assert_eq!(
+        r_auto_text.plan.chosen_op,
+        PhysicalPlanOp::InvertedIndexPushdown
+    );
 
-    let t_lin = Instant::now();
-    let mut lin_ids = Vec::new();
-    for _ in 0..rounds {
-        let r = opt.execute(&doc, &q_linear);
-        lin_ids = r.hits.iter().map(|h| h.block_index).collect();
-    }
-    let linear_ns = t_lin.elapsed().as_nanos();
+    let r_lin = opt.execute(&doc, &q_linear);
+    let r_bloom = opt.execute(&doc, &q_bloom);
+    let r_inv = opt.execute(&doc, &q_inv);
 
-    let t_bloom = Instant::now();
-    let mut bloom_ids = Vec::new();
-    for _ in 0..rounds {
-        let r = opt.execute(&doc, &q_bloom);
-        bloom_ids = r.hits.iter().map(|h| h.block_index).collect();
-    }
-    let bloom_ns = t_bloom.elapsed().as_nanos();
-
-    let t_inv = Instant::now();
-    let mut inv_ids = Vec::new();
-    for _ in 0..rounds {
-        let r = opt.execute(&doc, &q_inv);
-        inv_ids = r.hits.iter().map(|h| h.block_index).collect();
-    }
-    let inv_ns = t_inv.elapsed().as_nanos();
+    let lin_ids: Vec<usize> = r_lin.hits.iter().map(|h| h.block_index).collect();
+    let bloom_ids: Vec<usize> = r_bloom.hits.iter().map(|h| h.block_index).collect();
+    let inv_ids: Vec<usize> = r_inv.hits.iter().map(|h| h.block_index).collect();
 
     assert_eq!(lin_ids, vec![120]);
     assert_eq!(bloom_ids, lin_ids);
     assert_eq!(inv_ids, lin_ids);
+
+    let lin_cand = r_lin.plan.actual_candidates_examined.unwrap_or(usize::MAX);
+    let bloom_cand = r_bloom
+        .plan
+        .actual_candidates_examined
+        .unwrap_or(usize::MAX);
+    let inv_cand = r_inv.plan.actual_candidates_examined.unwrap_or(usize::MAX);
     assert!(
-        inv_ns < linear_ns,
-        "InvertedIndexPushdown ({inv_ns}ns) must beat LinearScan ({linear_ns}ns) on 1500-block doc"
+        inv_cand < lin_cand,
+        "InvertedIndexPushdown candidates ({inv_cand}) must be far fewer than LinearScan ({lin_cand})"
     );
     assert!(
-        bloom_ns < linear_ns,
-        "Bloom256FilterScan ({bloom_ns}ns) must beat LinearScan ({linear_ns}ns) on 1500-block doc"
+        bloom_cand < lin_cand,
+        "Bloom256FilterScan candidates ({bloom_cand}) must be far fewer than LinearScan ({lin_cand})"
     );
 
     let q_iv_base = OptQuery::new().filter(PredicateExpr::Atom(AtomicPredicate::OffsetRange {
         start: 11_000,
         end: 11_400,
     }));
+    let r_auto_iv = opt.execute(&doc, &q_iv_base);
+    assert_eq!(
+        r_auto_iv.plan.chosen_op,
+        PhysicalPlanOp::IntervalTreeRangeLookup
+    );
+
     let q_iv_lin = q_iv_base
         .clone()
         .with_forced_plan(PhysicalPlanOp::LinearScan);
     let q_iv_tree = q_iv_base.with_forced_plan(PhysicalPlanOp::IntervalTreeRangeLookup);
 
-    let t_iv_lin = Instant::now();
-    let mut iv_lin_hits = Vec::new();
-    for _ in 0..rounds {
-        let r = opt.execute(&doc, &q_iv_lin);
-        iv_lin_hits = r.hits.iter().map(|h| h.block_index).collect();
-    }
-    let iv_lin_ns = t_iv_lin.elapsed().as_nanos();
-
-    let t_iv_tree = Instant::now();
-    let mut iv_tree_hits = Vec::new();
-    for _ in 0..rounds {
-        let r = opt.execute(&doc, &q_iv_tree);
-        iv_tree_hits = r.hits.iter().map(|h| h.block_index).collect();
-    }
-    let iv_tree_ns = t_iv_tree.elapsed().as_nanos();
+    let r_iv_lin = opt.execute(&doc, &q_iv_lin);
+    let r_iv_tree = opt.execute(&doc, &q_iv_tree);
+    let iv_lin_hits: Vec<usize> = r_iv_lin.hits.iter().map(|h| h.block_index).collect();
+    let iv_tree_hits: Vec<usize> = r_iv_tree.hits.iter().map(|h| h.block_index).collect();
 
     assert_eq!(iv_tree_hits, iv_lin_hits);
     assert!(!iv_tree_hits.is_empty());
+
+    let iv_lin_cand = r_iv_lin
+        .plan
+        .actual_candidates_examined
+        .unwrap_or(usize::MAX);
+    let iv_tree_cand = r_iv_tree
+        .plan
+        .actual_candidates_examined
+        .unwrap_or(usize::MAX);
     assert!(
-        iv_tree_ns < iv_lin_ns,
-        "IntervalTreeRangeLookup ({iv_tree_ns}ns) must beat LinearScan ({iv_lin_ns}ns)"
+        iv_tree_cand < iv_lin_cand,
+        "IntervalTreeRangeLookup candidates ({iv_tree_cand}) must be far fewer than LinearScan ({iv_lin_cand})"
     );
+
+    #[cfg(not(debug_assertions))]
+    {
+        let measure_median_ns = |opt: &mut DocQueryOptimizer, q: &OptQuery| -> u128 {
+            let mut samples = Vec::with_capacity(5);
+            for _ in 0..5 {
+                let t0 = Instant::now();
+                for _ in 0..25 {
+                    let r = opt.execute(&doc, q);
+                    std::hint::black_box(r.hits.len());
+                }
+                samples.push(t0.elapsed().as_nanos());
+            }
+            samples.sort_unstable();
+            samples[samples.len() / 2]
+        };
+
+        let linear_ns = measure_median_ns(&mut opt, &q_linear);
+        let bloom_ns = measure_median_ns(&mut opt, &q_bloom);
+        let inv_ns = measure_median_ns(&mut opt, &q_inv);
+        assert!(
+            inv_ns < linear_ns,
+            "InvertedIndexPushdown ({inv_ns}ns) must beat LinearScan ({linear_ns}ns) on 1500-block doc"
+        );
+        assert!(
+            bloom_ns < linear_ns,
+            "Bloom256FilterScan ({bloom_ns}ns) must beat LinearScan ({linear_ns}ns) on 1500-block doc"
+        );
+
+        let iv_lin_ns = measure_median_ns(&mut opt, &q_iv_lin);
+        let iv_tree_ns = measure_median_ns(&mut opt, &q_iv_tree);
+        assert!(
+            iv_tree_ns < iv_lin_ns,
+            "IntervalTreeRangeLookup ({iv_tree_ns}ns) must beat LinearScan ({iv_lin_ns}ns)"
+        );
+    }
 }
 
 #[test]
