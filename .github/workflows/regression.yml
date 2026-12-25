@@ -51,20 +51,25 @@ jobs:
       - name: Build Release Binaries (docx4 & docx4-corpus)
         run: cargo build --release -p docx4-cli --bin docx4 -p docx4 --bin docx4-corpus --locked
 
-      - name: Run Full Corpus, Proptest/Fuzz & Visual Parity Gate (19 docs / 29 pages)
+      - name: Run Full Corpus, Proptest/Fuzz & Visual Parity Gate (25 real corpus docs / 33 pages)
         env:
           DOCX4_FONT_DIR: ${{ github.workspace }}/assets/fonts
         run: |
           cargo test --release --workspace --locked -- --nocapture
-          cargo bench --workspace --locked
+          cargo bench -p docx4 --locked
           python3 scripts/visual_parity_writer.py \
             --cli ./target/release/docx4 \
             --dpi 150 \
             --out-dir target/visual-regression \
             --strict-pages \
-            --min-ssim 0.90 \
-            --min-w16 96.0 \
-            --min-fg-w16 17.0
+            --min-ssim 0.92 \
+            --min-w16 97.5 \
+            --min-fg-w16 22.0 \
+            --min-ink-iou 0.38 \
+            --min-doc-ssim 0.65 \
+            --min-doc-w16 90.0 \
+            --min-doc-fg-w16 1.5 \
+            --min-doc-ink-iou 0.06
 
       - name: Upload Visual Regression Report
         if: always()

@@ -85,3 +85,54 @@ jobs:
           path: semgrep-results.sarif
           if-no-files-found: ignore
           retention-days: 14
+
+  cargo-deny:
+    name: cargo-deny License, Ban, Source & Advisory Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2
+        with:
+          tool: cargo-deny
+
+      - name: Run cargo-deny Gate & Verify Zero-3P Root Lockfile
+        run: |
+          cargo deny check advisories bans licenses sources
+          python3 - <<'PY'
+          import pathlib, tomllib
+          d = tomllib.loads(pathlib.Path("Cargo.lock").read_text(encoding="utf-8"))
+          ext = [p["name"] for p in d.get("package", []) if "source" in p]
+          assert not ext, f"External Cargo.lock deps forbidden: {ext}"
+          print("CARGO_DENY_AND_ZERO_3P=PASS")
+          PY
+
+  fuzz-smoke:
+    name: Fuzz Harness Build & Smoke Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Install Rust Nightly Toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: nightly
+
+      - name: Install cargo-fuzz
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2
+        with:
+          tool: cargo-fuzz
+
+      - name: Build All 4 libFuzzer Targets & Run Short Smoke Corpus Pass
+        run: |
+          cargo +nightly fuzz build
+          cargo +nightly fuzz run fuzz_xml_parse -- -runs=256 -max_total_time=10
+          cargo +nightly fuzz run fuzz_docx_open_save -- -runs=128 -max_total_time=10
+          cargo +nightly fuzz run fuzz_docbin_open -- -runs=128 -max_total_time=10
+          cargo +nightly fuzz run fuzz_layout_render -- -runs=64 -max_total_time=10

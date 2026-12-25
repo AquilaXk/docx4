@@ -34,6 +34,7 @@ members = [
     "crates/docx4-cli",
     "crates/docx4-wasm",
 ]
+exclude = ["fuzz"]
 resolver = "2"
 
 [workspace.package]

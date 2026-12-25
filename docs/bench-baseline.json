@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "default_max_ratio": 3.0,
+  "min_floor_us": 250.0,
+  "cli_sample_bench_us": {
+    "open_us": 445.0,
+    "layout_avg_us": 1095.0,
+    "query_us": 170.0,
+    "render_p1_us": 12419.0
+  },
+  "micro_bench_median_us": {
+    "parse_200p_docx": 524.38,
+    "incremental_relayout_tail_200p": 2.79,
+    "style_bitmask_64bit_10k": 478.21,
+    "swar_xml_scan_utf8_unescape_32kb": 78.71,
+    "morton_atlas_512_and_dirty_bitboard": 142.12,
+    "doc_query_optimizer_200p_selector": 83.62
+  }
+}

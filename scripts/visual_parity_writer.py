@@ -23,8 +23,6 @@ from typing import Dict, List, Optional, Tuple
 
 
 DEFAULT_DOCUMENTS = [
-    "artifacts/docx4_phase5_reference.docx",
-    "artifacts/docx4_phase2_showcase.docx",
     "tests/corpus/poi_word_samples/61745.docx",
     "tests/corpus/poi_word_samples/chartex.docx",
     "tests/corpus/poi_word_samples/DiffFirstPageHeadFoot.docx",
@@ -37,11 +35,24 @@ DEFAULT_DOCUMENTS = [
     "tests/corpus/poi_word_samples/ComplexNumberedLists.docx",
     "tests/corpus/docx_rs_samples/fixtures__table_border__table_border.docx",
     "tests/corpus/docx_rs_samples/fixtures__nested_table__nested_table.docx",
+    "tests/corpus/poi_word_samples/heading123.docx",
+    "tests/corpus/poi_word_samples/footnotes.docx",
+    "tests/corpus/poi_word_samples/testComment.docx",
+    "tests/corpus/poi_word_samples/FldSimple.docx",
+    "tests/corpus/poi_word_samples/TestTableCellAlign.docx",
+    "tests/corpus/poi_word_samples/WithTabs.docx",
+    "tests/corpus/word_real_samples/spec_par-hyperlinks.docx",
+    "tests/corpus/word_real_samples/spec_txt-font-props.docx",
     "tests/corpus/apache_poi_doc/Lists.doc",
     "tests/corpus/apache_poi_doc/47304.doc",
     "tests/corpus/apache_poi_doc/52420.doc",
     "tests/corpus/apache_poi_doc/56880.doc",
     "tests/corpus/apache_poi_doc/Bug44603.doc",
+]
+
+SELF_ARTIFACT_DOCUMENTS = [
+    "artifacts/docx4_phase5_reference.docx",
+    "artifacts/docx4_phase2_showcase.docx",
 ]
 
 
@@ -491,11 +502,17 @@ def main() -> int:
     parser.add_argument("--out-dir", default="target/visual-regression", help="Output report directory")
     parser.add_argument("--save-pngs", action="store_true", help="Copy rendered PNGs into out-dir/renders/")
     parser.add_argument("--docs", nargs="*", help="Optional list of .docx/.doc paths relative to repo root")
+    parser.add_argument("--include-self-artifacts", action="store_true", help="Also include self-generated showcase docs under artifacts/ (excluded by default)")
     parser.add_argument("--strict-pages", action="store_true", help="Fail if any document page count differs from headless reference renderer")
     parser.add_argument("--min-ssim", type=float, default=None, help="Fail if mean Whole SSIM falls below threshold")
     parser.add_argument("--min-fg-w16", type=float, default=None, help="Fail if mean FG within16 pct falls below threshold")
     parser.add_argument("--min-fg-w16-1px", type=float, default=None, help="Fail if mean FG +/-1px within16 pct falls below threshold")
     parser.add_argument("--min-w16", type=float, default=None, help="Fail if mean Whole within16 pct falls below threshold")
+    parser.add_argument("--min-ink-iou", type=float, default=None, help="Fail if mean Ink IoU falls below threshold")
+    parser.add_argument("--min-doc-ssim", type=float, default=None, help="Per-document floor: fail if ANY document mean SSIM falls below threshold")
+    parser.add_argument("--min-doc-w16", type=float, default=None, help="Per-document floor: fail if ANY document mean Whole within16 pct falls below threshold")
+    parser.add_argument("--min-doc-fg-w16", type=float, default=None, help="Per-document floor: fail if ANY document mean FG within16 pct falls below threshold")
+    parser.add_argument("--min-doc-ink-iou", type=float, default=None, help="Per-document floor: fail if ANY document mean Ink IoU falls below threshold")
     args = parser.parse_args()
 
     root = pathlib.Path(__file__).resolve().parent.parent
@@ -511,7 +528,12 @@ def main() -> int:
         sys.exit("ERROR: `pdftoppm` (poppler-utils) not found in PATH")
 
     cli = find_docx4_cli(root, args.cli)
-    doc_list = args.docs if args.docs else DEFAULT_DOCUMENTS
+    if args.docs:
+        doc_list = list(args.docs)
+    else:
+        doc_list = list(DEFAULT_DOCUMENTS)
+        if args.include_self_artifacts:
+            doc_list.extend(SELF_ARTIFACT_DOCUMENTS)
 
     results = []
     page_mismatches = 0
@@ -595,6 +617,27 @@ def main() -> int:
     mean_fg_ssim = round(sum(m["fg_ssim"] for m in all_pages_ref) / n_pages, 4)
     mean_ink_iou = round(sum(m["ink_iou"] for m in all_pages_ref) / n_pages, 4)
 
+    doc_summaries = []
+    for r in results:
+        pages = r["docx4_png_vs_reference"]
+        if not pages:
+            continue
+        np_doc = len(pages)
+        doc_summaries.append(
+            {
+                "document": r["document"],
+                "mean_ssim": round(sum(p["ssim"] for p in pages) / np_doc, 4),
+                "mean_within16_pct": round(sum(p["within16_pct"] for p in pages) / np_doc, 3),
+                "mean_fg_within16_pct": round(sum(p["fg_within16_pct"] for p in pages) / np_doc, 3),
+                "mean_ink_iou": round(sum(p["ink_iou"] for p in pages) / np_doc, 4),
+            }
+        )
+
+    worst_ssim = min(doc_summaries, key=lambda d: d["mean_ssim"]) if doc_summaries else None
+    worst_w16 = min(doc_summaries, key=lambda d: d["mean_within16_pct"]) if doc_summaries else None
+    worst_fg_w16 = min(doc_summaries, key=lambda d: d["mean_fg_within16_pct"]) if doc_summaries else None
+    worst_iou = min(doc_summaries, key=lambda d: d["mean_ink_iou"]) if doc_summaries else None
+
     summary = {
         "dpi": args.dpi,
         "documents_tested": len(results),
@@ -610,6 +653,12 @@ def main() -> int:
             "mean_fg_within16_1px_pct": mean_fg_w16_1px,
             "mean_fg_ssim": mean_fg_ssim,
             "mean_ink_iou": mean_ink_iou,
+        },
+        "per_document_floors": {
+            "min_doc_ssim": worst_ssim,
+            "min_doc_within16_pct": worst_w16,
+            "min_doc_fg_within16_pct": worst_fg_w16,
+            "min_doc_ink_iou": worst_iou,
         },
         "results": results,
     }
@@ -647,6 +696,14 @@ def main() -> int:
         f"FG Exact={mean_fg_exact:.2f}%, FG <=16={mean_fg_w16:.2f}%, "
         f"FG +/-1px={mean_fg_w16_1px:.2f}%, Ink IoU={mean_ink_iou:.4f}, FG SSIM={mean_fg_ssim:.4f}"
     )
+    if worst_ssim and worst_w16 and worst_fg_w16 and worst_iou:
+        lines.append(
+            f"**Per-document floors**: "
+            f"min SSIM={worst_ssim['mean_ssim']:.4f} (`{worst_ssim['document']}`), "
+            f"min Whole <=16={worst_w16['mean_within16_pct']:.2f}% (`{worst_w16['document']}`), "
+            f"min FG <=16={worst_fg_w16['mean_fg_within16_pct']:.2f}% (`{worst_fg_w16['document']}`), "
+            f"min Ink IoU={worst_iou['mean_ink_iou']:.4f} (`{worst_iou['document']}`)"
+        )
 
     md_text = "\n".join(lines) + "\n"
     (out_dir / "visual_parity_report.md").write_text(md_text, encoding="utf-8")
@@ -666,6 +723,25 @@ def main() -> int:
         failures.append(
             f"mean_fg_within16_1px_pct={mean_fg_w16_1px:.3f} < {args.min_fg_w16_1px:.3f} (--min-fg-w16-1px)"
         )
+    if args.min_ink_iou is not None and mean_ink_iou < args.min_ink_iou:
+        failures.append(f"mean_ink_iou={mean_ink_iou:.4f} < {args.min_ink_iou:.4f} (--min-ink-iou)")
+    for ds in doc_summaries:
+        if args.min_doc_ssim is not None and ds["mean_ssim"] < args.min_doc_ssim:
+            failures.append(
+                f"doc `{ds['document']}` mean_ssim={ds['mean_ssim']:.4f} < {args.min_doc_ssim:.4f} (--min-doc-ssim)"
+            )
+        if args.min_doc_w16 is not None and ds["mean_within16_pct"] < args.min_doc_w16:
+            failures.append(
+                f"doc `{ds['document']}` mean_within16_pct={ds['mean_within16_pct']:.3f} < {args.min_doc_w16:.3f} (--min-doc-w16)"
+            )
+        if args.min_doc_fg_w16 is not None and ds["mean_fg_within16_pct"] < args.min_doc_fg_w16:
+            failures.append(
+                f"doc `{ds['document']}` mean_fg_within16_pct={ds['mean_fg_within16_pct']:.3f} < {args.min_doc_fg_w16:.3f} (--min-doc-fg-w16)"
+            )
+        if args.min_doc_ink_iou is not None and ds["mean_ink_iou"] < args.min_doc_ink_iou:
+            failures.append(
+                f"doc `{ds['document']}` mean_ink_iou={ds['mean_ink_iou']:.4f} < {args.min_doc_ink_iou:.4f} (--min-doc-ink-iou)"
+            )
     if failures:
         for f in failures:
             print(f"FAIL: {f}", file=sys.stderr)

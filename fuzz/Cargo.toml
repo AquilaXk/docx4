@@ -1,0 +1,45 @@
+[package]
+name = "docx4-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+docx4 = { path = "../crates/docx4" }
+docx4-docbin = { path = "../crates/docx4-docbin" }
+docx4-layout = { path = "../crates/docx4-layout" }
+docx4-opc = { path = "../crates/docx4-opc" }
+docx4-render = { path = "../crates/docx4-render" }
+docx4-xml = { path = "../crates/docx4-xml" }
+
+[[bin]]
+name = "fuzz_docx_open_save"
+path = "fuzz_targets/fuzz_docx_open_save.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_xml_parse"
+path = "fuzz_targets/fuzz_xml_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_docbin_open"
+path = "fuzz_targets/fuzz_docbin_open.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_layout_render"
+path = "fuzz_targets/fuzz_layout_render.rs"
+test = false
+doc = false
+bench = false

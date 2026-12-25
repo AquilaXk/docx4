@@ -1,0 +1,5328 @@
+{
+  "total_fixtures": 453,
+  "suites": {
+    "apache_poi_doc": 173,
+    "docx_rs_samples": 73,
+    "poi_word_samples": 131,
+    "word_real_samples": 46,
+    "wordcraft_calibration": 30
+  },
+  "feature_counts": {
+    "tables": 57,
+    "nested_tables": 6,
+    "merged_cells": 15,
+    "styles": 257,
+    "numbering": 58,
+    "headers": 80,
+    "footers": 42,
+    "footnotes": 86,
+    "endnotes": 52,
+    "comments": 44,
+    "hyperlinks": 18,
+    "fields": 26,
+    "sdts": 20,
+    "smarttags": 3,
+    "drawings": 63,
+    "images": 60,
+    "charts": 3,
+    "smartart": 1,
+    "omml_math": 0,
+    "tracked_changes": 66,
+    "bookmarks": 122,
+    "theme": 194,
+    "encrypted_ooxml": 2,
+    "doc_binary_cfb": 172,
+    "malformed_or_adversarial": 59
+  },
+  "feature_samples_preview": {
+    "tables": [
+      "wordcraft_calibration/23-tc-no-p.docx",
+      "word_real_samples/spec_blk-containing-table.docx",
+      "word_real_samples/spec_blk-paras-and-tables.docx",
+      "word_real_samples/spec_sct-inner-content.docx",
+      "word_real_samples/spec_tbl-2x2-table.docx"
+    ],
+    "nested_tables": [
+      "word_real_samples/spec_blk-paras-and-tables.docx",
+      "docx_rs_samples/fixtures__nested_table__nested_table.docx",
+      "poi_word_samples/60329.docx",
+      "poi_word_samples/bug65738.docx",
+      "poi_word_samples/deep-table-cell.docx"
+    ],
+    "merged_cells": [
+      "word_real_samples/spec_tbl-cell-access.docx",
+      "word_real_samples/spec_tbl-cell-props.docx",
+      "docx_rs_samples/fixtures__from_doc__from_doc.docx",
+      "docx_rs_samples/fixtures__grid_after__grid_after.docx",
+      "docx_rs_samples/fixtures__table_merged_libre_office__table_merged.docx"
+    ],
+    "styles": [
+      "wordcraft_calibration/00-control.docx",
+      "wordcraft_calibration/02-dup-entry.docx",
+      "wordcraft_calibration/03-case-collision.docx",
+      "wordcraft_calibration/04-no-content-types.docx",
+      "wordcraft_calibration/05-no-main.docx"
+    ],
+    "numbering": [
+      "word_real_samples/spec_num-having-numbering-part.docx",
+      "word_real_samples/spec_txt-font-props.docx",
+      "word_real_samples/spec_default.docx",
+      "word_real_samples/unit_test.docx",
+      "docx_rs_samples/fixtures__custom__custom.docx"
+    ],
+    "headers": [
+      "wordcraft_calibration/00-control.docx",
+      "wordcraft_calibration/02-dup-entry.docx",
+      "wordcraft_calibration/03-case-collision.docx",
+      "wordcraft_calibration/04-no-content-types.docx",
+      "wordcraft_calibration/05-no-main.docx"
+    ],
+    "footers": [
+      "word_real_samples/spec_blk-paras-and-tables.docx",
+      "word_real_samples/spec_doc-add-section.docx",
+      "word_real_samples/spec_doc-odd-even-hdrs.docx",
+      "word_real_samples/spec_hdr-header-footer.docx",
+      "docx_rs_samples/fixtures__footer__footer.docx"
+    ],
+    "footnotes": [
+      "wordcraft_calibration/00-control.docx",
+      "wordcraft_calibration/02-dup-entry.docx",
+      "wordcraft_calibration/03-case-collision.docx",
+      "wordcraft_calibration/04-no-content-types.docx",
+      "wordcraft_calibration/05-no-main.docx"
+    ],
+    "endnotes": [
+      "word_real_samples/spec_blk-paras-and-tables.docx",
+      "word_real_samples/spec_doc-add-section.docx",
+      "word_real_samples/spec_doc-odd-even-hdrs.docx",
+      "word_real_samples/spec_hdr-header-footer.docx",
+      "word_real_samples/spec_sct-first-page-hdrftr.docx"
+    ],
+    "comments": [
+      "wordcraft_calibration/00-control.docx",
+      "wordcraft_calibration/02-dup-entry.docx",
+      "wordcraft_calibration/03-case-collision.docx",
+      "wordcraft_calibration/04-no-content-types.docx",
+      "wordcraft_calibration/05-no-main.docx"
+    ],
+    "hyperlinks": [
+      "word_real_samples/spec_par-hlink-frags.docx",
+      "word_real_samples/spec_par-hyperlinks.docx",
+      "word_real_samples/spec_par-rendered-page-breaks.docx",
+      "docx_rs_samples/fixtures__link__link.docx",
+      "docx_rs_samples/fixtures__toc0__toc0.docx"
+    ],
+    "fields": [
+      "wordcraft_calibration/22-fld-unbalanced.docx",
+      "docx_rs_samples/fixtures__instr_links__instr_links.docx",
+      "docx_rs_samples/fixtures__page_num_in_header__page_num_in_header.docx",
+      "docx_rs_samples/fixtures__spec_vanish__spec_vanish.docx",
+      "docx_rs_samples/fixtures__table_indent__table_indent.docx"
+    ],
+    "sdts": [
+      "docx_rs_samples/fixtures__page_num_in_header__page_num_in_header.docx",
+      "docx_rs_samples/fixtures__spec_vanish__spec_vanish.docx",
+      "docx_rs_samples/fixtures__toc0__toc0.docx",
+      "docx_rs_samples/fixtures__toc1__toc1.docx",
+      "poi_word_samples/52449.docx"
+    ],
+    "smarttags": [
+      "poi_word_samples/drawing.docx",
+      "poi_word_samples/form_footnotes.docx",
+      "poi_word_samples/smarttag-snippet.docx"
+    ],
+    "drawings": [
+      "wordcraft_calibration/00-control.docx",
+      "wordcraft_calibration/02-dup-entry.docx",
+      "wordcraft_calibration/03-case-collision.docx",
+      "wordcraft_calibration/04-no-content-types.docx",
+      "wordcraft_calibration/05-no-main.docx"
+    ],
+    "images": [
+      "wordcraft_calibration/00-control.docx",
+      "wordcraft_calibration/02-dup-entry.docx",
+      "wordcraft_calibration/03-case-collision.docx",
+      "wordcraft_calibration/04-no-content-types.docx",
+      "wordcraft_calibration/05-no-main.docx"
+    ],
+    "charts": [
+      "word_real_samples/spec_shp-inline-shape-access.docx",
+      "poi_word_samples/61745.docx",
+      "poi_word_samples/chartex.docx"
+    ],
+    "smartart": [
+      "word_real_samples/spec_shp-inline-shape-access.docx"
+    ],
+    "omml_math": [],
+    "tracked_changes": [
+      "wordcraft_calibration/00-control.docx",
+      "wordcraft_calibration/02-dup-entry.docx",
+      "wordcraft_calibration/03-case-collision.docx",
+      "wordcraft_calibration/04-no-content-types.docx",
+      "wordcraft_calibration/05-no-main.docx"
+    ],
+    "bookmarks": [
+      "wordcraft_calibration/00-control.docx",
+      "wordcraft_calibration/02-dup-entry.docx",
+      "wordcraft_calibration/03-case-collision.docx",
+      "wordcraft_calibration/04-no-content-types.docx",
+      "wordcraft_calibration/05-no-main.docx"
+    ],
+    "theme": [
+      "wordcraft_calibration/27-dml-integer-control.docx",
+      "wordcraft_calibration/28-dml-fractional.docx",
+      "wordcraft_calibration/29-dml-fallback-fractional.docx",
+      "word_real_samples/spec_blk-containing-table.docx",
+      "word_real_samples/spec_blk-paras-and-tables.docx"
+    ],
+    "encrypted_ooxml": [
+      "poi_word_samples/bug53475-password-is-pass.docx",
+      "poi_word_samples/bug53475-password-is-solrcell.docx"
+    ],
+    "doc_binary_cfb": [
+      "apache_poi_doc/20-Force-on-a-current-S00.doc",
+      "apache_poi_doc/47304.doc",
+      "apache_poi_doc/47950_lower.doc",
+      "apache_poi_doc/47950_normal.doc",
+      "apache_poi_doc/47950_upper.doc"
+    ],
+    "malformed_or_adversarial": [
+      "wordcraft_calibration/01-not-zip.docx",
+      "wordcraft_calibration/02-dup-entry.docx",
+      "wordcraft_calibration/03-case-collision.docx",
+      "wordcraft_calibration/04-no-content-types.docx",
+      "wordcraft_calibration/05-no-main.docx"
+    ]
+  },
+  "samples": [
+    {
+      "suite": "wordcraft_calibration",
+      "file": "00-control.docx",
+      "bytes": 3342,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "01-not-zip.docx",
+      "bytes": 45,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "02-dup-entry.docx",
+      "bytes": 4220,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "03-case-collision.docx",
+      "bytes": 4220,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "04-no-content-types.docx",
+      "bytes": 2934,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "05-no-main.docx",
+      "bytes": 3349,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "06-ct-undeclared.docx",
+      "bytes": 3451,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "07-ct-main-type.docx",
+      "bytes": 3341,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "08-xml-malformed-main.docx",
+      "bytes": 3339,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "09-xml-malformed-unused.docx",
+      "bytes": 3472,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "10-xml-undeclared-prefix.docx",
+      "bytes": 3354,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "11-rel-dup-id.docx",
+      "bytes": 3339,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "12-rel-dangling.docx",
+      "bytes": 3344,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "13-rel-typed.docx",
+      "bytes": 3337,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "14-comment-dup.docx",
+      "bytes": 3366,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "15-comment-ref.docx",
+      "bytes": 3343,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "16-docpr-dup.docx",
+      "bytes": 3364,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "17-bookmark-dup.docx",
+      "bytes": 3362,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "18-revision-dup.docx",
+      "bytes": 3368,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "19-note-ref.docx",
+      "bytes": 3342,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "20-header-ref.docx",
+      "bytes": 3343,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "21-style-ref.docx",
+      "bytes": 3346,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "22-fld-unbalanced.docx",
+      "bytes": 3380,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "fields",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "23-tc-no-p.docx",
+      "bytes": 3404,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tables",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "24-deltext.docx",
+      "bytes": 3367,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "25-move-unpaired.docx",
+      "bytes": 3370,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "26-media-magic.docx",
+      "bytes": 3288,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "footnotes",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "27-dml-integer-control.docx",
+      "bytes": 14042,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "drawings",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "28-dml-fractional.docx",
+      "bytes": 14047,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "drawings",
+        "malformed_or_adversarial",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "wordcraft_calibration",
+      "file": "29-dml-fallback-fractional.docx",
+      "bytes": 14087,
+      "license": "MIT OR Apache-2.0",
+      "features": [
+        "drawings",
+        "malformed_or_adversarial",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_blk-containing-table.docx",
+      "bytes": 25142,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_blk-paras-and-tables.docx",
+      "bytes": 15649,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "nested_tables",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_comments-rich-para.docx",
+      "bytes": 20023,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "comments",
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_doc-access-sections.docx",
+      "bytes": 25591,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_doc-add-section.docx",
+      "bytes": 17956,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_doc-coreprops.docx",
+      "bytes": 11992,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_doc-default.docx",
+      "bytes": 21366,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_doc-no-coreprops.docx",
+      "bytes": 11394,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_doc-odd-even-hdrs.docx",
+      "bytes": 17711,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_doc-word-default-blank.docx",
+      "bytes": 21309,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_fnt-color.docx",
+      "bytes": 15846,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_hdr-header-footer.docx",
+      "bytes": 18079,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_num-having-numbering-part.docx",
+      "bytes": 24334,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_par-alignment.docx",
+      "bytes": 15126,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_par-hlink-frags.docx",
+      "bytes": 12071,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "hyperlinks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_par-hyperlinks.docx",
+      "bytes": 12385,
+      "license": "MIT",
+      "features": [
+        "hyperlinks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_par-known-paragraphs.docx",
+      "bytes": 27969,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_par-known-styles.docx",
+      "bytes": 20901,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_par-rendered-page-breaks.docx",
+      "bytes": 12244,
+      "license": "MIT",
+      "features": [
+        "hyperlinks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_run-char-style.docx",
+      "bytes": 26645,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_run-enumerated-props.docx",
+      "bytes": 14645,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_sct-first-page-hdrftr.docx",
+      "bytes": 14849,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_sct-inner-content.docx",
+      "bytes": 12051,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_sct-section-props.docx",
+      "bytes": 28168,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_set-no-settings-part.docx",
+      "bytes": 10760,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_shp-inline-shape-access.docx",
+      "bytes": 122610,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "charts",
+        "drawings",
+        "images",
+        "smartart",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_sty-behav-props.docx",
+      "bytes": 12195,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_sty-having-no-styles-part.docx",
+      "bytes": 8358,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_sty-having-styles-part.docx",
+      "bytes": 21573,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_sty-known-styles.docx",
+      "bytes": 13560,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_tab-stops.docx",
+      "bytes": 13170,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_tbl-2x2-table.docx",
+      "bytes": 25129,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_tbl-cell-access.docx",
+      "bytes": 36051,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "merged_cells",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_tbl-cell-props.docx",
+      "bytes": 13773,
+      "license": "MIT",
+      "features": [
+        "merged_cells",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_tbl-col-props.docx",
+      "bytes": 13654,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_tbl-having-applied-style.docx",
+      "bytes": 50294,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_tbl-having-tables.docx",
+      "bytes": 32010,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_tbl-on-off-props.docx",
+      "bytes": 16017,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_tbl-props.docx",
+      "bytes": 20419,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_txt-font-highlight-color.docx",
+      "bytes": 12859,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_txt-font-props.docx",
+      "bytes": 37924,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "spec_default.docx",
+      "bytes": 38116,
+      "license": "MIT",
+      "features": [
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "unit_blk-inner-content.docx",
+      "bytes": 11949,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "unit_having-images.docx",
+      "bytes": 132875,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "drawings",
+        "endnotes",
+        "footnotes",
+        "headers",
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "unit_sct-inner-content.docx",
+      "bytes": 12051,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "word_real_samples",
+      "file": "unit_test.docx",
+      "bytes": 31773,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__after_lines__after_lines.docx",
+      "bytes": 11913,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__bom__bom.docx",
+      "bytes": 11377,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__bookmark__bookmark.docx",
+      "bytes": 4205,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__comment__comment.docx",
+      "bytes": 5203,
+      "license": "MIT",
+      "features": [
+        "comments",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__comment_in_delete_in_insert__comment_in_delete_in_insert.docx",
+      "bytes": 17622,
+      "license": "MIT",
+      "features": [
+        "comments",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__custom__custom.docx",
+      "bytes": 17101,
+      "license": "MIT",
+      "features": [
+        "comments",
+        "headers",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__decoration__decoration.docx",
+      "bytes": 4349,
+      "license": "MIT",
+      "features": [
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__default_line_spacing__default_line_spacing.docx",
+      "bytes": 15776,
+      "license": "MIT",
+      "features": [
+        "comments",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__del_in_ins__del_in_ins.docx",
+      "bytes": 15167,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "numbering",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__div__div.docx",
+      "bytes": 14160,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__dstrike__dstrike.docx",
+      "bytes": 13671,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__extended_comments__extended_comments.docx",
+      "bytes": 7644,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "comments",
+        "headers",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__first_even_header__first_even_header.docx",
+      "bytes": 17633,
+      "license": "MIT",
+      "features": [
+        "endnotes",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__font__font.docx",
+      "bytes": 12922,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__footer__footer.docx",
+      "bytes": 18456,
+      "license": "MIT",
+      "features": [
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__footnotes__footnotes.docx",
+      "bytes": 18804,
+      "license": "MIT",
+      "features": [
+        "comments",
+        "footnotes",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__from_doc__from_doc.docx",
+      "bytes": 5600,
+      "license": "MIT",
+      "features": [
+        "merged_cells",
+        "numbering",
+        "styles",
+        "tables"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__grid_after__grid_after.docx",
+      "bytes": 12879,
+      "license": "MIT",
+      "features": [
+        "merged_cells",
+        "styles",
+        "tables",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__header_footer__header_footer.docx",
+      "bytes": 5357,
+      "license": "MIT",
+      "features": [
+        "footers",
+        "headers",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__hello_libre_office__hello.docx",
+      "bytes": 4132,
+      "license": "MIT",
+      "features": [
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__hello_world__hello_world.docx",
+      "bytes": 19663,
+      "license": "MIT",
+      "features": [
+        "footers",
+        "footnotes",
+        "headers",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__hidden__hidden.docx",
+      "bytes": 4175,
+      "license": "MIT",
+      "features": [
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__highlight_and_underline__highlight_and_underline.docx",
+      "bytes": 4215,
+      "license": "MIT",
+      "features": [
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__history_libre_office__history.docx",
+      "bytes": 4369,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__image__image.docx",
+      "bytes": 134020,
+      "license": "MIT",
+      "features": [
+        "drawings",
+        "images",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__image_in_textbox__image_in_textbox.docx",
+      "bytes": 26165,
+      "license": "MIT",
+      "features": [
+        "drawings",
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__image_inline_and_anchor__image_inline_and_anchor.docx",
+      "bytes": 120723,
+      "license": "MIT",
+      "features": [
+        "drawings",
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__image_node_docx__image.docx",
+      "bytes": 145513,
+      "license": "MIT",
+      "features": [
+        "drawings",
+        "footers",
+        "footnotes",
+        "headers",
+        "images",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__image_node_docx_floating__image.docx",
+      "bytes": 145626,
+      "license": "MIT",
+      "features": [
+        "drawings",
+        "footers",
+        "footnotes",
+        "headers",
+        "images",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__image_node_docx_relative__image.docx",
+      "bytes": 145622,
+      "license": "MIT",
+      "features": [
+        "drawings",
+        "footers",
+        "footnotes",
+        "headers",
+        "images",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__image_output__image.docx",
+      "bytes": 634777,
+      "license": "MIT",
+      "features": [
+        "comments",
+        "drawings",
+        "images",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__image_output_resized__image.docx",
+      "bytes": 633956,
+      "license": "MIT",
+      "features": [
+        "drawings",
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__indent_word_online__indent.docx",
+      "bytes": 11704,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__insert_table__insert_table.docx",
+      "bytes": 4834,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "tables",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__instr_links__instr_links.docx",
+      "bytes": 15057,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "fields",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__issue554__issue554.docx",
+      "bytes": 9309,
+      "license": "MIT",
+      "features": [
+        "footers",
+        "footnotes",
+        "headers",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__line_spacing__line_spacing.docx",
+      "bytes": 17739,
+      "license": "MIT",
+      "features": [
+        "comments",
+        "headers",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__link__link.docx",
+      "bytes": 11748,
+      "license": "MIT",
+      "features": [
+        "hyperlinks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__lvl_override__override.docx",
+      "bytes": 13002,
+      "license": "MIT",
+      "features": [
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__multi_paragraph_comment__multi_paragraph_comment.docx",
+      "bytes": 20331,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "comments",
+        "endnotes",
+        "footnotes",
+        "headers",
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__nested_comments__nested_comments.docx",
+      "bytes": 16034,
+      "license": "MIT",
+      "features": [
+        "comments",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__nested_table__nested_table.docx",
+      "bytes": 11934,
+      "license": "MIT",
+      "features": [
+        "nested_tables",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__numbering__numbering.docx",
+      "bytes": 5121,
+      "license": "MIT",
+      "features": [
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__outline_lvl__outline_lvl.docx",
+      "bytes": 15453,
+      "license": "MIT",
+      "features": [
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__page_num_in_header__page_num_in_header.docx",
+      "bytes": 19820,
+      "license": "MIT",
+      "features": [
+        "endnotes",
+        "fields",
+        "footnotes",
+        "headers",
+        "numbering",
+        "sdts",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__paragraph__paragraph.docx",
+      "bytes": 5130,
+      "license": "MIT",
+      "features": [
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__paragraph_property_change__paragraph_property_change.docx",
+      "bytes": 13627,
+      "license": "MIT",
+      "features": [
+        "numbering",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__ptab__ptab.docx",
+      "bytes": 18350,
+      "license": "MIT",
+      "features": [
+        "comments",
+        "footnotes",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__read_hang__read_hang.docx",
+      "bytes": 11432,
+      "license": "MIT",
+      "features": [
+        "comments",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__run_property_change__ignore.docx",
+      "bytes": 13973,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__run_props__run_props.docx",
+      "bytes": 4392,
+      "license": "MIT",
+      "features": [
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__section_property_in_ppr__section_property_in_ppr.docx",
+      "bytes": 74744,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "footnotes",
+        "headers",
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__shape__shape.docx",
+      "bytes": 30005,
+      "license": "MIT",
+      "features": [
+        "drawings",
+        "endnotes",
+        "footnotes",
+        "images",
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__spec_vanish__spec_vanish.docx",
+      "bytes": 45394,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "fields",
+        "footers",
+        "footnotes",
+        "headers",
+        "numbering",
+        "sdts",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__strike__strike.docx",
+      "bytes": 12526,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__tab_and_break__tab_and_break.docx",
+      "bytes": 4176,
+      "license": "MIT",
+      "features": [
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__table_border__table_border.docx",
+      "bytes": 12308,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "tables",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__table_docx__table.docx",
+      "bytes": 6529,
+      "license": "MIT",
+      "features": [
+        "footers",
+        "footnotes",
+        "headers",
+        "numbering",
+        "styles",
+        "tables",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__table_indent__table_indent.docx",
+      "bytes": 29399,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "fields",
+        "footers",
+        "footnotes",
+        "headers",
+        "images",
+        "numbering",
+        "styles",
+        "tables",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__table_libre_office__table.docx",
+      "bytes": 4523,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "tables",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__table_merged_libre_office__table_merged.docx",
+      "bytes": 4496,
+      "license": "MIT",
+      "features": [
+        "merged_cells",
+        "styles",
+        "tables",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__table_style__table_style.docx",
+      "bytes": 11900,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__table_valign__table_valign.docx",
+      "bytes": 4691,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "tables"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__table_word_online__table.docx",
+      "bytes": 11807,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__textbox__textbox.docx",
+      "bytes": 16229,
+      "license": "MIT",
+      "features": [
+        "drawings",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__toc0__toc0.docx",
+      "bytes": 14505,
+      "license": "MIT",
+      "features": [
+        "fields",
+        "hyperlinks",
+        "sdts",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__toc1__toc1.docx",
+      "bytes": 16870,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "fields",
+        "hyperlinks",
+        "numbering",
+        "sdts",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__tr2bl__tr2bl.docx",
+      "bytes": 12578,
+      "license": "MIT",
+      "features": [
+        "merged_cells",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__vert_align__vert_align.docx",
+      "bytes": 11536,
+      "license": "MIT",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__without_numid__without_numid.docx",
+      "bytes": 30786,
+      "license": "MIT",
+      "features": [
+        "endnotes",
+        "fields",
+        "footers",
+        "footnotes",
+        "headers",
+        "numbering",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "fixtures__word_default__word_default.docx",
+      "bytes": 13149,
+      "license": "MIT",
+      "features": [
+        "bookmarks",
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "hello.docx",
+      "bytes": 15752,
+      "license": "MIT",
+      "features": [
+        "comments",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "docx_rs_samples",
+      "file": "image.docx",
+      "bytes": 121454,
+      "license": "MIT",
+      "features": [
+        "drawings",
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "51921-Word-Crash067.docx",
+      "bytes": 20006,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "footnotes",
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "52288.docx",
+      "bytes": 12788,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "52449.docx",
+      "bytes": 18854,
+      "license": "Apache-2.0",
+      "features": [
+        "fields",
+        "sdts",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "55733.docx",
+      "bytes": 3045,
+      "license": "Apache-2.0",
+      "features": []
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "55966.docx",
+      "bytes": 20757,
+      "license": "Apache-2.0",
+      "features": [
+        "sdts",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "56392.docx",
+      "bytes": 11211,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "drawings",
+        "hyperlinks",
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "57312.docx",
+      "bytes": 21702,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "58067.docx",
+      "bytes": 28709,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "58618.docx",
+      "bytes": 10045,
+      "license": "Apache-2.0",
+      "features": [
+        "hyperlinks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "59030.docx",
+      "bytes": 11712,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "59378.docx",
+      "bytes": 26063,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "60293.docx",
+      "bytes": 15634,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "60316.docx",
+      "bytes": 48142,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "drawings",
+        "endnotes",
+        "fields",
+        "footers",
+        "footnotes",
+        "headers",
+        "numbering",
+        "sdts",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "60329.docx",
+      "bytes": 31124,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "drawings",
+        "endnotes",
+        "fields",
+        "footers",
+        "footnotes",
+        "headers",
+        "images",
+        "merged_cells",
+        "nested_tables",
+        "numbering",
+        "styles",
+        "tables",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "61470.docx",
+      "bytes": 12523,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "61745.docx",
+      "bytes": 37030,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "charts",
+        "drawings",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "61787.docx",
+      "bytes": 7047,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "numbering",
+        "styles"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "61991.docx",
+      "bytes": 17931,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "hyperlinks",
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "65099.docx",
+      "bytes": 17126,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "fields",
+        "numbering",
+        "styles",
+        "tables",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Bug51170.docx",
+      "bytes": 239621,
+      "license": "Apache-2.0",
+      "features": [
+        "drawings",
+        "fields",
+        "footers",
+        "headers",
+        "images",
+        "numbering",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Bug54771a.docx",
+      "bytes": 44431,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "fields",
+        "footers",
+        "footnotes",
+        "headers",
+        "sdts",
+        "styles",
+        "tables",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Bug54771b.docx",
+      "bytes": 39666,
+      "license": "Apache-2.0",
+      "features": [
+        "sdts",
+        "styles",
+        "tables",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Bug54849.docx",
+      "bytes": 27566,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "sdts",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Bug55142.docx",
+      "bytes": 22586,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "sdts",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Bug60337.docx",
+      "bytes": 13463,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Bug60341.docx",
+      "bytes": 2297,
+      "license": "Apache-2.0",
+      "features": [
+        "fields",
+        "footers",
+        "sdts",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Bug62859.docx",
+      "bytes": 17326,
+      "license": "Apache-2.0",
+      "features": [
+        "sdts",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Bug64561.docx",
+      "bytes": 17630,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "sdts",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Bug66263-paragraph.docx",
+      "bytes": 2012,
+      "license": "Apache-2.0",
+      "features": [
+        "sdts"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Bug66263-table.docx",
+      "bytes": 1970,
+      "license": "Apache-2.0",
+      "features": [
+        "sdts",
+        "tables"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Bug66988.docx",
+      "bytes": 4875,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "tables"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "ComplexNumberedLists.docx",
+      "bytes": 14458,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "DiffFirstPageHeadFoot.docx",
+      "bytes": 14204,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "EmbeddedDocument.docx",
+      "bytes": 13268,
+      "license": "Apache-2.0",
+      "features": [
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "EmptyDocumentWithHeaderFooter.docx",
+      "bytes": 14549,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "EnforcedWith.docx",
+      "bytes": 11321,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "ExternalEntityInText.docx",
+      "bytes": 12756,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "malformed_or_adversarial",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "FancyFoot.docx",
+      "bytes": 12876,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "fields",
+        "footers",
+        "footnotes",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "FieldCodes.docx",
+      "bytes": 17034,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "fields",
+        "numbering",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "FldSimple.docx",
+      "bytes": 12837,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "fields",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "HeaderFooterUnicode.docx",
+      "bytes": 15079,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Headers.docx",
+      "bytes": 13076,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "IllustrativeCases.docx",
+      "bytes": 22858,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "footers",
+        "footnotes",
+        "styles",
+        "tables",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "MultipleBodyBug.docx",
+      "bytes": 102103,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "fields",
+        "footers",
+        "footnotes",
+        "numbering",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "NoHeadFoot.docx",
+      "bytes": 10380,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Numbering.docx",
+      "bytes": 13808,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "NumberingWOverrides.docx",
+      "bytes": 15190,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "NumberingWithOutOfOrderId.docx",
+      "bytes": 12978,
+      "license": "Apache-2.0",
+      "features": [
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "PageSpecificHeadFoot.docx",
+      "bytes": 22994,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "fields",
+        "footers",
+        "footnotes",
+        "headers",
+        "merged_cells",
+        "sdts",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "SampleDoc.docx",
+      "bytes": 11611,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "SimpleHeadThreeColFoot.docx",
+      "bytes": 13112,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Styles.docx",
+      "bytes": 10905,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "TestDocument.docx",
+      "bytes": 10861,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "hyperlinks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "TestPoiXMLDocumentCorePropertiesGetKeywords.docx",
+      "bytes": 13380,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "TestTableCellAlign.docx",
+      "bytes": 11712,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "TestTableColumns.docx",
+      "bytes": 12672,
+      "license": "Apache-2.0",
+      "features": [
+        "merged_cells",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "ThreeColFoot.docx",
+      "bytes": 13061,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "ThreeColHead.docx",
+      "bytes": 12508,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "ThreeColHeadFoot.docx",
+      "bytes": 13123,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "Tika-792.docx",
+      "bytes": 17913,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "VariousPictures.docx",
+      "bytes": 103677,
+      "license": "Apache-2.0",
+      "features": [
+        "drawings",
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "WithGIF.docx",
+      "bytes": 20875,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "drawings",
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "WithTabs.docx",
+      "bytes": 14190,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "WordWithAttachments.docx",
+      "bytes": 144959,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "comments",
+        "drawings",
+        "endnotes",
+        "fields",
+        "footnotes",
+        "headers",
+        "hyperlinks",
+        "images",
+        "styles",
+        "tables",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "bib-chernigovka.netdo.ru_download_docs_17459.docx",
+      "bytes": 47023,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "drawings",
+        "images",
+        "merged_cells",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "bookmarks.docx",
+      "bytes": 10405,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "bug-paragraph-alignment.docx",
+      "bytes": 11916,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "bug53475-password-is-pass.docx",
+      "bytes": 29696,
+      "license": "Apache-2.0",
+      "features": [
+        "encrypted_ooxml"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "bug53475-password-is-solrcell.docx",
+      "bytes": 33792,
+      "license": "Apache-2.0",
+      "features": [
+        "encrypted_ooxml"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "bug56075-changeTracking_off.docx",
+      "bytes": 12617,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "bug56075-changeTracking_on.docx",
+      "bytes": 12606,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "bug56076.docx",
+      "bytes": 11033,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "bug57031.docx",
+      "bytes": 55889,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "drawings",
+        "endnotes",
+        "fields",
+        "footers",
+        "footnotes",
+        "headers",
+        "images",
+        "merged_cells",
+        "styles",
+        "tables",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "bug59058.docx",
+      "bytes": 210256,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "drawings",
+        "endnotes",
+        "fields",
+        "footnotes",
+        "hyperlinks",
+        "images",
+        "merged_cells",
+        "numbering",
+        "styles",
+        "tables",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "bug65649.docx",
+      "bytes": 474844,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "drawings",
+        "endnotes",
+        "footnotes",
+        "hyperlinks",
+        "merged_cells",
+        "numbering",
+        "styles",
+        "tables",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "bug65738.docx",
+      "bytes": 13436,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "hyperlinks",
+        "nested_tables",
+        "numbering",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "bug66312.docx",
+      "bytes": 4500,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "tables"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "bug69628.docx",
+      "bytes": 7510,
+      "license": "Apache-2.0",
+      "features": [
+        "numbering",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "capitalized.docx",
+      "bytes": 12104,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "chartex.docx",
+      "bytes": 133304,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "charts",
+        "drawings",
+        "images",
+        "numbering",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "checkboxes.docx",
+      "bytes": 20800,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "fields",
+        "footers",
+        "footnotes",
+        "headers",
+        "numbering",
+        "styles",
+        "tables",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "clusterfuzz-testcase-minimized-POIFuzzer-6709287337197568.docx",
+      "bytes": 12632,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "clusterfuzz-testcase-minimized-POIXWPFFuzzer-4791943399604224.docx",
+      "bytes": 15932,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "clusterfuzz-testcase-minimized-POIXWPFFuzzer-4959857092198400.docx",
+      "bytes": 50918,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "clusterfuzz-testcase-minimized-POIXWPFFuzzer-4961551840247808.docx",
+      "bytes": 35568,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "clusterfuzz-testcase-minimized-POIXWPFFuzzer-5166796835258368.docx",
+      "bytes": 12890,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "clusterfuzz-testcase-minimized-POIXWPFFuzzer-5313273089884160.docx",
+      "bytes": 4764,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "clusterfuzz-testcase-minimized-POIXWPFFuzzer-5564805011079168.docx",
+      "bytes": 34995,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "clusterfuzz-testcase-minimized-POIXWPFFuzzer-5569740188549120.docx",
+      "bytes": 6043,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "clusterfuzz-testcase-minimized-POIXWPFFuzzer-6061520554164224.docx",
+      "bytes": 7789,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "clusterfuzz-testcase-minimized-POIXWPFFuzzer-6120975439364096.docx",
+      "bytes": 43758,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "clusterfuzz-testcase-minimized-POIXWPFFuzzer-6442791109263360.docx",
+      "bytes": 4941,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "clusterfuzz-testcase-minimized-POIXWPFFuzzer-6733884933668864.docx",
+      "bytes": 20757,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial",
+        "sdts",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "comment.docx",
+      "bytes": 4926,
+      "license": "Apache-2.0",
+      "features": [
+        "comments",
+        "styles"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "crash-517626e815e0afa9decd0ebb6d1dee63fb9907dd.docx",
+      "bytes": 7789,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "deep-table-cell.docx",
+      "bytes": 17198,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial",
+        "nested_tables",
+        "tables"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "delins.docx",
+      "bytes": 17720,
+      "license": "Apache-2.0",
+      "features": [
+        "fields",
+        "hyperlinks",
+        "numbering",
+        "styles",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "documentProperties.docx",
+      "bytes": 23503,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "documentProtection_comments_no_password.docx",
+      "bytes": 9868,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "documentProtection_forms_no_password.docx",
+      "bytes": 9924,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "documentProtection_no_protection.docx",
+      "bytes": 9884,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "documentProtection_no_protection_tag_existing.docx",
+      "bytes": 9923,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "documentProtection_readonly_no_password.docx",
+      "bytes": 9856,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "documentProtection_trackedChanges_no_password.docx",
+      "bytes": 9940,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "drawing.docx",
+      "bytes": 95247,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "drawings",
+        "hyperlinks",
+        "images",
+        "merged_cells",
+        "nested_tables",
+        "smarttags",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "emptyPPr.docx",
+      "bytes": 13349,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "endnotes.docx",
+      "bytes": 13553,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "footnotes",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "footnotes.docx",
+      "bytes": 12823,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "footnotes",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "form_footnotes.docx",
+      "bytes": 27824,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "drawings",
+        "endnotes",
+        "fields",
+        "footers",
+        "footnotes",
+        "images",
+        "merged_cells",
+        "numbering",
+        "smarttags",
+        "styles",
+        "tables",
+        "theme",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "headerFooter.docx",
+      "bytes": 28423,
+      "license": "Apache-2.0",
+      "features": [
+        "footers",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "headerPic.docx",
+      "bytes": 16206,
+      "license": "Apache-2.0",
+      "features": [
+        "drawings",
+        "endnotes",
+        "footnotes",
+        "headers",
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "heading123.docx",
+      "bytes": 74810,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "issue_51265_1.docx",
+      "bytes": 423363,
+      "license": "Apache-2.0",
+      "features": [
+        "drawings",
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "issue_51265_2.docx",
+      "bytes": 421828,
+      "license": "Apache-2.0",
+      "features": [
+        "drawings",
+        "endnotes",
+        "footnotes",
+        "headers",
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "issue_51265_3.docx",
+      "bytes": 529742,
+      "license": "Apache-2.0",
+      "features": [
+        "drawings",
+        "endnotes",
+        "footnotes",
+        "headers",
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "protected_sample.docx",
+      "bytes": 10082,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "rtl.docx",
+      "bytes": 6838,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "hyperlinks",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "sample.docx",
+      "bytes": 14860,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "footers",
+        "footnotes",
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "saut_page.docx",
+      "bytes": 2959626,
+      "license": "Apache-2.0",
+      "features": [
+        "headers",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "shapes-with-text.docx",
+      "bytes": 27520,
+      "license": "Apache-2.0",
+      "features": [
+        "drawings",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "smarttag-snippet.docx",
+      "bytes": 11862,
+      "license": "Apache-2.0",
+      "features": [
+        "hyperlinks",
+        "smarttags",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "table-alignment.docx",
+      "bytes": 15519,
+      "license": "Apache-2.0",
+      "features": [
+        "numbering",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "table-indent.docx",
+      "bytes": 7639,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "table_footnotes.docx",
+      "bytes": 13177,
+      "license": "Apache-2.0",
+      "features": [
+        "endnotes",
+        "footnotes",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "testComment.docx",
+      "bytes": 65298,
+      "license": "Apache-2.0",
+      "features": [
+        "comments",
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "tika-3388.docx",
+      "bytes": 16665,
+      "license": "Apache-2.0",
+      "features": [
+        "images",
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "tika-3816.docx",
+      "bytes": 22374,
+      "license": "Apache-2.0",
+      "features": [
+        "bookmarks",
+        "endnotes",
+        "footnotes",
+        "sdts",
+        "styles",
+        "tables",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "truncated62886.docx",
+      "bytes": 19785,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "unicode-path.docx",
+      "bytes": 5720,
+      "license": "Apache-2.0",
+      "features": [
+        "styles",
+        "theme"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "word-extensions-saved-by-word.docx",
+      "bytes": 4761,
+      "license": "Apache-2.0",
+      "features": [
+        "comments",
+        "sdts",
+        "tracked_changes"
+      ]
+    },
+    {
+      "suite": "poi_word_samples",
+      "file": "zero-length.docx",
+      "bytes": 10469,
+      "license": "Apache-2.0",
+      "features": [
+        "drawings",
+        "headers",
+        "images",
+        "malformed_or_adversarial",
+        "styles"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "20-Force-on-a-current-S00.doc",
+      "bytes": 58368,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "47304.doc",
+      "bytes": 22016,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "47950_lower.doc",
+      "bytes": 27136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "47950_normal.doc",
+      "bytes": 27136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "47950_upper.doc",
+      "bytes": 27136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "51921-Word-Crash067.doc",
+      "bytes": 56832,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb",
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "52117.doc",
+      "bytes": 7168,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "52420.doc",
+      "bytes": 32768,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "53379.doc",
+      "bytes": 248320,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "53446.doc",
+      "bytes": 77312,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "56880.doc",
+      "bytes": 19968,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "57603-seven_columns.doc",
+      "bytes": 42496,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "57843.doc",
+      "bytes": 8192,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "58804.doc",
+      "bytes": 306688,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "58804_1.doc",
+      "bytes": 61440,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "59322.doc",
+      "bytes": 39936,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "60279.doc",
+      "bytes": 39424,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "61490.doc",
+      "bytes": 31232,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "61586.doc",
+      "bytes": 27648,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "61911.doc",
+      "bytes": 28160,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "64132.doc",
+      "bytes": 237056,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "AIOOB-Tap.doc",
+      "bytes": 57856,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug28627.doc",
+      "bytes": 19968,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug33519.doc",
+      "bytes": 137216,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug34898.doc",
+      "bytes": 19968,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug41898.doc",
+      "bytes": 24064,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug44292.doc",
+      "bytes": 24064,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug44431.doc",
+      "bytes": 98304,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug44603.doc",
+      "bytes": 30208,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug45269.doc",
+      "bytes": 64512,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug45473.doc",
+      "bytes": 24576,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug45877.doc",
+      "bytes": 62464,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug46220.doc",
+      "bytes": 1140736,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug46610_1.doc",
+      "bytes": 27136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug46610_2.doc",
+      "bytes": 28672,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug46610_3.doc",
+      "bytes": 53760,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug46817.doc",
+      "bytes": 17920,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug47286.doc",
+      "bytes": 44544,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug47287.doc",
+      "bytes": 44544,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug47731.doc",
+      "bytes": 898048,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug47742.doc",
+      "bytes": 27136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug47958.doc",
+      "bytes": 679936,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug48065.doc",
+      "bytes": 28160,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug48075.doc",
+      "bytes": 35840,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug49820.doc",
+      "bytes": 23552,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug49908.doc",
+      "bytes": 23040,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug49919.doc",
+      "bytes": 28672,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug49933.doc",
+      "bytes": 33280,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug50075.doc",
+      "bytes": 55296,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug50936_1.doc",
+      "bytes": 118272,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug50936_2.doc",
+      "bytes": 93184,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug50936_3.doc",
+      "bytes": 624640,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug50955.doc",
+      "bytes": 603136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug51604.doc",
+      "bytes": 26624,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug51686.doc",
+      "bytes": 32768,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug51834.doc",
+      "bytes": 47104,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug51890.doc",
+      "bytes": 44544,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug51944.doc",
+      "bytes": 27648,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug52032_1.doc",
+      "bytes": 41472,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug52032_2.doc",
+      "bytes": 218112,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug52032_3.doc",
+      "bytes": 91136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug52311.doc",
+      "bytes": 32768,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug52583.doc",
+      "bytes": 26112,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug53182.doc",
+      "bytes": 19968,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug53380_1.doc",
+      "bytes": 103424,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug53380_2.doc",
+      "bytes": 31744,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug53380_3.doc",
+      "bytes": 248320,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug53380_4.doc",
+      "bytes": 34304,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug53453Section.doc",
+      "bytes": 26112,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug60936.doc",
+      "bytes": 6656,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug60942.doc",
+      "bytes": 20480,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug60942b.doc",
+      "bytes": 6144,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Bug61268.doc",
+      "bytes": 6239232,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "DiffFirstPageHeadFoot.doc",
+      "bytes": 27648,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "FancyFoot.doc",
+      "bytes": 27136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "FloatingPictures.doc",
+      "bytes": 335360,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Fuzzed.doc",
+      "bytes": 335360,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "GaiaTest.doc",
+      "bytes": 135680,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "HeaderFooterProblematic.doc",
+      "bytes": 61440,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "HeaderFooterUnicode.doc",
+      "bytes": 28672,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "HeaderWithMacros.doc",
+      "bytes": 22528,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "ListEntryNoListTable.doc",
+      "bytes": 19456,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Lists.doc",
+      "bytes": 27648,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "MarkAuthorsTable.doc",
+      "bytes": 76800,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "NoHeadFoot.doc",
+      "bytes": 26112,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "PageSpecificHeadFoot.doc",
+      "bytes": 31232,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "PasswordProtected.doc",
+      "bytes": 19968,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Picture_Alternative_Text.doc",
+      "bytes": 26112,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "PngPicture.doc",
+      "bytes": 14336,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "ProblemExtracting.doc",
+      "bytes": 424448,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "SampleDoc.doc",
+      "bytes": 27136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "SimpleHeadThreeColFoot.doc",
+      "bytes": 27136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "SimpleMacro.doc",
+      "bytes": 36864,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "TestBug52372.doc",
+      "bytes": 87040,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "TestChineseProperties.doc",
+      "bytes": 31744,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "TestEditTime.doc",
+      "bytes": 19456,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "TestGermanWord90.doc",
+      "bytes": 19456,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "TestInvertedClassID.doc",
+      "bytes": 92672,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "TestMickey.doc",
+      "bytes": 12288,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "TestNon4ByteBoundary.doc",
+      "bytes": 11776,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "TestRobert_Flaherty.doc",
+      "bytes": 22528,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb",
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "TestSectionDictionary.doc",
+      "bytes": 83456,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "TestShiftJIS.doc",
+      "bytes": 402944,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "TestWriteWellKnown.doc",
+      "bytes": 19968,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "ThreeColFoot.doc",
+      "bytes": 27136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "ThreeColHead.doc",
+      "bytes": 27136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "ThreeColHeadFoot.doc",
+      "bytes": 27136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "WithArtShapes.doc",
+      "bytes": 53760,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Word6.doc",
+      "bytes": 6656,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Word6_sections.doc",
+      "bytes": 6656,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Word6_sections2.doc",
+      "bytes": 15360,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "Word95.doc",
+      "bytes": 102400,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "au.edu.utas.www___data_assets_word_doc_0003_154335_International-Travel-Approval-Request-Form.doc",
+      "bytes": 86528,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "bug65255.doc",
+      "bytes": 27136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "ca.kwsymphony.www_education_School_Concert_Seat_Booking_Form_2011-12.doc",
+      "bytes": 1619457,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "cap.stanford.edu_profiles_viewbiosketch_facultyid=4009&name=m_maciver.doc",
+      "bytes": 47104,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "capitalized.doc",
+      "bytes": 26624,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "clusterfuzz-testcase-POIHWPFFuzzer-5696094627495936.doc",
+      "bytes": 46603,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb",
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "clusterfuzz-testcase-minimized-POIHWPFFuzzer-4892412469968896.doc",
+      "bytes": 335360,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb",
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "clusterfuzz-testcase-minimized-POIHWPFFuzzer-4947285593948160.doc",
+      "bytes": 56832,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb",
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "clusterfuzz-testcase-minimized-POIHWPFFuzzer-4951943183990784.doc",
+      "bytes": 86528,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb",
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "clusterfuzz-testcase-minimized-POIHWPFFuzzer-5050208641482752.doc",
+      "bytes": 56805,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb",
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "clusterfuzz-testcase-minimized-POIHWPFFuzzer-5074346559012864.doc",
+      "bytes": 9729,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb",
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "clusterfuzz-testcase-minimized-POIHWPFFuzzer-5195207308541952.doc",
+      "bytes": 57344,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb",
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "clusterfuzz-testcase-minimized-POIHWPFFuzzer-5418937293340672.doc",
+      "bytes": 9216,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb",
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "clusterfuzz-testcase-minimized-POIHWPFFuzzer-5440721166139392.doc",
+      "bytes": 17936,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb",
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "clusterfuzz-testcase-minimized-POIHWPFFuzzer-5832867957309440.doc",
+      "bytes": 4748,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb",
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "clusterfuzz-testcase-minimized-POIHWPFFuzzer-6610789829836800.doc",
+      "bytes": 39249,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb",
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "cn.orthodox.www_divenbog_APRIL_30-APRIL.DOC",
+      "bytes": 23041,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "documentProperties.doc",
+      "bytes": 9728,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "empty.doc",
+      "bytes": 19456,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "endingnote.doc",
+      "bytes": 9728,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "equation.doc",
+      "bytes": 13824,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "footnote.doc",
+      "bytes": 9728,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "gh-issue-1126.doc",
+      "bytes": 25088,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "header_footer_replace.doc",
+      "bytes": 28160,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "header_image.doc",
+      "bytes": 39936,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "hyperlink.doc",
+      "bytes": 9728,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "innertable.doc",
+      "bytes": 11776,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "lists-margins.doc",
+      "bytes": 10752,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "multimedia.doc",
+      "bytes": 4835840,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "o_kurs.doc",
+      "bytes": 202240,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "ob_is.doc",
+      "bytes": 167936,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "page-break-before.doc",
+      "bytes": 9216,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "page-break.doc",
+      "bytes": 9216,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "pageref.doc",
+      "bytes": 9728,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "parentinvguid.doc",
+      "bytes": 398848,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "password_password_cryptoapi.doc",
+      "bytes": 27136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "password_tika_binaryrc4.doc",
+      "bytes": 22016,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "picture.doc",
+      "bytes": 1448448,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "pictures_escher.doc",
+      "bytes": 120320,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "rasp.doc",
+      "bytes": 38912,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "saved-by-table.doc",
+      "bytes": 65024,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "simple-list.doc",
+      "bytes": 19456,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "simple-table.doc",
+      "bytes": 19456,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "simple-table2.doc",
+      "bytes": 27136,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "simple.doc",
+      "bytes": 19456,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "table-merges.doc",
+      "bytes": 11264,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "test-fields.doc",
+      "bytes": 30720,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "test.doc",
+      "bytes": 32768,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "test2.doc",
+      "bytes": 19968,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "testCroppedPictures.doc",
+      "bytes": 201728,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "testPictures.doc",
+      "bytes": 315904,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "testRangeDelete.doc",
+      "bytes": 104448,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "testRangeInsertion.doc",
+      "bytes": 104448,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "testRangeReplacement.doc",
+      "bytes": 104448,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "two_images.doc",
+      "bytes": 24064,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "vector_image.doc",
+      "bytes": 24064,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "watermark.doc",
+      "bytes": 20480,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "word2.doc",
+      "bytes": 14662,
+      "license": "Apache-2.0",
+      "features": [
+        "malformed_or_adversarial"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "word95err.doc",
+      "bytes": 33280,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "word_with_embeded.doc",
+      "bytes": 117248,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    },
+    {
+      "suite": "apache_poi_doc",
+      "file": "word_with_embeded_ooxml.doc",
+      "bytes": 319488,
+      "license": "Apache-2.0",
+      "features": [
+        "doc_binary_cfb"
+      ]
+    }
+  ]
+}
