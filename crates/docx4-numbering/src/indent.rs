@@ -181,8 +181,10 @@ impl ListOutlineTracker {
             .unwrap_or((lvl as i8) + 1);
         let skipped_levels = self.collect_skipped_levels(prev_lvl, lvl);
 
-        for deeper in ((lvl as usize) + 1)..9 {
-            self.sibling_counts[deeper] = 0;
+        let start = (lvl as usize) + 1;
+        for (offset, slot) in self.sibling_counts[start..9].iter_mut().enumerate() {
+            let deeper = start + offset;
+            *slot = 0;
             self.active_mask &= !(1u16 << deeper);
         }
         self.sibling_counts[lvl as usize] += 1;

@@ -337,11 +337,13 @@ fn reset_deeper_levels(
     abs: &AbstractNum,
     overrides: &BTreeMap<u8, LevelOverride>,
 ) {
-    for deeper in ((clamped_lvl as usize) + 1)..9 {
+    let start = (clamped_lvl as usize) + 1;
+    for (offset, level) in abs.levels[start..9].iter().enumerate() {
+        let deeper = start + offset;
         let deeper_restart = overrides
             .get(&(deeper as u8))
             .and_then(|o| o.level_def_override.as_ref().and_then(|l| l.lvl_restart))
-            .or_else(|| abs.levels[deeper].as_ref().and_then(|l| l.lvl_restart));
+            .or_else(|| level.as_ref().and_then(|l| l.lvl_restart));
         let should_reset = match deeper_restart {
             Some(0) => false,
             Some(r) => clamped_lvl < r,
