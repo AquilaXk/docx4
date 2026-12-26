@@ -22,6 +22,12 @@ pub mod sprm_extended;
 mod tables_notes_fields;
 pub mod word95_dop;
 pub mod word95_legacy;
+pub mod writer;
+
+pub use writer::{
+    convert_docx_to_doc_bytes, convert_docx_to_doc_bytes_with_limits, write_doc_bytes,
+    DocWriteLimits,
+};
 
 use crate::bookmarks_fields_shapes::{
     parse_all_sections, parse_bookmarks, parse_document_summary_stream,
@@ -66,6 +72,7 @@ pub enum DocBinError {
     InvalidPasswordVerifier,
     PieceTable(&'static str),
     Bridge(String),
+    WriteLimitExceeded(&'static str),
 }
 
 impl std::fmt::Display for DocBinError {
@@ -79,6 +86,7 @@ impl std::fmt::Display for DocBinError {
             Self::InvalidPasswordVerifier => write!(f, "invalid CFBF binary password verifier"),
             Self::PieceTable(msg) => write!(f, "piece table error: {}", msg),
             Self::Bridge(msg) => write!(f, "docbin bridge error: {}", msg),
+            Self::WriteLimitExceeded(msg) => write!(f, "doc write limit exceeded: {}", msg),
         }
     }
 }

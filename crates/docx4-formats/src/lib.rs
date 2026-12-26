@@ -75,7 +75,7 @@ impl From<docx4_omml::MathMlError> for FormatError {
 }
 
 use docx4_crypto::{decrypt_office_package, is_encrypted_office_package};
-use docx4_docbin::convert_doc_to_docx_bytes;
+use docx4_docbin::{convert_doc_to_docx_bytes, convert_docx_to_doc_bytes};
 use docx4_opc::{
     docx_zip_to_flat_opc_xml, docx_zip_to_wordml_2003_xml, flat_opc_xml_to_docx_zip,
     wordml_2003_xml_to_docx_zip,
@@ -372,9 +372,8 @@ fn export_from_docx_bytes_inner(
             let sheet = first_table_as_sheet(docx_bytes)?;
             Ok(write_ods_single_sheet(&sheet))
         }
-        DocumentFormat::LegacyDoc => {
-            Err("Legacy binary .doc write is unsupported; export to .docx or .rtf".to_string())
-        }
+        DocumentFormat::LegacyDoc => convert_docx_to_doc_bytes(docx_bytes)
+            .map_err(|e| format!("Legacy .doc export error: {e}")),
     }
 }
 
