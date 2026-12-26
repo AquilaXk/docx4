@@ -3,15 +3,17 @@
 # workspace_version: 0.9.0
 # publishable_library_crates: 31
 # publish_false_crates: docx4-cli, docx4-wasm
-# facade_root_exports (docx4): 218
-# total_public_items: 4669
+# facade_root_exports (docx4): 229
+# total_public_items: 4761
 
-## crate docx4 (363 items)
+## crate docx4 (379 items)
 pub fn CowWordDocument::block_mut
 pub fn CowWordDocument::from_document
 pub fn Docx::add_footer
 pub fn Docx::add_header
 pub fn Docx::apply_custom_xml_data_bindings
+pub fn Docx::bibliography
+pub fn Docx::bibliography_with_limits
 pub fn Docx::build_cost_optimizer
 pub fn Docx::build_multi_story_context
 pub fn Docx::build_secondary_index
@@ -26,6 +28,7 @@ pub fn Docx::ensure_endnotes_mut
 pub fn Docx::ensure_footnotes_mut
 pub fn Docx::ensure_numbering_mut
 pub fn Docx::execute_query
+pub fn Docx::execute_tabular_mail_merge
 pub fn Docx::export_pdf_bytes
 pub fn Docx::export_pdf_bytes_with_mode
 pub fn Docx::font_families
@@ -51,8 +54,10 @@ pub fn Docx::save_flat_opc_xml
 pub fn Docx::save_strict_bytes
 pub fn Docx::save_wordml_2003_xml
 pub fn Docx::sdt_controls
+pub fn Docx::set_bibliography
 pub fn Docx::sync_dirty_parts_to_package
 pub fn Docx::to_strict_ooxml_bytes
+pub fn Docx::update_citations_and_bibliography
 pub fn Docx::validate_bytes
 pub fn Docx::validate_bytes_with_profile
 pub fn Docx::vml_shapes
@@ -120,6 +125,12 @@ pub use AccessPathKind = docx4_query::AccessPathKind
 pub use Affine2D = docx4_units::Affine2D
 pub use ArrowEndSpec = docx4_drawing::ArrowEndSpec
 pub use ArrowHeadKind = docx4_drawing::ArrowHeadKind
+pub use BibliographyCatalog = docx4_fields::BibliographyCatalog
+pub use BibliographyError = docx4_fields::BibliographyError
+pub use BibliographyLimits = docx4_fields::BibliographyLimits
+pub use BibliographyPerson = docx4_fields::BibliographyPerson
+pub use BibliographySource = docx4_fields::BibliographySource
+pub use BibliographyStyle = docx4_fields::BibliographyStyle
 pub use BitChunk64 = docx4_units::BitChunk64
 pub use Block = docx4_model::Block
 pub use BlockSdt = docx4_model::BlockSdt
@@ -143,6 +154,7 @@ pub use ContentTypesManifest = docx4_opc::ContentTypesManifest
 pub use CostModel = docx4_query::CostModel
 pub use CustomPathCmd = docx4_drawing::CustomPathCmd
 pub use CustomSubPath = docx4_drawing::CustomSubPath
+pub use DEFAULT_MAX_MAIL_MERGE_RECORDS = fields_merge::DEFAULT_MAX_MAIL_MERGE_RECORDS
 pub use DashPatternBits = docx4_units::DashPatternBits
 pub use DecodedImage = docx4_image::DecodedImage
 pub use DocQueryOptimizer = docx4_query::DocQueryOptimizer
@@ -275,6 +287,7 @@ pub use StyleSheet = docx4_style::StyleSheet
 pub use SymbolInterner = docx4_units::SymbolInterner
 pub use Table = docx4_model::Table
 pub use TableBuilder = dx_sdk::TableBuilder
+pub use TabularMailMergeResult = fields_merge::TabularMailMergeResult
 pub use TessellatedContour = docx4_drawing::TessellatedContour
 pub use TextboxPayload = docx4_drawing::TextboxPayload
 pub use TextboxVAnchor = docx4_drawing::TextboxVAnchor
@@ -302,6 +315,7 @@ pub use decode_jpeg = docx4_image::decode_jpeg
 pub use decode_metafile = docx4_metafile::decode_metafile
 pub use decode_png = docx4_image::decode_png
 pub use default_heading_props = dx_sdk::default_heading_props
+pub use execute_tabular_mail_merge_doc = fields_merge::execute_tabular_mail_merge_doc
 pub use export_arc_pages_to_pdf = docx4_pdf::export_arc_pages_to_pdf
 pub use export_pages_to_pdf = docx4_pdf::export_pages_to_pdf
 pub use extract_omml_plain_tokens = docx4_omml::extract_omml_plain_tokens
@@ -315,6 +329,7 @@ pub use parse_chart_space_xml = docx4_chart::parse_chart_space_xml
 pub use parse_drawing_scene = docx4_drawing::parse_drawing_scene
 pub use parse_omath_expr = docx4_omml::parse_omath_expr
 pub use parse_omath_para = docx4_omml::parse_omath_para
+pub use parse_ooxml_sources_xml = docx4_fields::parse_ooxml_sources_xml
 pub use parse_selector = docx4_query::parse_selector
 pub use parse_smartart_dgm_data_model = docx4_drawing::parse_smartart_dgm_data_model
 pub use parse_smartart_dsp_drawing = docx4_drawing::parse_smartart_dsp_drawing
@@ -365,6 +380,7 @@ pub use prelude::validate_docx_bytes = crate::validate_docx_bytes
 pub use render_page_to_svg = docx4_render::render_page_to_svg
 pub use resolve_paragraph_bidi = docx4_shaping::bidi_uax9::resolve_paragraph_bidi
 pub use selection_visual_rects = docx4_layout::selection_visual_rects
+pub use serialize_ooxml_sources_xml = docx4_fields::serialize_ooxml_sources_xml
 pub use sin_cos_ooxml_60k_q16 = docx4_units::sin_cos_ooxml_60k_q16
 pub use sniff_metafile_format = docx4_metafile::sniff_metafile_format
 pub use solve_linear_ols = docx4_chart::solve_linear_ols
@@ -669,7 +685,7 @@ pub use verify_document_protection_password = doc_protect::verify_document_prote
 pub use verify_document_protection_password_with_policy = doc_protect::verify_document_protection_password_with_policy
 pub use verify_xml_signature = xmldsig::verify_xml_signature
 
-## crate docx4-docbin (199 items)
+## crate docx4-docbin (213 items)
 pub const codepage_sbcs::CP1250_HIGH
 pub const codepage_sbcs::CP1251_HIGH
 pub const codepage_sbcs::CP1252_HIGH
@@ -697,7 +713,7 @@ pub const codepage_sbcs::KOI8_R_HIGH
 pub const codepage_sbcs::MAC_CENTRAL_EUR_HIGH
 pub const codepage_sbcs::MAC_CYRILLIC_HIGH
 pub const codepage_sbcs::MAC_ROMAN_HIGH
-pub enum DocBinError #[non_exhaustive] { Bridge, Cfb, EncryptedPasswordRequired, Fib, InvalidPasswordVerifier, PieceTable }
+pub enum DocBinError #[non_exhaustive] { Bridge, Cfb, EncryptedPasswordRequired, Fib, InvalidPasswordVerifier, PieceTable, WriteLimitExceeded }
 pub enum bookmarks_fields_shapes::DocFieldKind { Date, Embed, Eq, Hyperlink, If, IncludePicture, Link, MergeField, NumPages, Other, Page, PageRef, Ref, Seq, StyleRef, Symbol, Time, Toc }
 pub enum bridge::LegacyDocEncryption { None, Office97Rc4, XorObfuscation }
 pub enum crypto_rc4::DocEncryptionScheme { BinaryRc4, CryptoApiRc4, None, Unsupported, XorObfuscation }
@@ -799,6 +815,14 @@ pub fn word95_legacy::parse_tdef_table10_cells
 pub fn word95_legacy::parse_word95_dop_details
 pub fn word95_legacy::parse_word95_grpprl
 pub fn word95_legacy::resolve_word95_codepage
+pub fn writer::DocWriteLimits::new
+pub fn writer::DocWriteLimits::with_max_output_bytes
+pub fn writer::DocWriteLimits::with_max_paragraphs
+pub fn writer::DocWriteLimits::with_max_tables
+pub fn writer::DocWriteLimits::with_max_text_units
+pub fn writer::convert_docx_to_doc_bytes
+pub fn writer::convert_docx_to_doc_bytes_with_limits
+pub fn writer::write_doc_bytes
 pub mod bookmarks_fields_shapes
 pub mod bridge
 pub mod codepage_cjk
@@ -813,6 +837,7 @@ pub mod sprm
 pub mod sprm_extended
 pub mod word95_dop
 pub mod word95_legacy
+pub mod writer
 pub static codepage_cjk::CP932_DBCS_MAP
 pub static codepage_cjk::CP936_DBCS_MAP
 pub static codepage_cjk::CP949_DBCS_MAP
@@ -868,7 +893,12 @@ pub struct word95_dop::WordDopSummary { default_tab_width_twip, facing_pages, tr
 pub struct word95_legacy::Word95Diagnostic { ccp_text, dop, has_clx, is_complex, is_far_east, is_mac, n_fib, w_ident }
 pub struct word95_legacy::Word95DopDetails { auto_hyphenate, char_count, default_tab_twip, endnote_position, facing_pages, footnote_position, footnote_restart, page_count, para_count, revision_count, track_revisions, widow_control, word_count }
 pub struct word95_legacy::Word95Sprm { opcode, operand }
+pub struct writer::DocWriteLimits #[non_exhaustive] { max_output_bytes, max_paragraphs, max_tables, max_text_units }
+pub use DocWriteLimits = writer::DocWriteLimits
 pub use cfb = docx4_cfb
+pub use convert_docx_to_doc_bytes = writer::convert_docx_to_doc_bytes
+pub use convert_docx_to_doc_bytes_with_limits = writer::convert_docx_to_doc_bytes_with_limits
+pub use write_doc_bytes = writer::write_doc_bytes
 
 ## crate docx4-drawing (104 items)
 pub enum ArrowEndSize { Large, Medium, Small }
@@ -1137,9 +1167,14 @@ pub use tokenize_for_compare = compare_combine::tokenize_for_compare
 pub use validate_macro = macro_engine::validate_macro
 pub use wcag_contrast_ratio = accessibility::wcag_contrast_ratio
 
-## crate docx4-fields (63 items)
+## crate docx4-fields (98 items)
+pub const bibliography::BIBLIOGRAPHY_FIELD_NAMES
+pub const bibliography::BIBLIOGRAPHY_NAMESPACE
+pub const bibliography::BIBLIOGRAPHY_SOURCE_TYPES
 pub enum FieldFormatSwitch { Arabic, FirstCap, KoreanGanada, LowerAlpha, LowerRoman, LowerText, None, Ordinal, TitleCase, UpperAlpha, UpperRoman, UpperText }
-pub enum FieldKind { Ask, Author, Citation, Comments, CreateDate, Date, DocProperty, FileName, Formula, Hyperlink, If, Index, Keywords, MergeField, Next, NextIf, NumChars, NumPages, NumWords, Page, PageRef, PrintDate, Ref, SaveDate, Section, SectionPages, Seq, Set, SkipIf, StyleRef, Subject, Time, Title, Toc, Unknown, Xe }
+pub enum FieldKind { Ask, Author, Bibliography, Citation, Comments, CreateDate, Date, DocProperty, FileName, Formula, Hyperlink, If, Index, Keywords, MergeField, Next, NextIf, NumChars, NumPages, NumWords, Page, PageRef, PrintDate, Ref, SaveDate, Section, SectionPages, Seq, Set, SkipIf, StyleRef, Subject, Time, Title, Toc, Unknown, Xe }
+pub enum bibliography::BibliographyError #[non_exhaustive] { InvalidXml, NotSourcesRoot, XmlSizeExceeded }
+pub enum bibliography::BibliographyStyle #[non_exhaustive] { Apa, Chicago, Ieee, Mla }
 pub enum datetime::DateTimePictureToken { AmPmLower, AmPmUpper, ApLower, ApUpper, Day1, Day2, Hour12, Hour12Pad, Hour24, Hour24Pad, Literal, Minute1, Minute2, Month1, Month2, MonthAbbr, MonthFull, Second1, Second2, WeekdayAbbr, WeekdayFull, Year2, Year4 }
 pub fn FieldEvalContext::current_merge_value
 pub fn FieldEvalContext::evaluate
@@ -1147,6 +1182,20 @@ pub fn FieldEvalContext::new
 pub fn FieldEvalContext::reset_sequences
 pub fn ParsedField::from_ast
 pub fn ParsedField::parse
+pub fn bibliography::BibliographyCatalog::find_source
+pub fn bibliography::BibliographyCatalog::format_bibliography_entries
+pub fn bibliography::BibliographyCatalog::format_citation
+pub fn bibliography::BibliographyCatalog::format_entry
+pub fn bibliography::BibliographyLimits::new
+pub fn bibliography::BibliographyLimits::with_max_sources
+pub fn bibliography::BibliographyLimits::with_max_xml_bytes
+pub fn bibliography::BibliographySource::field
+pub fn bibliography::BibliographySource::sort_key
+pub fn bibliography::BibliographyStyle::from_name
+pub fn bibliography::BibliographyStyle::selected_style_path
+pub fn bibliography::BibliographyStyle::style_name
+pub fn bibliography::parse_ooxml_sources_xml
+pub fn bibliography::serialize_ooxml_sources_xml
 pub fn datetime::DateTimePicture::format
 pub fn datetime::DateTimePicture::parse
 pub fn datetime::FieldDateTime::from_unix_secs
@@ -1161,12 +1210,26 @@ pub fn datetime::format_datetime_picture
 pub fn datetime::is_leap_year
 pub fn datetime::set_host_clock_unix_secs
 pub fn tokenize_field_instruction
+pub mod bibliography
 pub mod datetime
-pub struct FieldEvalContext { ask_responses, bookmark_pages, bookmark_texts, citations, create_datetime, current_datetime, current_page_1based, current_section_1based, current_section_pages, doc_author, doc_comments, doc_file_name, doc_file_path, doc_keywords, doc_num_chars, doc_num_words, doc_properties, doc_subject, doc_title, fixed_iso_date, index_entries, merge_field_aliases, merge_record_index, merge_record_skipped, merge_records, print_datetime, save_datetime, seq_counters, style_ref_texts, table_grid, toc_captions, toc_headings, total_pages }
+pub struct FieldEvalContext { ask_responses, bibliography, bookmark_pages, bookmark_texts, citations, cited_tags, create_datetime, current_datetime, current_page_1based, current_section_1based, current_section_pages, doc_author, doc_comments, doc_file_name, doc_file_path, doc_keywords, doc_num_chars, doc_num_words, doc_properties, doc_subject, doc_title, fixed_iso_date, index_entries, merge_field_aliases, merge_record_index, merge_record_skipped, merge_records, print_datetime, save_datetime, seq_counters, style_ref_texts, table_grid, toc_captions, toc_headings, total_pages }
 pub struct ParsedField { ast, dirty_mask, format_switches, kind, numeric_picture, raw_instruction }
 pub struct TocHeadingEntry { bookmark_anchor, outline_level, page_number_1based, title }
+pub struct bibliography::BibliographyCatalog { dropped_fields, dropped_sources, sources, style }
+pub struct bibliography::BibliographyLimits #[non_exhaustive] { max_authors, max_field_chars, max_name_chars, max_sources, max_tag_chars, max_xml_bytes }
+pub struct bibliography::BibliographyPerson { first, last, middle }
+pub struct bibliography::BibliographySource { authors, corporate, fields, source_type, tag }
 pub struct datetime::DateTimePicture { tokens }
 pub struct datetime::FieldDateTime { day, hour, minute, month, second, year }
+pub use BIBLIOGRAPHY_FIELD_NAMES = bibliography::BIBLIOGRAPHY_FIELD_NAMES
+pub use BIBLIOGRAPHY_NAMESPACE = bibliography::BIBLIOGRAPHY_NAMESPACE
+pub use BIBLIOGRAPHY_SOURCE_TYPES = bibliography::BIBLIOGRAPHY_SOURCE_TYPES
+pub use BibliographyCatalog = bibliography::BibliographyCatalog
+pub use BibliographyError = bibliography::BibliographyError
+pub use BibliographyLimits = bibliography::BibliographyLimits
+pub use BibliographyPerson = bibliography::BibliographyPerson
+pub use BibliographySource = bibliography::BibliographySource
+pub use BibliographyStyle = bibliography::BibliographyStyle
 pub use CellRef = formula::CellRef
 pub use DateTimePicture = datetime::DateTimePicture
 pub use DateTimePictureToken = datetime::DateTimePictureToken
@@ -1200,6 +1263,8 @@ pub use format_formula_number = formula::format_formula_number
 pub use format_numeric_picture = numeric_picture::format_numeric_picture
 pub use is_leap_year = datetime::is_leap_year
 pub use parse_format_switch_token = parser::parse_format_switch_token
+pub use parse_ooxml_sources_xml = bibliography::parse_ooxml_sources_xml
+pub use serialize_ooxml_sources_xml = bibliography::serialize_ooxml_sources_xml
 pub use wildcard_eq = evaluator::wildcard_eq
 
 ## crate docx4-flate (9 items)
@@ -1213,7 +1278,7 @@ pub use deflate_zlib = deflate::deflate_zlib
 pub use inflate_raw_bounded = deflate::inflate_raw_bounded
 pub use inflate_zlib_bounded = deflate::inflate_zlib_bounded
 
-## crate docx4-formats (248 items)
+## crate docx4-formats (271 items)
 pub const json_ast::JSON_AST_SCHEMA_VERSION
 pub enum DocumentFormat { Csv, Docx, FlatOpc, Fodt, Html, Latex, LegacyDoc, Markdown, MathMl, Mht, Ods, Odt, PlainText, Rtf, Tsv, WordMl2003, Xlsx }
 pub enum FormatError #[non_exhaustive] { Codec }
@@ -1292,6 +1357,10 @@ pub fn odf_enhanced::parse_odf_meta_xml
 pub fn odf_enhanced::parse_odf_style_map_with_inheritance
 pub fn odf_enhanced::parse_odt_enhanced
 pub fn odf_enhanced::serialize_odf_meta_xml
+pub fn odf_rich::export_docx_to_odt_rich
+pub fn odf_rich::format_odf_draw_transform
+pub fn odf_rich::import_odt_rich_to_docx
+pub fn odf_rich::parse_odf_draw_transform
 pub fn parse_auxiliary_format_metadata
 pub fn rtf::export_docx_to_rtf_bytes
 pub fn rtf::import_rtf_bytes_to_docx
@@ -1299,6 +1368,7 @@ pub fn rtf_enhanced::export_docx_to_rtf_enhanced
 pub fn rtf_enhanced::export_ir_to_rtf_enhanced
 pub fn rtf_enhanced::fcharset_to_codepage
 pub fn rtf_enhanced::import_rtf_with_limits
+pub fn rtf_enhanced::parse_rtf_document
 pub fn rtf_enhanced::parse_rtf_to_ir
 pub fn sheet_datasource::TabularSheet::record_maps
 pub fn sheet_datasource::parse_delimited_sheet
@@ -1309,6 +1379,7 @@ pub fn sheet_datasource::write_ods_single_sheet
 pub fn sheet_datasource::write_xlsx_single_sheet
 pub fn sniff_document_format
 pub fn txt_encoding::decode_plain_text_bytes
+pub fn txt_encoding::decode_plain_text_strict
 pub fn txt_encoding::decode_with_encoding
 pub fn txt_encoding::encode_with_encoding
 pub fn txt_encoding::export_docx_to_txt_bytes
@@ -1328,6 +1399,7 @@ pub mod ir
 pub mod json_ast
 pub mod markdown_enhanced
 pub mod odf_enhanced
+pub mod odf_rich
 pub mod rtf
 pub mod rtf_enhanced
 pub mod sheet_datasource
@@ -1352,6 +1424,8 @@ pub struct odf_enhanced::OdfLimits { max_entries, max_repeated_cells, max_xml_by
 pub struct odf_enhanced::OdfMetadata { creation_date, creator, description, keywords, subject, title }
 pub struct odf_enhanced::ParsedOdfPackage { headers_footers, ir, list_styles_ordered, metadata }
 pub struct odf_enhanced::ResolvedOdfStyle { align, bold, color_hex, font_size_hps, is_monospace, italic, parent, strike, underline }
+pub struct rtf_enhanced::ParsedRtfDocument { annotations, font_table, image_dims_twip, ir, span_fonts }
+pub struct rtf_enhanced::RtfAnnotation { author, block_index, id, text }
 pub struct rtf_enhanced::RtfBoxStyle { border_bottom, border_left, border_right, border_top, fill_color_hex }
 pub struct rtf_enhanced::RtfFontDef { charset, codepage, id, is_monospace, name }
 pub struct rtf_enhanced::RtfLimits { max_bin_bytes, max_blocks, max_group_depth, max_images, max_input_bytes }
@@ -1383,18 +1457,25 @@ pub use OdfLimits = odf_enhanced::OdfLimits
 pub use OdfMetadata = odf_enhanced::OdfMetadata
 pub use ParsedGfmDocument = markdown_enhanced::ParsedGfmDocument
 pub use ParsedOdfPackage = odf_enhanced::ParsedOdfPackage
+pub use ParsedRtfDocument = rtf_enhanced::ParsedRtfDocument
 pub use PlainTextExportOptions = txt_encoding::PlainTextExportOptions
 pub use PlainTextLimits = txt_encoding::PlainTextLimits
 pub use PlainTextTableStyle = txt_encoding::PlainTextTableStyle
 pub use RichSpan = ir::RichSpan
+pub use RtfAnnotation = rtf_enhanced::RtfAnnotation
+pub use RtfBoxStyle = rtf_enhanced::RtfBoxStyle
 pub use RtfError = rtf_enhanced::RtfError
+pub use RtfFontDef = rtf_enhanced::RtfFontDef
 pub use RtfLimits = rtf_enhanced::RtfLimits
 pub use TabularSheet = sheet_datasource::TabularSheet
 pub use TextEncoding = txt_encoding::TextEncoding
 pub use decode_plain_text_bytes = txt_encoding::decode_plain_text_bytes
+pub use decode_plain_text_strict = txt_encoding::decode_plain_text_strict
+pub use decode_with_encoding = txt_encoding::decode_with_encoding
 pub use docx_bytes_to_flat_opc_package = flat_opc::docx_bytes_to_flat_opc_package
 pub use docx_bytes_to_flat_opc_xml = flat_opc::docx_bytes_to_flat_opc_xml
 pub use docx_bytes_to_ir = ir::docx_bytes_to_ir
+pub use encode_with_encoding = txt_encoding::encode_with_encoding
 pub use export_docx_to_encrypted_odt_bytes = odf::export_docx_to_encrypted_odt_bytes
 pub use export_docx_to_fodt_xml = odf::export_docx_to_fodt_xml
 pub use export_docx_to_gfm_enhanced = markdown_enhanced::export_docx_to_gfm_enhanced
@@ -1407,15 +1488,18 @@ pub use export_docx_to_mathml_bytes = latex_tex::export_docx_to_mathml_bytes
 pub use export_docx_to_mht_bytes = html_mht::export_docx_to_mht_bytes
 pub use export_docx_to_odt_bytes = odf::export_docx_to_odt_bytes
 pub use export_docx_to_odt_enhanced = odf_enhanced::export_docx_to_odt_enhanced
+pub use export_docx_to_odt_rich = odf_rich::export_docx_to_odt_rich
 pub use export_docx_to_rtf_bytes = rtf::export_docx_to_rtf_bytes
 pub use export_docx_to_rtf_enhanced = rtf_enhanced::export_docx_to_rtf_enhanced
 pub use export_docx_to_txt_bytes = txt_encoding::export_docx_to_txt_bytes
 pub use export_docx_to_txt_with_options = txt_encoding::export_docx_to_txt_with_options
 pub use export_ir_to_html5_enhanced = html_css_enhanced::export_ir_to_html5_enhanced
 pub use export_ir_to_rtf_enhanced = rtf_enhanced::export_ir_to_rtf_enhanced
+pub use fcharset_to_codepage = rtf_enhanced::fcharset_to_codepage
 pub use flat_opc_package_to_docx_bytes = flat_opc::flat_opc_package_to_docx_bytes
 pub use flat_opc_xml_to_docx_bytes = flat_opc::flat_opc_xml_to_docx_bytes
 pub use flat_opc_xml_to_ir = flat_opc::flat_opc_xml_to_ir
+pub use format_odf_draw_transform = odf_rich::format_odf_draw_transform
 pub use import_fodt_xml_to_docx = odf::import_fodt_xml_to_docx
 pub use import_html_bytes_to_docx = html_mht::import_html_bytes_to_docx
 pub use import_html_with_limits = html_css_enhanced::import_html_with_limits
@@ -1426,6 +1510,7 @@ pub use import_markdown_with_limits = markdown_enhanced::import_markdown_with_li
 pub use import_mathml_bytes_to_docx = latex_tex::import_mathml_bytes_to_docx
 pub use import_mht_bytes_to_docx = html_mht::import_mht_bytes_to_docx
 pub use import_odt_bytes_to_docx = odf::import_odt_bytes_to_docx
+pub use import_odt_rich_to_docx = odf_rich::import_odt_rich_to_docx
 pub use import_odt_with_limits = odf_enhanced::import_odt_with_limits
 pub use import_rtf_bytes_to_docx = rtf::import_rtf_bytes_to_docx
 pub use import_rtf_with_limits = rtf_enhanced::import_rtf_with_limits
@@ -1443,8 +1528,10 @@ pub use parse_gfm_enhanced = markdown_enhanced::parse_gfm_enhanced
 pub use parse_json_bytes = json_ast::parse_json_bytes
 pub use parse_json_str = json_ast::parse_json_str
 pub use parse_markdown_with_source_lines = markdown_gfm::parse_markdown_with_source_lines
+pub use parse_odf_draw_transform = odf_rich::parse_odf_draw_transform
 pub use parse_odf_meta_xml = odf_enhanced::parse_odf_meta_xml
 pub use parse_odt_enhanced = odf_enhanced::parse_odt_enhanced
+pub use parse_rtf_document = rtf_enhanced::parse_rtf_document
 pub use parse_rtf_to_ir = rtf_enhanced::parse_rtf_to_ir
 pub use read_ods_sheets = sheet_datasource::read_ods_sheets
 pub use read_xlsx_sheets = sheet_datasource::read_xlsx_sheets
@@ -1457,6 +1544,7 @@ pub use serialize_json_compact = json_ast::serialize_json_compact
 pub use serialize_json_pretty = json_ast::serialize_json_pretty
 pub use sniff_text_encoding = txt_encoding::sniff_text_encoding
 pub use sniff_text_encoding_detailed = txt_encoding::sniff_text_encoding_detailed
+pub use str_display_width = txt_encoding::str_display_width
 pub use validate_html_structure_limits = html_css_enhanced::validate_html_structure_limits
 pub use word_document_to_json_value = json_ast::word_document_to_json_value
 pub use wrap_plain_text_unicode = txt_encoding::wrap_plain_text_unicode
@@ -2696,7 +2784,7 @@ pub use sniff_xml_container_kind = xml_containers::sniff_xml_container_kind
 pub use wordml_2003_xml_to_docx_zip = xml_containers::wordml_2003_xml_to_docx_zip
 pub use zlib_ffi = docx4_flate
 
-## crate docx4-pdf (261 items)
+## crate docx4-pdf (264 items)
 pub const shading_gstate::PdfBlendMode::ALL
 pub const vector_graphics::PdfMatrix::IDENTITY
 pub enum PdfError #[non_exhaustive] { Export }
@@ -2803,6 +2891,7 @@ pub fn outlines::PdfOutlineItem::new_xyz
 pub fn outlines::PdfOutlineItem::total_node_count
 pub fn outlines::auto_extract_headings_from_pages
 pub fn outlines::compile_outline_objects
+pub fn pdf_inspector::inspect_pdf_bytes
 pub fn security_xref::PdfPermissionFlags::forms_only
 pub fn security_xref::PdfPermissionFlags::from_pdf_p_integer
 pub fn security_xref::PdfPermissionFlags::read_only_print_allowed
@@ -2906,6 +2995,7 @@ pub mod imposition
 pub mod links
 pub mod metadata
 pub mod outlines
+pub mod pdf_inspector
 pub mod security_xref
 pub mod shading_gstate
 pub mod subset_cff
@@ -2935,6 +3025,7 @@ pub struct metadata::PdfDocumentMetadata { author, created, creator_tool, emit_x
 pub struct metadata::PdfTimestamp { day, hour, minute, month, second, tz_offset_minutes, year }
 pub struct outlines::CompiledOutlineObject { dict_bytes, obj_id }
 pub struct outlines::PdfOutlineItem { bold, children, color_rgb, dest, italic, open, title }
+pub struct pdf_inspector::ParsedPdfSummary { extracted_unicode_text, font_base_names, has_acroform, has_outlines, has_struct_tree_root, has_viewer_prefs, has_xmp_metadata, image_xobject_count, link_annot_count, object_count, page_object_ids, subset_font_tags, version_header, widget_annot_count, xref_entry_count }
 pub struct security_xref::PdfPermissionFlags { allow_accessibility_extract, allow_assemble_document, allow_copy_extract, allow_fill_forms, allow_high_quality_print, allow_modify_annotations, allow_modify_contents, allow_print }
 pub struct shading_gstate::GradientStopRgb { offset, rgb }
 pub struct shading_gstate::PdfExtGState { alpha_is_shape, blend_mode, fill_alpha, flatness, line_cap, line_join, miter_limit, overprint_fill, overprint_mode, overprint_stroke, stroke_alpha, text_knockout }
@@ -3766,7 +3857,7 @@ pub use table_region_precedence = table_look::table_region_precedence
 pub use topological_style_order = graph::topological_style_order
 pub use validate_style_graph = graph::validate_style_graph
 
-## crate docx4-ttf (257 items)
+## crate docx4-ttf (258 items)
 pub const colr_v1::Affine2x3::IDENTITY
 pub const colr_v1::MAX_COLR_V1_DEPTH
 pub const feature_registry::BCP47_TO_OPENTYPE_LANGSYS
@@ -3837,6 +3928,7 @@ pub fn TrueTypeFont::raw_bytes
 pub fn TrueTypeFont::raw_font_bytes
 pub fn TrueTypeFont::raw_table_bytes
 pub fn TrueTypeFont::resolve_math_stretchy
+pub fn TrueTypeFont::sfnt_offset
 pub fn TrueTypeFont::shape_glyphs
 pub fn TrueTypeFont::word_vertical_twips
 pub fn cff2_eval::cubic_to_quadratics
