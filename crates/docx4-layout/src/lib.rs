@@ -187,7 +187,10 @@ mod table_layout;
 pub use engine_cache::{
     IncrementalLayoutResult, LayoutEngine, SelectionHighlightRect, PARA_CACHE_MAX_ENTRIES,
 };
-pub use font_registry::{DeterministicFontOracle, EmbeddedFontSlot, TrueTypeFontRegistry};
+pub use font_registry::{
+    DeterministicFontOracle, EmbeddedFontSlot, SharedFontDb, SharedFontFace, TrueTypeFontRegistry,
+    MAX_SHARED_FONT_FAMILIES,
+};
 pub use hit_test::{
     caret_visual_rect, hit_test_page, hit_test_page_linear_baseline, selection_visual_rects,
     PageHitIndex, ViewportHitIndex,

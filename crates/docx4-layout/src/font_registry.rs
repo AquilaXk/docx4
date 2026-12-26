@@ -14,6 +14,7 @@ use std::hash::{Hash, Hasher};
 use std::path::Path;
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
+use std::sync::Arc;
 
 /// Style slot for an embedded OpenType/TrueType or `.odttf` font in `word/fontTable.xml`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -45,6 +46,34 @@ pub struct TrueTypeFontRegistry {
     pub east_asia_bold: Option<TrueTypeFont>,
     pub named: BTreeMap<String, TrueTypeFont>,
 }
+
+/// One font face served by a [`SharedFontDb`]: the SFNT/TTC bytes and the
+/// face index inside a collection (`0` for a plain `.ttf`/`.otf`).
+pub type SharedFontFace = (Arc<[u8]>, usize);
+
+/// Host-owned font database injected into layout, raster rendering and PDF
+/// export instead of probing the filesystem.
+///
+/// Implementations are shared across worker threads (`Send + Sync`) and hand
+/// out reference-counted bytes, so registering a face never copies the font
+/// file. Returned bytes are untrusted input: faces that fail SFNT parsing are
+/// skipped.
+pub trait SharedFontDb: Send + Sync {
+    /// Returns the face for `family` in the requested style, if the host has one.
+    fn query_font(&self, family: &str, bold: bool, italic: bool) -> Option<SharedFontFace>;
+
+    /// Returns a fallback face that covers `ch` (for example a Hangul or CJK
+    /// face), used when a document names a family the host does not provide.
+    fn query_fallback(&self, ch: char, bold: bool) -> Option<SharedFontFace> {
+        let _ = (ch, bold);
+        None
+    }
+}
+
+/// Families resolved per [`TrueTypeFontRegistry::register_shared_font_db`] call
+/// are capped so a document naming thousands of fonts cannot force unbounded
+/// host queries.
+pub const MAX_SHARED_FONT_FAMILIES: usize = 512;
 
 /// Resolves Windows system and per-user font directories from environment variables
 /// (`WINDIR`, `SYSTEMROOT`, `LOCALAPPDATA`), using clean platform path joins.
@@ -109,7 +138,6 @@ fn push_ancestor_asset_font_dirs(dirs: &mut Vec<PathBuf>, start: &Path, max_leve
 pub(crate) fn external_font_search_dirs_resolved(
     env_font_dir: Option<&OsStr>,
     current_exe: Option<&Path>,
-    manifest_dir: Option<&Path>,
     current_dir: Option<&Path>,
 ) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
@@ -126,9 +154,6 @@ pub(crate) fn external_font_search_dirs_resolved(
         if let Some(exe_dir) = exe.parent() {
             push_ancestor_asset_font_dirs(&mut dirs, exe_dir, 5);
         }
-    }
-    if let Some(mdir) = manifest_dir {
-        push_ancestor_asset_font_dirs(&mut dirs, mdir, 4);
     }
     if let Some(cwd) = current_dir {
         push_ancestor_asset_font_dirs(&mut dirs, cwd, 4);
@@ -162,18 +187,17 @@ pub(crate) fn external_font_search_dirs_resolved(
     dirs
 }
 
+/// Search roots for the bundled `assets/fonts` set and OS font folders.
+///
+/// Only runtime inputs are consulted (`DOCX4_FONT_DIR`, the executable and
+/// working-directory ancestors, OS font folders); no build-machine path is
+/// baked into the binary.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn external_font_search_dirs() -> Vec<PathBuf> {
     let env_dir = std::env::var_os("DOCX4_FONT_DIR");
     let exe_path = std::env::current_exe().ok();
-    let manifest_path = option_env!("CARGO_MANIFEST_DIR").map(Path::new);
     let cwd_path = std::env::current_dir().ok();
-    external_font_search_dirs_resolved(
-        env_dir.as_deref(),
-        exe_path.as_deref(),
-        manifest_path,
-        cwd_path.as_deref(),
-    )
+    external_font_search_dirs_resolved(env_dir.as_deref(), exe_path.as_deref(), cwd_path.as_deref())
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -219,6 +243,82 @@ pub(crate) fn load_first_ttf(paths: &[PathBuf]) -> Option<TrueTypeFont> {
 }
 
 impl TrueTypeFontRegistry {
+    /// Empty registry that never touches the filesystem or environment.
+    ///
+    /// Fill it with [`register_shared_font_db`](Self::register_shared_font_db),
+    /// [`register_font_bytes`](Self::register_font_bytes) or embedded document
+    /// fonts; glyphs without a face use deterministic fallback metrics.
+    pub fn isolated() -> Self {
+        Self::default()
+    }
+
+    /// Isolated registry populated from a host [`SharedFontDb`] for `families`.
+    pub fn from_shared_font_db<'a>(
+        db: &dyn SharedFontDb,
+        families: impl IntoIterator<Item = &'a str>,
+    ) -> Self {
+        let mut reg = Self::isolated();
+        reg.register_shared_font_db(db, families);
+        reg
+    }
+
+    /// Registers every style the host serves for each of `families` (up to
+    /// [`MAX_SHARED_FONT_FAMILIES`] distinct names) plus Hangul/CJK fallback
+    /// faces, and returns how many faces were added.
+    ///
+    /// Faces land under the same `family`, `family::bold`, `family::italic`
+    /// and `family::bold_italic` keys as embedded document fonts, so exact
+    /// family matches win over generic fallbacks. The first regular face also
+    /// fills an empty Latin default slot.
+    pub fn register_shared_font_db<'a>(
+        &mut self,
+        db: &dyn SharedFontDb,
+        families: impl IntoIterator<Item = &'a str>,
+    ) -> usize {
+        const SLOTS: [(EmbeddedFontSlot, bool, bool); 4] = [
+            (EmbeddedFontSlot::Regular, false, false),
+            (EmbeddedFontSlot::Bold, true, false),
+            (EmbeddedFontSlot::Italic, false, true),
+            (EmbeddedFontSlot::BoldItalic, true, true),
+        ];
+        let parse = |face: SharedFontFace| TrueTypeFont::parse(face.0, face.1).ok();
+        let mut added = 0usize;
+        let mut seen = std::collections::BTreeSet::new();
+        for family in families {
+            let family = family.trim();
+            if family.is_empty() || !seen.insert(family.to_ascii_lowercase()) {
+                continue;
+            }
+            if seen.len() > MAX_SHARED_FONT_FAMILIES {
+                break;
+            }
+            for (slot, bold, italic) in SLOTS {
+                let Some(font) = db.query_font(family, bold, italic).and_then(parse) else {
+                    continue;
+                };
+                if slot == EmbeddedFontSlot::Regular && self.latin_regular.is_none() {
+                    self.latin_regular = Some(font.clone());
+                }
+                self.named
+                    .insert(format!("{}{}", family, slot.key_suffix()), font);
+                added += 1;
+            }
+        }
+        for (bold, slot) in [
+            (false, &mut self.east_asia_regular),
+            (true, &mut self.east_asia_bold),
+        ] {
+            if slot.is_some() {
+                continue;
+            }
+            if let Some(font) = db.query_fallback('\u{AC00}', bold).and_then(parse) {
+                *slot = Some(font);
+                added += 1;
+            }
+        }
+        added
+    }
+
     pub fn from_font_dir(dir: &Path) -> Self {
         Self::load_with_optional_dir(Some(dir))
     }

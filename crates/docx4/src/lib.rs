@@ -123,7 +123,7 @@ pub use docx4_layout::{
     EmbeddedFontSlot, HitContainerTag, IncrementalLayoutResult, LayoutCaretHit, LayoutEngine,
     MarkupViewMode, MultiStoryContext, PageDisplayList, PageHitIndex, PlacedChartHit,
     PlacedChartRef, PlacedMathBoxRef, PlacedShapeHit, PlacedVectorShapeRef, SelectionHighlightRect,
-    TrueTypeFontRegistry, ViewportHitIndex,
+    SharedFontDb, SharedFontFace, TrueTypeFontRegistry, ViewportHitIndex, MAX_SHARED_FONT_FAMILIES,
 };
 pub use docx4_model::{
     Block, BlockSdt, CellVAlign, ColumnLayoutSpec, CommentsStory, DocumentSettings, DrawingHAlign,
@@ -1066,6 +1066,68 @@ impl Docx {
                 .or_else(|| self.package.load_comments(&lim).ok().flatten());
         }
         ctx
+    }
+
+    /// Font family names the document asks for: `word/fontTable.xml` entries,
+    /// theme major/minor fonts, and `w:rFonts` on document defaults and styles
+    /// (sorted, de-duplicated). Hosts use this to answer [`SharedFontDb`]
+    /// queries up front.
+    pub fn font_families(&self) -> Vec<String> {
+        let mut out = std::collections::BTreeSet::new();
+        let mut push_slots = |slots: &Option<docx4_model::FontSlots>| {
+            if let Some(s) = slots {
+                for name in [&s.ascii, &s.h_ansi, &s.east_asia, &s.cs]
+                    .into_iter()
+                    .flatten()
+                {
+                    out.insert(name.clone());
+                }
+            }
+        };
+        push_slots(&self.styles.doc_default_r.fonts);
+        for def in self.styles.styles.values() {
+            push_slots(&def.r_pr.fonts);
+        }
+        let theme = &self.styles.theme_fonts;
+        for name in [
+            &theme.major_latin,
+            &theme.major_east_asia,
+            &theme.minor_latin,
+            &theme.minor_east_asia,
+        ] {
+            out.insert(name.clone());
+        }
+        let main_part = self.package.main_document_part_name();
+        let font_table_part = find_related_part_path(&self.package, &main_part, "/fontTable")
+            .unwrap_or_else(|| "word/fontTable.xml".to_string());
+        if let Some(ft) = self
+            .package
+            .part_bytes(&font_table_part)
+            .and_then(|b| docx4_xml::parse_xml_bytes(b, &XmlLimits::default()).ok())
+        {
+            for font_el in ft.root.child_elements() {
+                if font_el.local_name() == "font" {
+                    if let Some(name) = font_el.attr("w:name") {
+                        out.insert(name.to_string());
+                    }
+                }
+            }
+        }
+        out.into_iter()
+            .map(|n| n.trim().to_string())
+            .filter(|n| !n.is_empty())
+            .collect()
+    }
+
+    /// Builds a filesystem-free font registry from a host [`SharedFontDb`]
+    /// covering [`font_families`](Self::font_families), plus fonts embedded in
+    /// the package. Pass the result to layout, raster rendering and PDF export.
+    pub fn fonts_from_shared_db(&self, db: &dyn SharedFontDb) -> TrueTypeFontRegistry {
+        let families = self.font_families();
+        let mut reg =
+            TrueTypeFontRegistry::from_shared_font_db(db, families.iter().map(String::as_str));
+        self.load_embedded_fonts_into(&mut reg);
+        reg
     }
 
     /// Loads any embedded TrueType/OpenType or ECMA-376 Part 2 `.odttf` fonts referenced

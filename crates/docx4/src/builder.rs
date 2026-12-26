@@ -18,6 +18,7 @@ pub struct DocxBuilder {
     has_dynamic_body_fields: bool,
     enable_korean_legal_numbering: bool,
     final_cols: Option<(usize, i32, bool)>,
+    field_fonts: Option<TrueTypeFontRegistry>,
 }
 
 impl Default for DocxBuilder {
@@ -40,7 +41,16 @@ impl DocxBuilder {
             has_dynamic_body_fields: false,
             enable_korean_legal_numbering: false,
             final_cols: None,
+            field_fonts: None,
         }
+    }
+
+    /// Uses `fonts` (for example [`TrueTypeFontRegistry::isolated`] filled from a
+    /// host `SharedFontDb`) when `build` lays out the document to resolve
+    /// `PAGE`/`NUMPAGES`/`TOC` fields, instead of probing system font folders.
+    pub fn field_fonts(mut self, fonts: TrueTypeFontRegistry) -> Self {
+        self.field_fonts = Some(fonts);
+        self
     }
 
     /// Constructs a rich multi-element showcase sample builder containing a header,
@@ -1061,8 +1071,15 @@ impl DocxBuilder {
         let zip_bytes = pkg.save()?;
         let mut docx = Docx::open_bytes(&zip_bytes)?;
         if self.has_dynamic_body_fields {
-            let fonts = TrueTypeFontRegistry::load_system_word_compatible_defaults();
-            docx.materialize_dynamic_fields(&fonts)?;
+            let loaded;
+            let fonts = match &self.field_fonts {
+                Some(f) => f,
+                None => {
+                    loaded = TrueTypeFontRegistry::load_system_word_compatible_defaults();
+                    &loaded
+                }
+            };
+            docx.materialize_dynamic_fields(fonts)?;
         }
         Ok(docx)
     }
