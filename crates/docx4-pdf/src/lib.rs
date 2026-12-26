@@ -17,7 +17,7 @@ pub mod imposition;
 pub mod links;
 pub mod metadata;
 pub mod outlines;
-mod pdf_inspector;
+pub mod pdf_inspector;
 pub mod security_xref;
 pub mod shading_gstate;
 pub mod subset_cff;
@@ -423,6 +423,16 @@ fn export_pages_to_pdf_with_report_inner(
     export_page_refs_with_report(&refs, fonts, opts)
 }
 
+type SubsetFontFaceKey = (usize, usize, u16);
+
+fn subset_font_face_key(ttf: &TrueTypeFont) -> SubsetFontFaceKey {
+    (
+        ttf.raw_font_bytes().as_ptr() as usize,
+        ttf.sfnt_offset(),
+        ttf.num_glyphs,
+    )
+}
+
 fn export_page_refs_with_report(
     raw_pages: &[&PageDisplayList],
     fonts: &TrueTypeFontRegistry,
@@ -441,8 +451,8 @@ fn export_page_refs_with_report(
         PdfFontEmbedMode::SubsetFontStream | PdfFontEmbedMode::HybridSubsetWithVectorFallback
     );
 
-    let mut face_collectors: HashMap<usize, FontFaceCollector> = HashMap::new();
-    let mut collector_order: Vec<usize> = Vec::new();
+    let mut face_collectors: HashMap<SubsetFontFaceKey, FontFaceCollector> = HashMap::new();
+    let mut collector_order: Vec<SubsetFontFaceKey> = Vec::new();
     if use_subset_mode {
         for page in &pages {
             for cmd in &page.commands {
@@ -460,8 +470,7 @@ fn export_page_refs_with_report(
                         if let Some(ttf) = ttf_opt {
                             let gid = ttf.glyph_id(ch);
                             if gid != 0 && (ttf.has_glyf_outlines() || ttf.is_cff_font()) {
-                                let key = ttf.raw_font_bytes().as_ptr() as usize
-                                    + (ttf.num_glyphs as usize);
+                                let key = subset_font_face_key(ttf);
                                 let next_idx = face_collectors.len() + 2;
                                 let entry = face_collectors.entry(key).or_insert_with(|| {
                                     collector_order.push(key);
@@ -490,7 +499,7 @@ fn export_page_refs_with_report(
         }
     }
 
-    let mut compiled_subset_maps: HashMap<usize, (String, u32, BTreeMap<char, u16>)> =
+    let mut compiled_subset_maps: HashMap<SubsetFontFaceKey, (String, u32, BTreeMap<char, u16>)> =
         HashMap::new();
     let mut embedded_subset_fonts = 0usize;
 
@@ -1263,7 +1272,7 @@ fn emit_glyph_cluster_cmd(
     stream: &mut String,
     fonts: &TrueTypeFontRegistry,
     embed_mode: PdfFontEmbedMode,
-    subset_maps: &HashMap<usize, (String, u32, BTreeMap<char, u16>)>,
+    subset_maps: &HashMap<SubsetFontFaceKey, (String, u32, BTreeMap<char, u16>)>,
     page_fonts: &mut Vec<(String, u32)>,
     fallback_cmap: &mut UnicodeCMapTable,
     font_family: &str,
@@ -1298,7 +1307,7 @@ fn emit_glyph_cluster_cmd(
             }
             let (ttf_opt, synth_italic) = fonts.resolve_ttf_styled(font_family, bold, italic, ch);
             let matched_sub = ttf_opt.and_then(|ttf| {
-                let key = ttf.raw_font_bytes().as_ptr() as usize + (ttf.num_glyphs as usize);
+                let key = subset_font_face_key(ttf);
                 subset_maps.get(&key).and_then(|(ftag, foid, cmap)| {
                     cmap.get(&ch)
                         .copied()

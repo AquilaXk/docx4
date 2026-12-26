@@ -90,6 +90,7 @@ struct CffParsedMeta {
 #[derive(Clone)]
 pub struct TrueTypeFont {
     data: Arc<[u8]>,
+    sfnt_offset: usize,
     pub units_per_em: u16,
     pub index_to_loc_format: i16,
     pub num_glyphs: u16,
@@ -243,6 +244,7 @@ impl TrueTypeFont {
 
         Ok(Self {
             data,
+            sfnt_offset,
             units_per_em,
             index_to_loc_format,
             num_glyphs,
@@ -359,6 +361,12 @@ impl TrueTypeFont {
         &self.data
     }
 
+    /// Byte offset of this face's SFNT header inside [`Self::raw_font_bytes`]
+    /// (`0` for standalone TTF/OTF files, non-zero per face inside TTC collections).
+    pub fn sfnt_offset(&self) -> usize {
+        self.sfnt_offset
+    }
+
     pub fn is_cff_font(&self) -> bool {
         self.cff_meta.is_some()
     }
@@ -371,32 +379,7 @@ impl TrueTypeFont {
         if self.data.len() < 12 {
             return None;
         }
-        let sfnt_offset = if &self.data[0..4] == b"ttcf" {
-            let num_fonts = read_u32_be(&self.data, 8).ok()? as usize;
-            let mut found = None;
-            for idx in 0..num_fonts {
-                let cand = read_u32_be(&self.data, 12 + idx * 4).ok()? as usize;
-                if cand + 12 <= self.data.len() {
-                    let nt = read_u16_be(&self.data, cand + 4).ok()? as usize;
-                    for ti in 0..nt {
-                        let rec = cand + 12 + ti * 16;
-                        if rec + 16 <= self.data.len() && &self.data[rec..rec + 4] == b"hmtx" {
-                            let off = read_u32_be(&self.data, rec + 8).ok()? as usize;
-                            if off == self.hmtx.offset {
-                                found = Some(cand);
-                                break;
-                            }
-                        }
-                    }
-                }
-                if found.is_some() {
-                    break;
-                }
-            }
-            found.unwrap_or(0)
-        } else {
-            0usize
-        };
+        let sfnt_offset = self.sfnt_offset;
         if sfnt_offset + 12 > self.data.len() {
             return None;
         }
