@@ -46,6 +46,84 @@ fn pure_rust_deflate_and_zlib_roundtrip_all_levels_and_reject_adler32_tampering(
     );
 }
 
+fn stored_entry(name: &str, payload: &[u8]) -> ZipOutEntry {
+    ZipOutEntry {
+        name: String::from(name),
+        method: 0,
+        crc32: docx4_opc::crc32_ieee(payload),
+        uncompressed_len: payload.len() as u64,
+        compressed: payload.to_vec(),
+    }
+}
+
+#[test]
+fn open_rejects_exact_and_ascii_case_insensitive_duplicate_part_names() {
+    let ct = br#"<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>"#;
+    let variants: [(&str, &str); 4] = [
+        ("word/document.xml", "word/document.xml"),
+        ("word/document.xml", "word/Document.xml"),
+        ("word/media/image1.PNG", "WORD/media/image1.png"),
+        ("customXml/item1.xml", "customxml/ITEM1.XML"),
+    ];
+    for (first, second) in variants {
+        let zip = try_write_zip_archive(&[
+            stored_entry("[Content_Types].xml", ct),
+            stored_entry(first, b"<a/>"),
+            stored_entry(second, b"<b/>"),
+        ])
+        .unwrap();
+        for limits in [
+            PackageLimits::default(),
+            PackageLimits::word_reader_compatible(),
+        ] {
+            let err = OpcPackage::open(&zip, &limits).unwrap_err();
+            assert!(
+                matches!(&err, OpcError::DuplicatePartName(name) if name.eq_ignore_ascii_case(second)),
+                "{first} vs {second}: unexpected {err:?}"
+            );
+        }
+    }
+
+    let distinct = try_write_zip_archive(&[
+        stored_entry("[Content_Types].xml", ct),
+        stored_entry("word/document.xml", b"<a/>"),
+        stored_entry("word/document2.xml", b"<b/>"),
+    ])
+    .unwrap();
+    assert_eq!(
+        OpcPackage::open(&distinct, &PackageLimits::default())
+            .unwrap()
+            .entries
+            .len(),
+        3
+    );
+}
+
+#[test]
+fn lenient_salvage_keeps_first_of_case_colliding_entries_with_warning() {
+    use docx4_opc::lenient_recover::{open_package_lenient, RecoveryIssueKind};
+    let zip = try_write_zip_archive(&[
+        stored_entry("word/document.xml", b"<w:document xmlns:w=\"urn:w\"/>"),
+        stored_entry("WORD/DOCUMENT.XML", b"<evil/>"),
+    ])
+    .unwrap();
+    let outcome = open_package_lenient(&zip, &PackageLimits::default()).unwrap();
+    assert!(outcome.used_local_header_salvage);
+    assert_eq!(
+        outcome.package.part_bytes("word/document.xml"),
+        Some(&b"<w:document xmlns:w=\"urn:w\"/>"[..])
+    );
+    assert!(outcome
+        .package
+        .entries
+        .keys()
+        .all(|k| !k.eq_ignore_ascii_case("WORD/DOCUMENT.XML") || k == "word/document.xml"));
+    assert!(outcome
+        .warnings
+        .iter()
+        .any(|w| w.kind == RecoveryIssueKind::DuplicateEntrySkipped));
+}
+
 #[test]
 fn word_reader_compatible_allows_https_images_but_blocks_file_unc_and_template_ssrf() {
     let limits = XmlLimits::default();

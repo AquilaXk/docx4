@@ -484,6 +484,10 @@ impl OpcPackage {
     pub fn open(zip_bytes: &[u8], limits: &PackageLimits) -> Result<Self, OpcError> {
         let raw_entries = zip_codec::read_zip_archive(zip_bytes, limits)?;
         let mut entries = BTreeMap::new();
+        // OPC part names are compared ASCII case-insensitively (ECMA-376 Part 2
+        // §6.2.2.3); two entries that differ only in case are ambiguous, since
+        // readers disagree on which one wins, so the package is rejected.
+        let mut folded_names = BTreeSet::new();
         let mut total_uncompressed = 0usize;
 
         for raw in raw_entries {
@@ -494,7 +498,7 @@ impl OpcPackage {
             if limits.block_macros && is_macro_part_name(&norm_name) {
                 return Err(OpcError::MacroContentForbidden(norm_name));
             }
-            if entries.contains_key(&norm_name) {
+            if !folded_names.insert(norm_name.to_ascii_lowercase()) {
                 return Err(OpcError::DuplicatePartName(norm_name));
             }
 

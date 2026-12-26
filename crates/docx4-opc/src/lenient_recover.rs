@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use docx4_xml::XmlLimits;
 
@@ -17,6 +17,9 @@ pub enum RecoveryIssueKind {
     SynthesizedContentTypes,
     SynthesizedRootRels,
     InvalidXmlPartDropped,
+    /// A later local header repeated an earlier part name (ASCII
+    /// case-insensitively); the first occurrence was kept.
+    DuplicateEntrySkipped,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -68,6 +71,7 @@ fn scan_local_headers_for_parts(
     warnings: &mut Vec<RecoveryWarning>,
 ) -> Result<BTreeMap<String, Vec<u8>>, OpcError> {
     let mut parts: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+    let mut folded_names: BTreeSet<String> = BTreeSet::new();
     let mut total_uncomp = 0usize;
     let mut pos = 0usize;
 
@@ -175,6 +179,19 @@ fn scan_local_headers_for_parts(
                     return Err(OpcError::TotalSizeLimitExceeded {
                         limit: limits.max_total_uncompressed_bytes,
                     });
+                }
+                if !folded_names.insert(norm_name.to_ascii_lowercase()) {
+                    // Local-header salvage can meet nested archives (stored
+                    // embeddings) or appended rewrites; the earliest header is
+                    // the outer, original entry, so later collisions never
+                    // replace it.
+                    warnings.push(RecoveryWarning {
+                        kind: RecoveryIssueKind::DuplicateEntrySkipped,
+                        part_name: Some(norm_name),
+                        detail: String::from("part name repeats an earlier entry; kept the first"),
+                    });
+                    pos = (data_start + effective_comp_len).max(hdr + 4);
+                    continue;
                 }
                 parts.insert(norm_name, bytes);
                 if parts.len() > limits.max_entries {
