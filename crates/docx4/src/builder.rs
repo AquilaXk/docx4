@@ -1197,6 +1197,7 @@ fn materialize_fields_in_paragraph(p: &mut Paragraph, fctx: &mut FieldEvalContex
                     | FieldKind::SectionPages
                     | FieldKind::Index { .. }
                     | FieldKind::Citation { .. }
+                    | FieldKind::Bibliography { .. }
                     | FieldKind::If { .. }
             ) {
                 let cached = fld.plain_text();

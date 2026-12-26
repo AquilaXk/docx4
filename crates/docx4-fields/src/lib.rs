@@ -4,6 +4,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod bibliography;
 pub mod datetime;
 #[doc(hidden)]
 pub mod dep_graph;
@@ -12,6 +13,11 @@ mod formula;
 mod numeric_picture;
 mod parser;
 
+pub use bibliography::{
+    parse_ooxml_sources_xml, serialize_ooxml_sources_xml, BibliographyCatalog, BibliographyError,
+    BibliographyLimits, BibliographyPerson, BibliographySource, BibliographyStyle,
+    BIBLIOGRAPHY_FIELD_NAMES, BIBLIOGRAPHY_NAMESPACE, BIBLIOGRAPHY_SOURCE_TYPES,
+};
 pub use datetime::{
     days_in_month, format_datetime_picture, is_leap_year, DateTimePicture, DateTimePictureToken,
     FieldDateTime,
@@ -82,6 +88,11 @@ pub enum FieldKind {
         suffix: Option<String>,
         suppress_author: bool,
         suppress_year: bool,
+    },
+    Bibliography {
+        locale: Option<String>,
+        style: Option<String>,
+        filter: Option<String>,
     },
     Xe {
         main_entry: String,
@@ -261,6 +272,11 @@ fn lower_layout_and_ref_kind(ast: &FieldAst, mask: &mut FieldDirtyMask) -> Optio
             target: ast_arg(ast, 0),
         },
         "CITATION" => lower_citation(ast),
+        "BIBLIOGRAPHY" => FieldKind::Bibliography {
+            locale: ast.switch_value('l'),
+            style: ast.switch_value('s'),
+            filter: ast.switch_value('f'),
+        },
         "XE" => lower_xe(ast),
         "INDEX" => lower_index(ast, mask),
         "STYLEREF" => FieldKind::StyleRef {
@@ -467,6 +483,8 @@ pub struct FieldEvalContext {
     pub toc_headings: Vec<TocHeadingEntry>,
     pub toc_captions: Vec<(String, String, u32)>,
     pub citations: BTreeMap<String, (String, String)>,
+    pub bibliography: Option<BibliographyCatalog>,
+    pub cited_tags: Vec<String>,
     pub index_entries: Vec<(String, Option<String>, u32)>,
     pub doc_author: String,
     pub doc_title: String,

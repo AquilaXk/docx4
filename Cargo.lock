@@ -121,6 +121,7 @@ version = "0.9.0"
 dependencies = [
  "docx4-numbering",
  "docx4-units",
+ "docx4-xml",
 ]
 
 [[package]]

@@ -50,6 +50,11 @@
 
 mod containers_and_crypto;
 pub mod dx_sdk;
+mod fields_merge;
+
+pub use fields_merge::{
+    execute_tabular_mail_merge_doc, TabularMailMergeResult, DEFAULT_MAX_MAIL_MERGE_RECORDS,
+};
 
 #[cfg(feature = "engine")]
 pub use docx4_engine::accessibility_ua;
@@ -114,6 +119,8 @@ pub use docx4_drawing::{
     TextboxPayload, TextboxVAnchor,
 };
 pub use docx4_fields::{
+    parse_ooxml_sources_xml, serialize_ooxml_sources_xml, BibliographyCatalog, BibliographyError,
+    BibliographyLimits, BibliographyPerson, BibliographySource, BibliographyStyle,
     FieldEvalContext, FieldFormatSwitch, FieldKind, ParsedField, TocHeadingEntry,
 };
 pub use docx4_image::{decode_jpeg, decode_png, DecodedImage, ImageDecodeError};

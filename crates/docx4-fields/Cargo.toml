@@ -17,4 +17,5 @@ workspace = true
 
 [dependencies]
 docx4-units = { workspace = true }
+docx4-xml = { workspace = true }
 docx4-numbering = { workspace = true }

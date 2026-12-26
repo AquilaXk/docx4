@@ -289,13 +289,22 @@ fn switch_takes_value(keyword: &str, flag: char) -> bool {
         'c' => matches!(keyword, "TOC" | "INDEX"),
         'r' => matches!(keyword, "SEQ" | "XE"),
         'p' => matches!(keyword, "CITATION"),
-        'f' => matches!(keyword, "CITATION" | "MERGEFIELD" | "TOC" | "INDEX" | "XE"),
-        's' => matches!(keyword, "CITATION" | "SEQ" | "TOC" | "INDEX"),
+        'f' => matches!(
+            keyword,
+            "CITATION" | "BIBLIOGRAPHY" | "MERGEFIELD" | "TOC" | "INDEX" | "XE"
+        ),
+        's' => matches!(
+            keyword,
+            "CITATION" | "BIBLIOGRAPHY" | "SEQ" | "TOC" | "INDEX"
+        ),
         'b' => matches!(keyword, "MERGEFIELD" | "TOC" | "INDEX"),
         't' => matches!(keyword, "TOC" | "HYPERLINK" | "REF" | "XE"),
         'h' => matches!(keyword, "INDEX"),
         'd' => matches!(keyword, "ASK" | "TOC" | "INDEX"),
-        'l' => matches!(keyword, "HYPERLINK" | "TOC" | "INDEX"),
+        'l' => matches!(
+            keyword,
+            "HYPERLINK" | "TOC" | "INDEX" | "CITATION" | "BIBLIOGRAPHY"
+        ),
         'g' => matches!(keyword, "INDEX"),
         'e' => matches!(keyword, "INDEX"),
         'k' => matches!(keyword, "INDEX"),

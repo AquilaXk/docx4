@@ -143,6 +143,9 @@ fn eval_logic_or_merge(
             *suppress_year,
             cached_display,
         ),
+        FieldKind::Bibliography { style, .. } => {
+            evaluate_bibliography(ctx, style.as_deref(), cached_display)
+        }
         _ => return None,
     })
 }
@@ -619,7 +622,7 @@ fn evaluate_ask(
 
 #[allow(clippy::too_many_arguments)]
 fn evaluate_citation(
-    ctx: &FieldEvalContext,
+    ctx: &mut FieldEvalContext,
     tag: &str,
     page: Option<&str>,
     prefix: Option<&str>,
@@ -628,6 +631,23 @@ fn evaluate_citation(
     suppress_year: bool,
     cached_display: Option<&str>,
 ) -> String {
+    if !tag.is_empty() && !ctx.cited_tags.iter().any(|t| t.eq_ignore_ascii_case(tag)) {
+        ctx.cited_tags.push(tag.to_string());
+    }
+    if let Some(catalog) = &ctx.bibliography {
+        if let Some(rendered) = catalog.format_citation(
+            tag,
+            catalog.style,
+            &ctx.cited_tags,
+            page,
+            prefix,
+            suffix,
+            suppress_author,
+            suppress_year,
+        ) {
+            return rendered;
+        }
+    }
     if let Some((author, year)) = ctx.citations.get(tag) {
         let mut parts = Vec::new();
         if !suppress_author && !author.is_empty() {
@@ -648,6 +668,28 @@ fn evaluate_citation(
     } else {
         format!("({})", tag)
     }
+}
+
+fn evaluate_bibliography(
+    ctx: &FieldEvalContext,
+    style_override: Option<&str>,
+    cached_display: Option<&str>,
+) -> String {
+    if let Some(catalog) = &ctx.bibliography {
+        let style = style_override
+            .and_then(crate::BibliographyStyle::from_name)
+            .unwrap_or(catalog.style);
+        let cited = if ctx.cited_tags.is_empty() {
+            None
+        } else {
+            Some(ctx.cited_tags.as_slice())
+        };
+        let entries = catalog.format_bibliography_entries(style, cited);
+        if !entries.is_empty() {
+            return entries.join("\n");
+        }
+    }
+    cached_display.unwrap_or("").to_string()
 }
 
 fn evaluate_xe(ctx: &mut FieldEvalContext, main_entry: &str, sub_entry: Option<&str>) -> String {

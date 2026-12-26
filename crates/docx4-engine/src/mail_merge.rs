@@ -382,6 +382,26 @@ fn eval_block_for_record(
                         }
                         new_inlines.push(InlineNode::Run(nr));
                     }
+                    InlineNode::SimpleField(fld) => {
+                        let val = evaluate_field_instruction(
+                            &fld.instr, records, cursor, rec_no, seq_no, skip_out,
+                        );
+                        new_inlines.push(InlineNode::Run(Run {
+                            attrs: Vec::new(),
+                            props: fld
+                                .children
+                                .iter()
+                                .find_map(|c| match c {
+                                    InlineNode::Run(r) => Some(r.props.clone()),
+                                    _ => None,
+                                })
+                                .unwrap_or_default(),
+                            items: vec![RunItem::Text(val)],
+                        }));
+                        if *skip_out {
+                            return Block::Paragraph(np);
+                        }
+                    }
                     InlineNode::Opaque(el) if el.local_name() == "fldSimple" => {
                         let instr = el.attr("w:instr").unwrap_or("");
                         let val = evaluate_field_instruction(
