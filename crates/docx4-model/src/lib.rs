@@ -27,7 +27,7 @@ pub use prop_bits::{
 pub use sdt_binding::{
     apply_custom_xml_bindings_to_document_tree, evaluate_custom_xml_xpath,
     extract_all_sdt_controls, parse_sdt_element, serialize_sdt_control, update_custom_xml_xpath,
-    SdtControl, SdtDataBinding, SdtKind, SdtListItem, SdtLockPolicy,
+    SdtControl, SdtDataBinding, SdtKind, SdtListItem, SdtLockPolicy, SdtPrChildSlot,
 };
 pub use vml_forms_glossary::{
     convert_vml_shape_to_drawing_scene, extract_all_legacy_form_fields, extract_all_vml_shapes,
@@ -435,12 +435,15 @@ pub enum RunItem {
     Opaque(XmlElement),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RevisionMeta {
     pub id: String,
     pub author: String,
     pub date: Option<String>,
     pub extra_attrs: Vec<(String, String)>,
+    /// Exact interleaved child order (`true` = `w:r` from `runs`, `false` = element from `residual`).
+    /// Empty means standard order (all `runs` followed by all `residual`).
+    pub child_order: Vec<bool>,
 }
 
 /// Typed `<w:hyperlink>` inline container preserving exact child order and residual attributes.
@@ -586,8 +589,17 @@ impl SmartTagInline {
     }
 }
 
+/// Exact child slot order inside `<w:sdt>`, preserving unknown/extension children losslessly.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SdtChildSlot {
+    SdtPr,
+    SdtEndPr,
+    SdtContent,
+    Unknown(XmlElement),
+}
+
 /// Typed inline `<w:sdt>` structured document tag preserving `<w:sdtPr>`, `<w:sdtEndPr>`,
-/// and exact `<w:sdtContent>` inline child order.
+/// unknown direct `<w:sdt>` children, and exact `<w:sdtContent>` inline child order.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct InlineSdt {
     pub attrs: Vec<(String, String)>,
@@ -595,6 +607,7 @@ pub struct InlineSdt {
     pub sdt_end_pr: Option<XmlElement>,
     pub content_attrs: Vec<(String, String)>,
     pub children: Vec<InlineNode>,
+    pub child_slots: Vec<SdtChildSlot>,
 }
 
 impl InlineSdt {
@@ -644,7 +657,7 @@ impl InlineSdt {
 }
 
 /// Typed block-level `<w:sdt>` structured document tag preserving `<w:sdtPr>`, `<w:sdtEndPr>`,
-/// and exact `<w:sdtContent>` block order.
+/// unknown direct `<w:sdt>` children, and exact `<w:sdtContent>` block order.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct BlockSdt {
     pub attrs: Vec<(String, String)>,
@@ -652,6 +665,7 @@ pub struct BlockSdt {
     pub sdt_end_pr: Option<XmlElement>,
     pub content_attrs: Vec<(String, String)>,
     pub blocks: Vec<Block>,
+    pub child_slots: Vec<SdtChildSlot>,
     pub summary_mask: BlockSummaryMask,
     pub content_hash: u64,
 }
@@ -859,6 +873,15 @@ pub enum InlineNode {
     Opaque(XmlElement),
 }
 
+/// Exact child slot order inside `<w:tbl>`, preserving interleaved markers (e.g. bookmarks) losslessly.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TableChildSlot {
+    TblPr,
+    TblGrid,
+    Row(usize),
+    Extra(usize),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Table {
     pub tbl_pr: Option<XmlElement>,
@@ -866,6 +889,7 @@ pub struct Table {
     pub tbl_grid_raw: Option<XmlElement>,
     pub rows: Vec<TableRow>,
     pub extra_children: Vec<XmlElement>,
+    pub child_slots: Vec<TableChildSlot>,
     pub summary_mask: BlockSummaryMask,
     pub content_hash: u64,
 }
@@ -1034,6 +1058,14 @@ fn parse_cell_margins_el(el: &XmlElement) -> CellMarginsSpec {
     m
 }
 
+/// Exact child slot order inside `<w:tr>`, preserving `<w:tblPrEx>`, `<w:sdt>`, and other unmodeled children.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TableRowChildSlot {
+    TrPr,
+    Cell(usize),
+    Unknown(XmlElement),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TableRow {
     pub attrs: Vec<(String, String)>,
@@ -1041,6 +1073,7 @@ pub struct TableRow {
     pub is_header: bool,
     pub cant_split: bool,
     pub cells: Vec<TableCell>,
+    pub child_slots: Vec<TableRowChildSlot>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

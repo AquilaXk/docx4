@@ -466,6 +466,7 @@ impl ParagraphBuilder {
                 author: author.into(),
                 date,
                 extra_attrs: Vec::new(),
+                child_order: Vec::new(),
             },
             runs,
             residual: Vec::new(),
@@ -487,6 +488,7 @@ impl ParagraphBuilder {
                 author: author.into(),
                 date,
                 extra_attrs: Vec::new(),
+                child_order: Vec::new(),
             },
             runs,
             residual: Vec::new(),
@@ -792,6 +794,7 @@ impl TableBuilder {
             tbl_grid_raw,
             rows: self.rows,
             extra_children: Vec::new(),
+            child_slots: Vec::new(),
             summary_mask: Default::default(),
             content_hash: 0,
         };

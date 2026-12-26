@@ -12,7 +12,7 @@ pub fn parse_document_xml(bytes: &[u8], limits: &XmlLimits) -> Result<WordDocume
     let mut parsed_body: Option<Body> = None;
 
     for child in xml.root.child_elements() {
-        if child.qname == "w:body" {
+        if child.qname == "w:body" && parsed_body.is_none() {
             parsed_body = Some(parse_body(child));
         } else if parsed_body.is_none() {
             pre_body.push(child.clone());
@@ -70,17 +70,29 @@ fn parse_block_sdt(el: &XmlElement, depth: u8) -> BlockSdt {
     let mut sdt_end_pr = None;
     let mut content_attrs = Vec::new();
     let mut blocks = Vec::new();
+    let mut child_slots = Vec::new();
+    let mut seen_content = false;
     for c in el.child_elements() {
         match c.qname.as_str() {
-            "w:sdtPr" => sdt_pr = Some(c.clone()),
-            "w:sdtEndPr" => sdt_end_pr = Some(c.clone()),
-            "w:sdtContent" => {
+            "w:sdtPr" if sdt_pr.is_none() => {
+                sdt_pr = Some(c.clone());
+                child_slots.push(SdtChildSlot::SdtPr);
+            }
+            "w:sdtEndPr" if sdt_end_pr.is_none() => {
+                sdt_end_pr = Some(c.clone());
+                child_slots.push(SdtChildSlot::SdtEndPr);
+            }
+            "w:sdtContent" if !seen_content => {
+                seen_content = true;
                 content_attrs = c.attrs.clone();
                 for bc in c.child_elements() {
                     blocks.push(parse_block_depth(bc, depth));
                 }
+                child_slots.push(SdtChildSlot::SdtContent);
             }
-            _ => {}
+            _ => {
+                child_slots.push(SdtChildSlot::Unknown(c.clone()));
+            }
         }
     }
     let mut sdt = BlockSdt {
@@ -89,6 +101,7 @@ fn parse_block_sdt(el: &XmlElement, depth: u8) -> BlockSdt {
         sdt_end_pr,
         content_attrs,
         blocks,
+        child_slots,
         summary_mask: BlockSummaryMask::new(),
         content_hash: 0,
     };
@@ -174,6 +187,21 @@ pub fn parse_p_pr(el: &XmlElement) -> ParagraphProps {
                         }
                     }
                 }
+                let extra_spacing_attrs: Vec<(String, String)> = c
+                    .attrs
+                    .iter()
+                    .filter(|(k, _)| {
+                        !matches!(k.as_str(), "w:before" | "w:after" | "w:line" | "w:lineRule")
+                    })
+                    .cloned()
+                    .collect();
+                if !extra_spacing_attrs.is_empty() || c.attrs.is_empty() {
+                    p.residual_children.push(XmlElement {
+                        qname: "w:spacing".to_string(),
+                        attrs: extra_spacing_attrs,
+                        children: Vec::new(),
+                    });
+                }
             }
             "w:ind" => {
                 p.indent_left = c
@@ -194,6 +222,29 @@ pub fn parse_p_pr(el: &XmlElement) -> ParagraphProps {
                     .attr("w:hanging")
                     .and_then(|v| v.parse::<i32>().ok())
                     .map(Twip);
+                let extra_ind_attrs: Vec<(String, String)> = c
+                    .attrs
+                    .iter()
+                    .filter(|(k, _)| {
+                        !matches!(
+                            k.as_str(),
+                            "w:left"
+                                | "w:start"
+                                | "w:right"
+                                | "w:end"
+                                | "w:firstLine"
+                                | "w:hanging"
+                        )
+                    })
+                    .cloned()
+                    .collect();
+                if !extra_ind_attrs.is_empty() || c.attrs.is_empty() {
+                    p.residual_children.push(XmlElement {
+                        qname: "w:ind".to_string(),
+                        attrs: extra_ind_attrs,
+                        children: Vec::new(),
+                    });
+                }
             }
             "w:jc" => {
                 p.justification = match c.attr("w:val") {
@@ -222,10 +273,25 @@ pub fn parse_p_pr(el: &XmlElement) -> ParagraphProps {
                 p.borders = Some(pb);
             }
             "w:shd" => {
+                let mut exact_simple = true;
                 if let Some(fill) = c.attr("w:fill") {
                     if fill != "auto" && fill.len() == 6 {
                         p.shading_fill_hex = Some(fill.to_ascii_uppercase());
+                        if c.attr("w:val") != Some("clear")
+                            || c.attr("w:color") != Some("auto")
+                            || c.attrs.len() != 3
+                            || fill != fill.to_ascii_uppercase()
+                        {
+                            exact_simple = false;
+                        }
+                    } else {
+                        exact_simple = false;
                     }
+                } else {
+                    exact_simple = false;
+                }
+                if !exact_simple {
+                    p.residual_children.push(c.clone());
                 }
             }
             "w:tabs" => {
@@ -278,6 +344,34 @@ pub fn parse_p_pr(el: &XmlElement) -> ParagraphProps {
                     x_align: c.attr("w:xAlign").map(str::to_string),
                     y_align: c.attr("w:yAlign").map(str::to_string),
                 });
+                let extra_frame_attrs: Vec<(String, String)> = c
+                    .attrs
+                    .iter()
+                    .filter(|(k, _)| {
+                        !matches!(
+                            k.as_str(),
+                            "w:dropCap"
+                                | "w:lines"
+                                | "w:w"
+                                | "w:h"
+                                | "w:hSpace"
+                                | "w:vSpace"
+                                | "w:wrap"
+                                | "w:x"
+                                | "w:y"
+                                | "w:xAlign"
+                                | "w:yAlign"
+                        )
+                    })
+                    .cloned()
+                    .collect();
+                if !extra_frame_attrs.is_empty() {
+                    p.residual_children.push(XmlElement {
+                        qname: "w:framePr".to_string(),
+                        attrs: extra_frame_attrs,
+                        children: Vec::new(),
+                    });
+                }
             }
             "w:suppressLineNumbers" => p.suppress_line_numbers = Some(parse_on_off(c)),
             "w:suppressAutoHyphens" => p.suppress_auto_hyphens = Some(parse_on_off(c)),
@@ -412,10 +506,25 @@ pub fn parse_r_pr(el: &XmlElement) -> RunProps {
                 r.highlight = c.attr("w:val").filter(|v| *v != "none").map(str::to_string);
             }
             "w:shd" => {
+                let mut exact_simple = true;
                 if let Some(fill) = c.attr("w:fill") {
                     if fill != "auto" && fill.len() == 6 {
                         r.shading_fill_hex = Some(fill.to_ascii_uppercase());
+                        if c.attr("w:val") != Some("clear")
+                            || c.attr("w:color") != Some("auto")
+                            || c.attrs.len() != 3
+                            || fill != fill.to_ascii_uppercase()
+                        {
+                            exact_simple = false;
+                        }
+                    } else {
+                        exact_simple = false;
                     }
+                } else {
+                    exact_simple = false;
+                }
+                if !exact_simple {
+                    r.residual_children.push(c.clone());
                 }
             }
             "w:spacing" => {
@@ -569,17 +678,29 @@ fn parse_inline_depth(el: &XmlElement, depth: u8) -> InlineNode {
             let mut sdt_end_pr = None;
             let mut content_attrs = Vec::new();
             let mut children = Vec::new();
+            let mut child_slots = Vec::new();
+            let mut seen_content = false;
             for c in el.child_elements() {
                 match c.qname.as_str() {
-                    "w:sdtPr" => sdt_pr = Some(c.clone()),
-                    "w:sdtEndPr" => sdt_end_pr = Some(c.clone()),
-                    "w:sdtContent" => {
+                    "w:sdtPr" if sdt_pr.is_none() => {
+                        sdt_pr = Some(c.clone());
+                        child_slots.push(SdtChildSlot::SdtPr);
+                    }
+                    "w:sdtEndPr" if sdt_end_pr.is_none() => {
+                        sdt_end_pr = Some(c.clone());
+                        child_slots.push(SdtChildSlot::SdtEndPr);
+                    }
+                    "w:sdtContent" if !seen_content => {
+                        seen_content = true;
                         content_attrs = c.attrs.clone();
                         for ic in c.child_elements() {
                             children.push(parse_inline_depth(ic, depth + 1));
                         }
+                        child_slots.push(SdtChildSlot::SdtContent);
                     }
-                    _ => {}
+                    _ => {
+                        child_slots.push(SdtChildSlot::Unknown(c.clone()));
+                    }
                 }
             }
             InlineNode::Sdt(InlineSdt {
@@ -588,6 +709,7 @@ fn parse_inline_depth(el: &XmlElement, depth: u8) -> InlineNode {
                 sdt_end_pr,
                 content_attrs,
                 children,
+                child_slots,
             })
         }
         "w:smartTag" if depth < MAX_CONTAINER_DEPTH => {
@@ -640,11 +762,14 @@ fn parse_revision_container(
     }
     let mut runs = Vec::new();
     let mut residual = Vec::new();
+    let mut child_order = Vec::new();
     for c in el.child_elements() {
         if c.qname == "w:r" {
             runs.push(parse_run(c, is_deletion));
+            child_order.push(true);
         } else {
             residual.push(c.clone());
+            child_order.push(false);
         }
     }
     (
@@ -653,6 +778,7 @@ fn parse_revision_container(
             author,
             date,
             extra_attrs,
+            child_order,
         },
         runs,
         residual,
@@ -673,8 +799,20 @@ pub(crate) fn parse_run(el: &XmlElement, expect_deleted_text: bool) -> Run {
                     items.push(RunItem::Text(c.text_concat()));
                 }
             }
-            "w:tab" => items.push(RunItem::Tab),
-            "w:br" => items.push(RunItem::Break(c.attr("w:type").map(str::to_string))),
+            "w:tab" => {
+                if c.attrs.is_empty() && c.children.is_empty() {
+                    items.push(RunItem::Tab);
+                } else {
+                    items.push(RunItem::Opaque(c.clone()));
+                }
+            }
+            "w:br" => {
+                if c.attrs.iter().all(|(k, _)| k == "w:type") && c.children.is_empty() {
+                    items.push(RunItem::Break(c.attr("w:type").map(str::to_string)));
+                } else {
+                    items.push(RunItem::Opaque(c.clone()));
+                }
+            }
             "w:footnoteReference" => {
                 let id = c
                     .attr("w:id")
@@ -727,22 +865,37 @@ fn parse_table_depth(el: &XmlElement, depth: u8) -> Table {
     let mut tbl_grid_raw = None;
     let mut rows = Vec::new();
     let mut extra_children = Vec::new();
+    let mut child_slots = Vec::new();
 
     for c in el.child_elements() {
         match c.qname.as_str() {
-            "w:tblPr" => tbl_pr = Some(c.clone()),
-            "w:tblGrid" => {
+            "w:tblPr" if tbl_pr.is_none() => {
+                tbl_pr = Some(c.clone());
+                child_slots.push(TableChildSlot::TblPr);
+            }
+            "w:tblGrid" if tbl_grid_raw.is_none() => {
                 tbl_grid_raw = Some(c.clone());
                 for gc in c.child_elements() {
                     if gc.qname == "w:gridCol" {
-                        if let Some(w) = gc.attr("w:w").and_then(|v| v.parse::<i32>().ok()) {
-                            tbl_grid.push(Twip(w));
-                        }
+                        let w = gc
+                            .attr("w:w")
+                            .and_then(|v| v.parse::<i32>().ok())
+                            .unwrap_or(0);
+                        tbl_grid.push(Twip(w));
                     }
                 }
+                child_slots.push(TableChildSlot::TblGrid);
             }
-            "w:tr" => rows.push(parse_table_row_depth(c, depth)),
-            _ => extra_children.push(c.clone()),
+            "w:tr" => {
+                let idx = rows.len();
+                rows.push(parse_table_row_depth(c, depth));
+                child_slots.push(TableChildSlot::Row(idx));
+            }
+            _ => {
+                let idx = extra_children.len();
+                extra_children.push(c.clone());
+                child_slots.push(TableChildSlot::Extra(idx));
+            }
         }
     }
 
@@ -752,6 +905,7 @@ fn parse_table_depth(el: &XmlElement, depth: u8) -> Table {
         tbl_grid_raw,
         rows,
         extra_children,
+        child_slots,
         summary_mask: BlockSummaryMask::new(),
         content_hash: 0,
     };
@@ -764,9 +918,10 @@ fn parse_table_row_depth(el: &XmlElement, depth: u8) -> TableRow {
     let mut is_header = false;
     let mut cant_split = false;
     let mut cells = Vec::new();
+    let mut child_slots = Vec::new();
 
     for c in el.child_elements() {
-        if c.qname == "w:trPr" {
+        if c.qname == "w:trPr" && tr_pr.is_none() {
             for p in c.child_elements() {
                 if p.qname == "w:tblHeader" && parse_on_off(p) {
                     is_header = true;
@@ -775,8 +930,13 @@ fn parse_table_row_depth(el: &XmlElement, depth: u8) -> TableRow {
                 }
             }
             tr_pr = Some(c.clone());
+            child_slots.push(TableRowChildSlot::TrPr);
         } else if c.qname == "w:tc" {
+            let idx = cells.len();
             cells.push(parse_table_cell_depth(c, depth));
+            child_slots.push(TableRowChildSlot::Cell(idx));
+        } else {
+            child_slots.push(TableRowChildSlot::Unknown(c.clone()));
         }
     }
 
@@ -786,6 +946,7 @@ fn parse_table_row_depth(el: &XmlElement, depth: u8) -> TableRow {
         is_header,
         cant_split,
         cells,
+        child_slots,
     }
 }
 

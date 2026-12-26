@@ -1883,6 +1883,7 @@ fn apply_table_insert_row(table: &mut Table, row_idx: usize, cell_texts: &[Strin
             is_header: false,
             cant_split: false,
             cells,
+            child_slots: Vec::new(),
         },
     );
 }

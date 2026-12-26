@@ -1575,6 +1575,7 @@ fn apply_tracked_insert_in_para(
             author: author.to_string(),
             date: Some(timestamp_utc.to_string()),
             extra_attrs: Vec::new(),
+            child_order: Vec::new(),
         },
         runs: vec![make_text_run(inserted, rpr.clone())],
         residual: Vec::new(),
@@ -1656,6 +1657,7 @@ fn apply_tracked_delete_in_para(
                                 author: author.to_string(),
                                 date: Some(timestamp_utc.to_string()),
                                 extra_attrs: Vec::new(),
+                                child_order: Vec::new(),
                             },
                             runs: vec![Run {
                                 attrs: Vec::new(),

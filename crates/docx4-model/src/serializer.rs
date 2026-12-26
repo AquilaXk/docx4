@@ -59,21 +59,66 @@ fn serialize_block_sdt(s: &BlockSdt) -> XmlElement {
         attrs: s.attrs.clone(),
         children: Vec::new(),
     };
-    if let Some(pr) = &s.sdt_pr {
-        el.children.push(XmlNode::Element(pr.clone()));
-    }
-    if let Some(epr) = &s.sdt_end_pr {
-        el.children.push(XmlNode::Element(epr.clone()));
-    }
-    let mut content = XmlElement {
-        qname: "w:sdtContent".to_string(),
-        attrs: s.content_attrs.clone(),
-        children: Vec::new(),
+    let build_content = || {
+        let mut content = XmlElement {
+            qname: "w:sdtContent".to_string(),
+            attrs: s.content_attrs.clone(),
+            children: Vec::new(),
+        };
+        for b in &s.blocks {
+            content.children.push(XmlNode::Element(serialize_block(b)));
+        }
+        content
     };
-    for b in &s.blocks {
-        content.children.push(XmlNode::Element(serialize_block(b)));
+    if s.child_slots.is_empty() {
+        if let Some(pr) = &s.sdt_pr {
+            el.children.push(XmlNode::Element(pr.clone()));
+        }
+        if let Some(epr) = &s.sdt_end_pr {
+            el.children.push(XmlNode::Element(epr.clone()));
+        }
+        el.children.push(XmlNode::Element(build_content()));
+    } else {
+        let mut emitted_pr = false;
+        let mut emitted_end_pr = false;
+        let mut emitted_content = false;
+        for slot in &s.child_slots {
+            match slot {
+                SdtChildSlot::SdtPr => {
+                    if let Some(pr) = &s.sdt_pr {
+                        el.children.push(XmlNode::Element(pr.clone()));
+                    }
+                    emitted_pr = true;
+                }
+                SdtChildSlot::SdtEndPr => {
+                    if let Some(epr) = &s.sdt_end_pr {
+                        el.children.push(XmlNode::Element(epr.clone()));
+                    }
+                    emitted_end_pr = true;
+                }
+                SdtChildSlot::SdtContent => {
+                    el.children.push(XmlNode::Element(build_content()));
+                    emitted_content = true;
+                }
+                SdtChildSlot::Unknown(u) => {
+                    el.children.push(XmlNode::Element(u.clone()));
+                }
+            }
+        }
+        if !emitted_pr {
+            if let Some(pr) = &s.sdt_pr {
+                el.children.insert(0, XmlNode::Element(pr.clone()));
+            }
+        }
+        if !emitted_end_pr {
+            if let Some(epr) = &s.sdt_end_pr {
+                el.children.push(XmlNode::Element(epr.clone()));
+            }
+        }
+        if !emitted_content && (!s.blocks.is_empty() || !s.content_attrs.is_empty()) {
+            el.children.push(XmlNode::Element(build_content()));
+        }
     }
-    el.children.push(XmlNode::Element(content));
     el
 }
 
@@ -86,16 +131,22 @@ fn serialize_sect_pr(sect: &SectPr) -> XmlElement {
     let existing_refs: Vec<(bool, &str, &str)> = el
         .child_elements()
         .filter_map(|c| match c.qname.as_str() {
-            "w:headerReference" => Some((
-                false,
-                c.attr("w:type").unwrap_or("default"),
-                c.attr("r:id").unwrap_or(""),
-            )),
-            "w:footerReference" => Some((
-                true,
-                c.attr("w:type").unwrap_or("default"),
-                c.attr("r:id").unwrap_or(""),
-            )),
+            "w:headerReference" => {
+                let t = match c.attr("w:type") {
+                    Some("first") => "first",
+                    Some("even") => "even",
+                    _ => "default",
+                };
+                Some((false, t, c.attr("r:id").unwrap_or("")))
+            }
+            "w:footerReference" => {
+                let t = match c.attr("w:type") {
+                    Some("first") => "first",
+                    Some("even") => "even",
+                    _ => "default",
+                };
+                Some((true, t, c.attr("r:id").unwrap_or("")))
+            }
             _ => None,
         })
         .collect();
@@ -227,8 +278,20 @@ pub fn serialize_p_pr(p: &ParagraphProps) -> Option<XmlElement> {
     }
 
     let mut deferred_tail: Vec<&XmlElement> = Vec::new();
+    let mut residual_spacing: Option<&XmlElement> = None;
+    let mut residual_ind: Option<&XmlElement> = None;
+    let mut residual_frame_pr: Option<&XmlElement> = None;
+    let mut residual_shd: Option<&XmlElement> = None;
     for res in &p.residual_children {
-        if matches!(res.qname.as_str(), "w:rPr" | "w:pPrChange") {
+        if res.qname == "w:spacing" && residual_spacing.is_none() {
+            residual_spacing = Some(res);
+        } else if res.qname == "w:ind" && residual_ind.is_none() {
+            residual_ind = Some(res);
+        } else if res.qname == "w:framePr" && residual_frame_pr.is_none() {
+            residual_frame_pr = Some(res);
+        } else if res.qname == "w:shd" && residual_shd.is_none() {
+            residual_shd = Some(res);
+        } else if matches!(res.qname.as_str(), "w:rPr" | "w:pPrChange") {
             deferred_tail.push(res);
         } else {
             el.children.push(XmlNode::Element(res.clone()));
@@ -271,7 +334,16 @@ pub fn serialize_p_pr(p: &ParagraphProps) -> Option<XmlElement> {
             el.children.push(XmlNode::Element(p_bdr));
         }
     }
-    if let Some(shd_hex) = &p.shading_fill_hex {
+    if let Some(raw_shd) = residual_shd {
+        let mut shd = raw_shd.clone();
+        if let Some(shd_hex) = &p.shading_fill_hex {
+            let cur_up = shd.attr("w:fill").map(|s| s.to_ascii_uppercase());
+            if cur_up.as_deref() != Some(shd_hex.as_str()) {
+                shd.set_attr("w:fill", shd_hex);
+            }
+        }
+        el.children.push(XmlNode::Element(shd));
+    } else if let Some(shd_hex) = &p.shading_fill_hex {
         let mut shd = XmlElement::new("w:shd");
         shd.set_attr("w:val", "clear");
         shd.set_attr("w:color", "auto");
@@ -351,7 +423,14 @@ pub fn serialize_p_pr(p: &ParagraphProps) -> Option<XmlElement> {
         if let Some(ya) = &fp.y_align {
             fel.set_attr("w:yAlign", ya);
         }
+        if let Some(rf) = residual_frame_pr {
+            for (k, v) in &rf.attrs {
+                fel.set_attr(k, v);
+            }
+        }
         el.children.push(XmlNode::Element(fel));
+    } else if let Some(rf) = residual_frame_pr {
+        el.children.push(XmlNode::Element(rf.clone()));
     }
     push_opt_on_off(&mut el, "w:snapToGrid", p.snap_to_grid);
     push_opt_on_off(&mut el, "w:suppressLineNumbers", p.suppress_line_numbers);
@@ -361,6 +440,7 @@ pub fn serialize_p_pr(p: &ParagraphProps) -> Option<XmlElement> {
         || p.line_spacing_twip.is_some()
         || p.line_spacing_auto.is_some()
         || p.line_rule.is_some()
+        || residual_spacing.is_some()
     {
         let mut sp = XmlElement::new("w:spacing");
         if let Some(b) = p.space_before {
@@ -382,6 +462,11 @@ pub fn serialize_p_pr(p: &ParagraphProps) -> Option<XmlElement> {
             };
             sp.set_attr("w:lineRule", s);
         }
+        if let Some(rs) = residual_spacing {
+            for (k, v) in &rs.attrs {
+                sp.set_attr(k, v);
+            }
+        }
         el.children.push(XmlNode::Element(sp));
     }
 
@@ -389,6 +474,7 @@ pub fn serialize_p_pr(p: &ParagraphProps) -> Option<XmlElement> {
         || p.indent_right.is_some()
         || p.indent_first_line.is_some()
         || p.indent_hanging.is_some()
+        || residual_ind.is_some()
     {
         let mut ind = XmlElement::new("w:ind");
         if let Some(l) = p.indent_left {
@@ -402,6 +488,11 @@ pub fn serialize_p_pr(p: &ParagraphProps) -> Option<XmlElement> {
         }
         if let Some(h) = p.indent_hanging {
             ind.set_attr("w:hanging", h.0.to_string());
+        }
+        if let Some(ri) = residual_ind {
+            for (k, v) in &ri.attrs {
+                ind.set_attr(k, v);
+            }
         }
         el.children.push(XmlNode::Element(ind));
     }
@@ -559,7 +650,17 @@ pub fn serialize_r_pr(r: &RunProps) -> Option<XmlElement> {
         }
         el.children.push(XmlNode::Element(u_el));
     }
-    if let Some(shd_hex) = &r.shading_fill_hex {
+    let residual_r_shd = r.residual_children.iter().find(|c| c.qname == "w:shd");
+    if let Some(raw_shd) = residual_r_shd {
+        let mut shd = raw_shd.clone();
+        if let Some(shd_hex) = &r.shading_fill_hex {
+            let cur_up = shd.attr("w:fill").map(|s| s.to_ascii_uppercase());
+            if cur_up.as_deref() != Some(shd_hex.as_str()) {
+                shd.set_attr("w:fill", shd_hex);
+            }
+        }
+        el.children.push(XmlNode::Element(shd));
+    } else if let Some(shd_hex) = &r.shading_fill_hex {
         let mut shd = XmlElement::new("w:shd");
         shd.set_attr("w:val", "clear");
         shd.set_attr("w:color", "auto");
@@ -574,7 +675,12 @@ pub fn serialize_r_pr(r: &RunProps) -> Option<XmlElement> {
         };
         push_val_tag(&mut el, "w:vertAlign", vs);
     }
+    let mut skipped_shd = false;
     for res in &r.residual_children {
+        if res.qname == "w:shd" && !skipped_shd {
+            skipped_shd = true;
+            continue;
+        }
         el.children.push(XmlNode::Element(res.clone()));
     }
 
@@ -689,23 +795,68 @@ fn serialize_inline(node: &InlineNode) -> XmlElement {
                 attrs: sdt.attrs.clone(),
                 children: Vec::new(),
             };
-            if let Some(pr) = &sdt.sdt_pr {
-                el.children.push(XmlNode::Element(pr.clone()));
-            }
-            if let Some(epr) = &sdt.sdt_end_pr {
-                el.children.push(XmlNode::Element(epr.clone()));
-            }
-            let mut content = XmlElement {
-                qname: "w:sdtContent".to_string(),
-                attrs: sdt.content_attrs.clone(),
-                children: Vec::new(),
-            };
-            for ch in &sdt.children {
+            let build_content = || {
+                let mut content = XmlElement {
+                    qname: "w:sdtContent".to_string(),
+                    attrs: sdt.content_attrs.clone(),
+                    children: Vec::new(),
+                };
+                for ch in &sdt.children {
+                    content
+                        .children
+                        .push(XmlNode::Element(serialize_inline(ch)));
+                }
                 content
-                    .children
-                    .push(XmlNode::Element(serialize_inline(ch)));
+            };
+            if sdt.child_slots.is_empty() {
+                if let Some(pr) = &sdt.sdt_pr {
+                    el.children.push(XmlNode::Element(pr.clone()));
+                }
+                if let Some(epr) = &sdt.sdt_end_pr {
+                    el.children.push(XmlNode::Element(epr.clone()));
+                }
+                el.children.push(XmlNode::Element(build_content()));
+            } else {
+                let mut emitted_pr = false;
+                let mut emitted_end_pr = false;
+                let mut emitted_content = false;
+                for slot in &sdt.child_slots {
+                    match slot {
+                        SdtChildSlot::SdtPr => {
+                            if let Some(pr) = &sdt.sdt_pr {
+                                el.children.push(XmlNode::Element(pr.clone()));
+                            }
+                            emitted_pr = true;
+                        }
+                        SdtChildSlot::SdtEndPr => {
+                            if let Some(epr) = &sdt.sdt_end_pr {
+                                el.children.push(XmlNode::Element(epr.clone()));
+                            }
+                            emitted_end_pr = true;
+                        }
+                        SdtChildSlot::SdtContent => {
+                            el.children.push(XmlNode::Element(build_content()));
+                            emitted_content = true;
+                        }
+                        SdtChildSlot::Unknown(u) => {
+                            el.children.push(XmlNode::Element(u.clone()));
+                        }
+                    }
+                }
+                if !emitted_pr {
+                    if let Some(pr) = &sdt.sdt_pr {
+                        el.children.insert(0, XmlNode::Element(pr.clone()));
+                    }
+                }
+                if !emitted_end_pr {
+                    if let Some(epr) = &sdt.sdt_end_pr {
+                        el.children.push(XmlNode::Element(epr.clone()));
+                    }
+                }
+                if !emitted_content && (!sdt.children.is_empty() || !sdt.content_attrs.is_empty()) {
+                    el.children.push(XmlNode::Element(build_content()));
+                }
             }
-            el.children.push(XmlNode::Element(content));
             el
         }
         InlineNode::SmartTag(st) => {
@@ -745,12 +896,38 @@ fn serialize_revision(
     for (k, v) in &meta.extra_attrs {
         el.set_attr(k, v);
     }
-    for r in runs {
-        el.children
-            .push(XmlNode::Element(serialize_run(r, use_del_text)));
-    }
-    for res in residual {
-        el.children.push(XmlNode::Element(res.clone()));
+    if meta.child_order.is_empty() {
+        for r in runs {
+            el.children
+                .push(XmlNode::Element(serialize_run(r, use_del_text)));
+        }
+        for res in residual {
+            el.children.push(XmlNode::Element(res.clone()));
+        }
+    } else {
+        let mut r_idx = 0usize;
+        let mut res_idx = 0usize;
+        for &is_run in &meta.child_order {
+            if is_run {
+                if let Some(r) = runs.get(r_idx) {
+                    el.children
+                        .push(XmlNode::Element(serialize_run(r, use_del_text)));
+                    r_idx += 1;
+                }
+            } else if let Some(res) = residual.get(res_idx) {
+                el.children.push(XmlNode::Element(res.clone()));
+                res_idx += 1;
+            }
+        }
+        while let Some(r) = runs.get(r_idx) {
+            el.children
+                .push(XmlNode::Element(serialize_run(r, use_del_text)));
+            r_idx += 1;
+        }
+        while let Some(res) = residual.get(res_idx) {
+            el.children.push(XmlNode::Element(res.clone()));
+            res_idx += 1;
+        }
     }
     el
 }
@@ -810,49 +987,158 @@ fn serialize_run(r: &Run, force_del_text: bool) -> XmlElement {
     el
 }
 
-fn serialize_table(t: &Table) -> XmlElement {
-    let mut el = XmlElement::new("w:tbl");
-    if let Some(pr) = &t.tbl_pr {
-        el.children.push(XmlNode::Element(pr.clone()));
+fn serialize_table_cell(cell: &TableCell) -> XmlElement {
+    let mut tc = XmlElement {
+        qname: "w:tc".to_string(),
+        attrs: cell.attrs.clone(),
+        children: Vec::new(),
+    };
+    if let Some(tc_pr) = &cell.tc_pr {
+        tc.children.push(XmlNode::Element(tc_pr.clone()));
     }
-    if let Some(raw_grid) = &t.tbl_grid_raw {
-        el.children.push(XmlNode::Element(raw_grid.clone()));
-    } else if !t.tbl_grid.is_empty() {
-        let mut grid = XmlElement::new("w:tblGrid");
-        for w in &t.tbl_grid {
-            let mut col = XmlElement::new("w:gridCol");
-            col.set_attr("w:w", w.0.to_string());
-            grid.children.push(XmlNode::Element(col));
-        }
-        el.children.push(XmlNode::Element(grid));
+    for b in &cell.blocks {
+        tc.children.push(XmlNode::Element(serialize_block(b)));
     }
-    for row in &t.rows {
-        let mut tr = XmlElement {
-            qname: "w:tr".to_string(),
-            attrs: row.attrs.clone(),
-            children: Vec::new(),
-        };
+    tc
+}
+
+fn serialize_table_row(row: &TableRow) -> XmlElement {
+    let mut tr = XmlElement {
+        qname: "w:tr".to_string(),
+        attrs: row.attrs.clone(),
+        children: Vec::new(),
+    };
+    if row.child_slots.is_empty() {
         if let Some(tr_pr) = &row.tr_pr {
             tr.children.push(XmlNode::Element(tr_pr.clone()));
         }
         for cell in &row.cells {
-            let mut tc = XmlElement {
-                qname: "w:tc".to_string(),
-                attrs: cell.attrs.clone(),
-                children: Vec::new(),
-            };
-            if let Some(tc_pr) = &cell.tc_pr {
-                tc.children.push(XmlNode::Element(tc_pr.clone()));
-            }
-            for b in &cell.blocks {
-                tc.children.push(XmlNode::Element(serialize_block(b)));
-            }
-            tr.children.push(XmlNode::Element(tc));
+            tr.children
+                .push(XmlNode::Element(serialize_table_cell(cell)));
         }
-        el.children.push(XmlNode::Element(tr));
+    } else {
+        let mut emitted_tr_pr = false;
+        let mut emitted_cells = vec![false; row.cells.len()];
+        for slot in &row.child_slots {
+            match slot {
+                TableRowChildSlot::TrPr => {
+                    if let Some(tr_pr) = &row.tr_pr {
+                        tr.children.push(XmlNode::Element(tr_pr.clone()));
+                    }
+                    emitted_tr_pr = true;
+                }
+                TableRowChildSlot::Cell(idx) => {
+                    if let Some(cell) = row.cells.get(*idx) {
+                        tr.children
+                            .push(XmlNode::Element(serialize_table_cell(cell)));
+                        emitted_cells[*idx] = true;
+                    }
+                }
+                TableRowChildSlot::Unknown(u) => {
+                    tr.children.push(XmlNode::Element(u.clone()));
+                }
+            }
+        }
+        if !emitted_tr_pr {
+            if let Some(tr_pr) = &row.tr_pr {
+                tr.children.insert(0, XmlNode::Element(tr_pr.clone()));
+            }
+        }
+        for (idx, cell) in row.cells.iter().enumerate() {
+            if !emitted_cells[idx] {
+                tr.children
+                    .push(XmlNode::Element(serialize_table_cell(cell)));
+            }
+        }
     }
-    for extra in &t.extra_children {
-        el.children.push(XmlNode::Element(extra.clone()));
+    tr
+}
+
+fn serialize_table(t: &Table) -> XmlElement {
+    let mut el = XmlElement::new("w:tbl");
+    let build_grid = || -> Option<XmlElement> {
+        if let Some(raw_grid) = &t.tbl_grid_raw {
+            Some(raw_grid.clone())
+        } else if !t.tbl_grid.is_empty() {
+            let mut grid = XmlElement::new("w:tblGrid");
+            for w in &t.tbl_grid {
+                let mut col = XmlElement::new("w:gridCol");
+                col.set_attr("w:w", w.0.to_string());
+                grid.children.push(XmlNode::Element(col));
+            }
+            Some(grid)
+        } else {
+            None
+        }
+    };
+    if t.child_slots.is_empty() {
+        if let Some(pr) = &t.tbl_pr {
+            el.children.push(XmlNode::Element(pr.clone()));
+        }
+        if let Some(grid) = build_grid() {
+            el.children.push(XmlNode::Element(grid));
+        }
+        for row in &t.rows {
+            el.children.push(XmlNode::Element(serialize_table_row(row)));
+        }
+        for extra in &t.extra_children {
+            el.children.push(XmlNode::Element(extra.clone()));
+        }
+    } else {
+        let mut emitted_pr = false;
+        let mut emitted_grid = false;
+        let mut emitted_rows = vec![false; t.rows.len()];
+        let mut emitted_extras = vec![false; t.extra_children.len()];
+        for slot in &t.child_slots {
+            match slot {
+                TableChildSlot::TblPr => {
+                    if let Some(pr) = &t.tbl_pr {
+                        el.children.push(XmlNode::Element(pr.clone()));
+                    }
+                    emitted_pr = true;
+                }
+                TableChildSlot::TblGrid => {
+                    if let Some(grid) = build_grid() {
+                        el.children.push(XmlNode::Element(grid));
+                    }
+                    emitted_grid = true;
+                }
+                TableChildSlot::Row(idx) => {
+                    if let Some(row) = t.rows.get(*idx) {
+                        el.children.push(XmlNode::Element(serialize_table_row(row)));
+                        emitted_rows[*idx] = true;
+                    }
+                }
+                TableChildSlot::Extra(idx) => {
+                    if let Some(extra) = t.extra_children.get(*idx) {
+                        el.children.push(XmlNode::Element(extra.clone()));
+                        emitted_extras[*idx] = true;
+                    }
+                }
+            }
+        }
+        if !emitted_pr {
+            if let Some(pr) = &t.tbl_pr {
+                el.children.insert(0, XmlNode::Element(pr.clone()));
+            }
+        }
+        if !emitted_grid {
+            if let Some(grid) = build_grid() {
+                let insert_at = usize::from(t.tbl_pr.is_some());
+                el.children
+                    .insert(insert_at.min(el.children.len()), XmlNode::Element(grid));
+            }
+        }
+        for (idx, row) in t.rows.iter().enumerate() {
+            if !emitted_rows[idx] {
+                el.children.push(XmlNode::Element(serialize_table_row(row)));
+            }
+        }
+        for (idx, extra) in t.extra_children.iter().enumerate() {
+            if !emitted_extras[idx] {
+                el.children.push(XmlNode::Element(extra.clone()));
+            }
+        }
     }
     el
 }

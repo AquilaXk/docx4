@@ -320,6 +320,7 @@ impl TableBuilder {
             is_header,
             cant_split: false,
             cells: tc_vec,
+            child_slots: Vec::new(),
         }
     }
 
@@ -337,6 +338,7 @@ impl TableBuilder {
             tbl_grid_raw: None,
             rows: self.rows,
             extra_children: Vec::new(),
+            child_slots: Vec::new(),
             summary_mask: docx4_units::BlockSummaryMask::default(),
             content_hash: 0,
         };

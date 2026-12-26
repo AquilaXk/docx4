@@ -425,6 +425,7 @@ fn make_inserted_node(
             author: opts.author.clone(),
             date: Some(opts.timestamp_utc.clone()),
             extra_attrs: Vec::new(),
+            child_order: Vec::new(),
         },
         runs: vec![Run {
             attrs: Vec::new(),
@@ -448,6 +449,7 @@ fn make_deleted_node(
             author: opts.author.clone(),
             date: Some(opts.timestamp_utc.clone()),
             extra_attrs: Vec::new(),
+            child_order: Vec::new(),
         },
         runs: vec![Run {
             attrs: Vec::new(),

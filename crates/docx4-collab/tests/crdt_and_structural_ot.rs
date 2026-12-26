@@ -55,6 +55,7 @@ fn make_table_doc(rows: &[&[&str]]) -> WordDocument {
                     }
                 })
                 .collect(),
+            ..TableRow::default()
         })
         .collect();
     let mut tbl = Table {

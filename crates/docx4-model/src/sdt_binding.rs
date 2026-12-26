@@ -82,6 +82,21 @@ pub enum SdtKind {
     Equation,
 }
 
+/// Exact child slot order inside `<w:sdtPr>` for lossless unknown-child preservation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SdtPrChildSlot {
+    Id,
+    Alias,
+    Tag,
+    Lock,
+    ShowingPlcHdr,
+    Temporary,
+    Placeholder,
+    DataBinding,
+    Kind,
+    Unknown(XmlElement),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SdtControl {
     pub id: Option<i32>,
@@ -95,6 +110,12 @@ pub struct SdtControl {
     pub kind: SdtKind,
     pub plain_text: String,
     pub content_children: Vec<XmlElement>,
+    pub attrs: Vec<(String, String)>,
+    pub pr_attrs: Vec<(String, String)>,
+    pub sdt_end_pr: Option<XmlElement>,
+    pub content_attrs: Vec<(String, String)>,
+    pub pr_child_slots: Vec<SdtPrChildSlot>,
+    pub child_slots: Vec<crate::SdtChildSlot>,
 }
 
 fn collect_text_rec(el: &XmlElement) -> String {
@@ -142,26 +163,48 @@ pub fn parse_sdt_element(sdt: &XmlElement) -> Option<SdtControl> {
     let mut kind = SdtKind::RichText;
     let mut content_children = Vec::new();
     let mut plain_text = String::new();
+    let mut pr_attrs = Vec::new();
+    let mut sdt_end_pr = None;
+    let mut content_attrs = Vec::new();
+    let mut pr_child_slots = Vec::new();
+    let mut child_slots = Vec::new();
+    let mut seen_pr = false;
+    let mut seen_content = false;
 
     for ch in sdt.child_elements() {
         match ch.local_name() {
-            "sdtPr" => {
+            "sdtPr" if !seen_pr => {
+                seen_pr = true;
+                pr_attrs = ch.attrs.clone();
+                child_slots.push(crate::SdtChildSlot::SdtPr);
                 for pr in ch.child_elements() {
                     match pr.local_name() {
-                        "id" => id = attr_val(pr, "val").and_then(|s| s.parse::<i32>().ok()),
-                        "alias" => alias = attr_val(pr, "val").map(str::to_string),
-                        "tag" => tag = attr_val(pr, "val").map(str::to_string),
+                        "id" => {
+                            id = attr_val(pr, "val").and_then(|s| s.parse::<i32>().ok());
+                            pr_child_slots.push(SdtPrChildSlot::Id);
+                        }
+                        "alias" => {
+                            alias = attr_val(pr, "val").map(str::to_string);
+                            pr_child_slots.push(SdtPrChildSlot::Alias);
+                        }
+                        "tag" => {
+                            tag = attr_val(pr, "val").map(str::to_string);
+                            pr_child_slots.push(SdtPrChildSlot::Tag);
+                        }
                         "lock" => {
                             if let Some(v) = attr_val(pr, "val") {
                                 lock = SdtLockPolicy::from_ooxml(v);
                             }
+                            pr_child_slots.push(SdtPrChildSlot::Lock);
                         }
                         "showingPlcHdr" => {
                             showing_placeholder =
                                 !matches!(attr_val(pr, "val"), Some("0" | "false" | "off"));
+                            pr_child_slots.push(SdtPrChildSlot::ShowingPlcHdr);
                         }
                         "temporary" => {
                             temporary = !matches!(attr_val(pr, "val"), Some("0" | "false" | "off"));
+                            pr_child_slots.push(SdtPrChildSlot::Temporary);
                         }
                         "placeholder" => {
                             for sub in pr.child_elements() {
@@ -169,6 +212,7 @@ pub fn parse_sdt_element(sdt: &XmlElement) -> Option<SdtControl> {
                                     placeholder_doc_part = attr_val(sub, "val").map(str::to_string);
                                 }
                             }
+                            pr_child_slots.push(SdtPrChildSlot::Placeholder);
                         }
                         "dataBinding" => {
                             if let Some(xp) = attr_val(pr, "xpath") {
@@ -181,10 +225,12 @@ pub fn parse_sdt_element(sdt: &XmlElement) -> Option<SdtControl> {
                                         .map(str::to_string),
                                 });
                             }
+                            pr_child_slots.push(SdtPrChildSlot::DataBinding);
                         }
                         "text" => {
                             let ml = matches!(attr_val(pr, "multiLine"), Some("1" | "true" | "on"));
                             kind = SdtKind::PlainText { multi_line: ml };
+                            pr_child_slots.push(SdtPrChildSlot::Kind);
                         }
                         "date" => {
                             let full_date_iso = attr_val(pr, "fullDate").map(str::to_string);
@@ -205,6 +251,7 @@ pub fn parse_sdt_element(sdt: &XmlElement) -> Option<SdtControl> {
                                 calendar: cal,
                                 lid,
                             };
+                            pr_child_slots.push(SdtPrChildSlot::Kind);
                         }
                         "dropDownList" | "comboBox" => {
                             let mut items = Vec::new();
@@ -224,6 +271,7 @@ pub fn parse_sdt_element(sdt: &XmlElement) -> Option<SdtControl> {
                             } else {
                                 kind = SdtKind::ComboBox { items };
                             }
+                            pr_child_slots.push(SdtPrChildSlot::Kind);
                         }
                         "checkbox" => {
                             let mut checked = false;
@@ -265,12 +313,28 @@ pub fn parse_sdt_element(sdt: &XmlElement) -> Option<SdtControl> {
                                 checked_char: c_ch,
                                 unchecked_char: u_ch,
                             };
+                            pr_child_slots.push(SdtPrChildSlot::Kind);
                         }
-                        "picture" => kind = SdtKind::Picture,
-                        "group" => kind = SdtKind::Group,
-                        "citation" => kind = SdtKind::Citation,
-                        "bibliography" => kind = SdtKind::Bibliography,
-                        "equation" => kind = SdtKind::Equation,
+                        "picture" => {
+                            kind = SdtKind::Picture;
+                            pr_child_slots.push(SdtPrChildSlot::Kind);
+                        }
+                        "group" => {
+                            kind = SdtKind::Group;
+                            pr_child_slots.push(SdtPrChildSlot::Kind);
+                        }
+                        "citation" => {
+                            kind = SdtKind::Citation;
+                            pr_child_slots.push(SdtPrChildSlot::Kind);
+                        }
+                        "bibliography" => {
+                            kind = SdtKind::Bibliography;
+                            pr_child_slots.push(SdtPrChildSlot::Kind);
+                        }
+                        "equation" => {
+                            kind = SdtKind::Equation;
+                            pr_child_slots.push(SdtPrChildSlot::Kind);
+                        }
                         "repeatingSection" => {
                             let mut st = None;
                             for sub in pr.child_elements() {
@@ -279,8 +343,12 @@ pub fn parse_sdt_element(sdt: &XmlElement) -> Option<SdtControl> {
                                 }
                             }
                             kind = SdtKind::RepeatingSection { section_title: st };
+                            pr_child_slots.push(SdtPrChildSlot::Kind);
                         }
-                        "repeatingSectionItem" => kind = SdtKind::RepeatingSectionItem,
+                        "repeatingSectionItem" => {
+                            kind = SdtKind::RepeatingSectionItem;
+                            pr_child_slots.push(SdtPrChildSlot::Kind);
+                        }
                         "docPartObj" | "docPartList" => {
                             let mut gal = None;
                             let mut cat = None;
@@ -299,18 +367,30 @@ pub fn parse_sdt_element(sdt: &XmlElement) -> Option<SdtControl> {
                                 gallery: gal,
                                 category: cat,
                             };
+                            pr_child_slots.push(SdtPrChildSlot::Kind);
                         }
-                        _ => {}
+                        _ => {
+                            pr_child_slots.push(SdtPrChildSlot::Unknown(pr.clone()));
+                        }
                     }
                 }
             }
-            "sdtContent" => {
+            "sdtEndPr" if sdt_end_pr.is_none() => {
+                sdt_end_pr = Some(ch.clone());
+                child_slots.push(crate::SdtChildSlot::SdtEndPr);
+            }
+            "sdtContent" if !seen_content => {
+                seen_content = true;
+                content_attrs = ch.attrs.clone();
                 plain_text = collect_text_rec(ch);
                 for sub in ch.child_elements() {
                     content_children.push(sub.clone());
                 }
+                child_slots.push(crate::SdtChildSlot::SdtContent);
             }
-            _ => {}
+            _ => {
+                child_slots.push(crate::SdtChildSlot::Unknown(ch.clone()));
+            }
         }
     }
 
@@ -326,69 +406,24 @@ pub fn parse_sdt_element(sdt: &XmlElement) -> Option<SdtControl> {
         kind,
         plain_text,
         content_children,
+        attrs: sdt.attrs.clone(),
+        pr_attrs,
+        sdt_end_pr,
+        content_attrs,
+        pr_child_slots,
+        child_slots,
     })
 }
 
-pub fn serialize_sdt_control(ctrl: &SdtControl) -> XmlElement {
-    let mut sdt = XmlElement::new("w:sdt");
-    let mut pr = XmlElement::new("w:sdtPr");
-
-    if let Some(id) = ctrl.id {
-        let mut el = XmlElement::new("w:id");
-        el.attrs.push(("w:val".to_string(), id.to_string()));
-        pr.children.push(XmlNode::Element(el));
-    }
-    if let Some(alias) = &ctrl.alias {
-        let mut el = XmlElement::new("w:alias");
-        el.attrs.push(("w:val".to_string(), alias.clone()));
-        pr.children.push(XmlNode::Element(el));
-    }
-    if let Some(tag) = &ctrl.tag {
-        let mut el = XmlElement::new("w:tag");
-        el.attrs.push(("w:val".to_string(), tag.clone()));
-        pr.children.push(XmlNode::Element(el));
-    }
-    if ctrl.lock != SdtLockPolicy::Unlocked {
-        let mut el = XmlElement::new("w:lock");
-        el.attrs
-            .push(("w:val".to_string(), ctrl.lock.as_ooxml().to_string()));
-        pr.children.push(XmlNode::Element(el));
-    }
-    if ctrl.showing_placeholder {
-        pr.children
-            .push(XmlNode::Element(XmlElement::new("w:showingPlcHdr")));
-    }
-    if ctrl.temporary {
-        pr.children
-            .push(XmlNode::Element(XmlElement::new("w:temporary")));
-    }
-    if let Some(dp) = &ctrl.placeholder_doc_part {
-        let mut ph = XmlElement::new("w:placeholder");
-        let mut dpe = XmlElement::new("w:docPart");
-        dpe.attrs.push(("w:val".to_string(), dp.clone()));
-        ph.children.push(XmlNode::Element(dpe));
-        pr.children.push(XmlNode::Element(ph));
-    }
-    if let Some(db) = &ctrl.data_binding {
-        let mut el = XmlElement::new("w:dataBinding");
-        if let Some(pm) = &db.prefix_mappings {
-            el.attrs.push(("w:prefixMappings".to_string(), pm.clone()));
-        }
-        el.attrs.push(("w:xpath".to_string(), db.xpath.clone()));
-        if let Some(sid) = &db.store_item_id {
-            el.attrs.push(("w:storeItemID".to_string(), sid.clone()));
-        }
-        pr.children.push(XmlNode::Element(el));
-    }
-
-    match &ctrl.kind {
-        SdtKind::RichText => {}
+fn serialize_sdt_kind_element(kind: &SdtKind) -> Option<XmlElement> {
+    match kind {
+        SdtKind::RichText => None,
         SdtKind::PlainText { multi_line } => {
             let mut t = XmlElement::new("w:text");
             if *multi_line {
                 t.attrs.push(("w:multiLine".to_string(), "1".to_string()));
             }
-            pr.children.push(XmlNode::Element(t));
+            Some(t)
         }
         SdtKind::Date {
             date_format,
@@ -415,10 +450,10 @@ pub fn serialize_sdt_control(ctrl: &SdtControl) -> XmlElement {
                 sub.attrs.push(("w:val".to_string(), l.clone()));
                 d.children.push(XmlNode::Element(sub));
             }
-            pr.children.push(XmlNode::Element(d));
+            Some(d)
         }
         SdtKind::DropDownList { items } | SdtKind::ComboBox { items } => {
-            let tag_name = if matches!(ctrl.kind, SdtKind::DropDownList { .. }) {
+            let tag_name = if matches!(kind, SdtKind::DropDownList { .. }) {
                 "w:dropDownList"
             } else {
                 "w:comboBox"
@@ -431,7 +466,7 @@ pub fn serialize_sdt_control(ctrl: &SdtControl) -> XmlElement {
                 li.attrs.push(("w:value".to_string(), it.value.clone()));
                 el.children.push(XmlNode::Element(li));
             }
-            pr.children.push(XmlNode::Element(el));
+            Some(el)
         }
         SdtKind::Checkbox {
             checked,
@@ -461,23 +496,13 @@ pub fn serialize_sdt_control(ctrl: &SdtControl) -> XmlElement {
             us.attrs
                 .push(("w14:font".to_string(), "MS Gothic".to_string()));
             cb.children.push(XmlNode::Element(us));
-            pr.children.push(XmlNode::Element(cb));
+            Some(cb)
         }
-        SdtKind::Picture => pr
-            .children
-            .push(XmlNode::Element(XmlElement::new("w:picture"))),
-        SdtKind::Group => pr
-            .children
-            .push(XmlNode::Element(XmlElement::new("w:group"))),
-        SdtKind::Citation => pr
-            .children
-            .push(XmlNode::Element(XmlElement::new("w:citation"))),
-        SdtKind::Bibliography => pr
-            .children
-            .push(XmlNode::Element(XmlElement::new("w:bibliography"))),
-        SdtKind::Equation => pr
-            .children
-            .push(XmlNode::Element(XmlElement::new("w:equation"))),
+        SdtKind::Picture => Some(XmlElement::new("w:picture")),
+        SdtKind::Group => Some(XmlElement::new("w:group")),
+        SdtKind::Citation => Some(XmlElement::new("w:citation")),
+        SdtKind::Bibliography => Some(XmlElement::new("w:bibliography")),
+        SdtKind::Equation => Some(XmlElement::new("w:equation")),
         SdtKind::RepeatingSection { section_title } => {
             let mut rs = XmlElement::new("w15:repeatingSection");
             if let Some(st) = section_title {
@@ -485,13 +510,9 @@ pub fn serialize_sdt_control(ctrl: &SdtControl) -> XmlElement {
                 sub.attrs.push(("w:val".to_string(), st.clone()));
                 rs.children.push(XmlNode::Element(sub));
             }
-            pr.children.push(XmlNode::Element(rs));
+            Some(rs)
         }
-        SdtKind::RepeatingSectionItem => {
-            pr.children.push(XmlNode::Element(XmlElement::new(
-                "w15:repeatingSectionItem",
-            )));
-        }
+        SdtKind::RepeatingSectionItem => Some(XmlElement::new("w15:repeatingSectionItem")),
         SdtKind::BuildingBlockGallery { gallery, category } => {
             let mut obj = XmlElement::new("w:docPartObj");
             if let Some(g) = gallery {
@@ -504,24 +525,250 @@ pub fn serialize_sdt_control(ctrl: &SdtControl) -> XmlElement {
                 sub.attrs.push(("w:val".to_string(), c.clone()));
                 obj.children.push(XmlNode::Element(sub));
             }
-            pr.children.push(XmlNode::Element(obj));
+            Some(obj)
         }
+    }
+}
+
+fn build_sdt_pr_element(ctrl: &SdtControl) -> XmlElement {
+    let mut pr = XmlElement {
+        qname: "w:sdtPr".to_string(),
+        attrs: ctrl.pr_attrs.clone(),
+        children: Vec::new(),
+    };
+    let make_id = || {
+        ctrl.id.map(|id| {
+            let mut el = XmlElement::new("w:id");
+            el.attrs.push(("w:val".to_string(), id.to_string()));
+            el
+        })
+    };
+    let make_alias = || {
+        ctrl.alias.as_ref().map(|alias| {
+            let mut el = XmlElement::new("w:alias");
+            el.attrs.push(("w:val".to_string(), alias.clone()));
+            el
+        })
+    };
+    let make_tag = || {
+        ctrl.tag.as_ref().map(|tag| {
+            let mut el = XmlElement::new("w:tag");
+            el.attrs.push(("w:val".to_string(), tag.clone()));
+            el
+        })
+    };
+    let make_lock = || {
+        (ctrl.lock != SdtLockPolicy::Unlocked).then(|| {
+            let mut el = XmlElement::new("w:lock");
+            el.attrs
+                .push(("w:val".to_string(), ctrl.lock.as_ooxml().to_string()));
+            el
+        })
+    };
+    let make_plc = || {
+        ctrl.showing_placeholder
+            .then(|| XmlElement::new("w:showingPlcHdr"))
+    };
+    let make_tmp = || ctrl.temporary.then(|| XmlElement::new("w:temporary"));
+    let make_placeholder = || {
+        ctrl.placeholder_doc_part.as_ref().map(|dp| {
+            let mut ph = XmlElement::new("w:placeholder");
+            let mut dpe = XmlElement::new("w:docPart");
+            dpe.attrs.push(("w:val".to_string(), dp.clone()));
+            ph.children.push(XmlNode::Element(dpe));
+            ph
+        })
+    };
+    let make_db = || {
+        ctrl.data_binding.as_ref().map(|db| {
+            let mut el = XmlElement::new("w:dataBinding");
+            if let Some(pm) = &db.prefix_mappings {
+                el.attrs.push(("w:prefixMappings".to_string(), pm.clone()));
+            }
+            el.attrs.push(("w:xpath".to_string(), db.xpath.clone()));
+            if let Some(sid) = &db.store_item_id {
+                el.attrs.push(("w:storeItemID".to_string(), sid.clone()));
+            }
+            el
+        })
+    };
+
+    if ctrl.pr_child_slots.is_empty() {
+        for el in [
+            make_id(),
+            make_alias(),
+            make_tag(),
+            make_lock(),
+            make_plc(),
+            make_tmp(),
+            make_placeholder(),
+            make_db(),
+            serialize_sdt_kind_element(&ctrl.kind),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            pr.children.push(XmlNode::Element(el));
+        }
+        return pr;
     }
 
-    sdt.children.push(XmlNode::Element(pr));
-    let mut content = XmlElement::new("w:sdtContent");
-    if ctrl.content_children.is_empty() && !ctrl.plain_text.is_empty() {
-        let mut r = XmlElement::new("w:r");
-        let mut t = XmlElement::new("w:t");
-        t.children.push(XmlNode::Text(ctrl.plain_text.clone()));
-        r.children.push(XmlNode::Element(t));
-        content.children.push(XmlNode::Element(r));
-    } else {
-        for c in &ctrl.content_children {
-            content.children.push(XmlNode::Element(c.clone()));
+    let mut emitted = [false; 9];
+    for slot in &ctrl.pr_child_slots {
+        match slot {
+            SdtPrChildSlot::Id => {
+                emitted[0] = true;
+                if let Some(el) = make_id() {
+                    pr.children.push(XmlNode::Element(el));
+                }
+            }
+            SdtPrChildSlot::Alias => {
+                emitted[1] = true;
+                if let Some(el) = make_alias() {
+                    pr.children.push(XmlNode::Element(el));
+                }
+            }
+            SdtPrChildSlot::Tag => {
+                emitted[2] = true;
+                if let Some(el) = make_tag() {
+                    pr.children.push(XmlNode::Element(el));
+                }
+            }
+            SdtPrChildSlot::Lock => {
+                emitted[3] = true;
+                if let Some(el) = make_lock() {
+                    pr.children.push(XmlNode::Element(el));
+                }
+            }
+            SdtPrChildSlot::ShowingPlcHdr => {
+                emitted[4] = true;
+                if let Some(el) = make_plc() {
+                    pr.children.push(XmlNode::Element(el));
+                }
+            }
+            SdtPrChildSlot::Temporary => {
+                emitted[5] = true;
+                if let Some(el) = make_tmp() {
+                    pr.children.push(XmlNode::Element(el));
+                }
+            }
+            SdtPrChildSlot::Placeholder => {
+                emitted[6] = true;
+                if let Some(el) = make_placeholder() {
+                    pr.children.push(XmlNode::Element(el));
+                }
+            }
+            SdtPrChildSlot::DataBinding => {
+                emitted[7] = true;
+                if let Some(el) = make_db() {
+                    pr.children.push(XmlNode::Element(el));
+                }
+            }
+            SdtPrChildSlot::Kind => {
+                emitted[8] = true;
+                if let Some(el) = serialize_sdt_kind_element(&ctrl.kind) {
+                    pr.children.push(XmlNode::Element(el));
+                }
+            }
+            SdtPrChildSlot::Unknown(u) => {
+                pr.children.push(XmlNode::Element(u.clone()));
+            }
         }
     }
-    sdt.children.push(XmlNode::Element(content));
+    let tail = [
+        make_id(),
+        make_alias(),
+        make_tag(),
+        make_lock(),
+        make_plc(),
+        make_tmp(),
+        make_placeholder(),
+        make_db(),
+        serialize_sdt_kind_element(&ctrl.kind),
+    ];
+    for (idx, opt) in tail.into_iter().enumerate() {
+        if !emitted[idx] {
+            if let Some(el) = opt {
+                pr.children.push(XmlNode::Element(el));
+            }
+        }
+    }
+    pr
+}
+
+pub fn serialize_sdt_control(ctrl: &SdtControl) -> XmlElement {
+    let mut sdt = XmlElement {
+        qname: "w:sdt".to_string(),
+        attrs: ctrl.attrs.clone(),
+        children: Vec::new(),
+    };
+    let build_content = || {
+        let mut content = XmlElement {
+            qname: "w:sdtContent".to_string(),
+            attrs: ctrl.content_attrs.clone(),
+            children: Vec::new(),
+        };
+        if ctrl.content_children.is_empty() && !ctrl.plain_text.is_empty() {
+            let mut r = XmlElement::new("w:r");
+            let mut t = XmlElement::new("w:t");
+            t.children.push(XmlNode::Text(ctrl.plain_text.clone()));
+            r.children.push(XmlNode::Element(t));
+            content.children.push(XmlNode::Element(r));
+        } else {
+            for c in &ctrl.content_children {
+                content.children.push(XmlNode::Element(c.clone()));
+            }
+        }
+        content
+    };
+    if ctrl.child_slots.is_empty() {
+        sdt.children
+            .push(XmlNode::Element(build_sdt_pr_element(ctrl)));
+        if let Some(epr) = &ctrl.sdt_end_pr {
+            sdt.children.push(XmlNode::Element(epr.clone()));
+        }
+        sdt.children.push(XmlNode::Element(build_content()));
+    } else {
+        let mut emitted_pr = false;
+        let mut emitted_end_pr = false;
+        let mut emitted_content = false;
+        for slot in &ctrl.child_slots {
+            match slot {
+                crate::SdtChildSlot::SdtPr => {
+                    sdt.children
+                        .push(XmlNode::Element(build_sdt_pr_element(ctrl)));
+                    emitted_pr = true;
+                }
+                crate::SdtChildSlot::SdtEndPr => {
+                    if let Some(epr) = &ctrl.sdt_end_pr {
+                        sdt.children.push(XmlNode::Element(epr.clone()));
+                    }
+                    emitted_end_pr = true;
+                }
+                crate::SdtChildSlot::SdtContent => {
+                    sdt.children.push(XmlNode::Element(build_content()));
+                    emitted_content = true;
+                }
+                crate::SdtChildSlot::Unknown(u) => {
+                    sdt.children.push(XmlNode::Element(u.clone()));
+                }
+            }
+        }
+        if !emitted_pr {
+            let pr = build_sdt_pr_element(ctrl);
+            if !pr.children.is_empty() || !pr.attrs.is_empty() {
+                sdt.children.insert(0, XmlNode::Element(pr));
+            }
+        }
+        if !emitted_end_pr {
+            if let Some(epr) = &ctrl.sdt_end_pr {
+                sdt.children.push(XmlNode::Element(epr.clone()));
+            }
+        }
+        if !emitted_content && (!ctrl.content_children.is_empty() || !ctrl.plain_text.is_empty()) {
+            sdt.children.push(XmlNode::Element(build_content()));
+        }
+    }
     sdt
 }
 

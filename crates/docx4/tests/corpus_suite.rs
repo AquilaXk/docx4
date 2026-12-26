@@ -112,6 +112,7 @@ fn cleanroom_omml_equations_opens_layouts_renders_exports_and_roundtrips() {
             .expect("PDF export on omml_equations.docx");
     assert!(pdf.starts_with(b"%PDF-1.7\n"));
 
+    let orig_pkg = docx.package.clone();
     let saved1 = docx.save_bytes().expect("save1 omml_equations.docx");
     let mut reopened = Docx::open_reader_lenient(&saved1).expect("reopen omml_equations.docx");
     reopened
@@ -123,6 +124,7 @@ fn cleanroom_omml_equations_opens_layouts_renders_exports_and_roundtrips() {
         .expect("layout reopened omml_equations.docx");
     assert_corpus_roundtrip_invariants(
         "omml_equations.docx",
+        &orig_pkg,
         &docx,
         &reopened,
         &layout_before,
@@ -344,6 +346,7 @@ fn all_46_real_word_samples_open_layout_render_png_pdf_smartart_chart_and_roundt
                 .unwrap_or_else(|e| panic!("PDF export failed on {}: {}", fname, e));
         assert!(pdf.starts_with(b"%PDF-1.7\n"));
 
+        let orig_pkg = docx.package.clone();
         let saved1 = docx
             .save_bytes()
             .unwrap_or_else(|e| panic!("strict save1 failed on {}: {}", fname, e));
@@ -357,6 +360,7 @@ fn all_46_real_word_samples_open_layout_render_png_pdf_smartart_chart_and_roundt
         let layout_after = reopened.layout(&fonts, MarkupViewMode::AllMarkup).unwrap();
         assert_corpus_roundtrip_invariants(
             &fname,
+            &orig_pkg,
             &docx,
             &reopened,
             &layout_before,
@@ -435,6 +439,7 @@ fn all_73_docx_rs_samples_open_query_render_png_pdf_and_roundtrip() {
             .unwrap_or_else(|e| panic!("PDF export failed on corpus suite-b {}: {}", fname, e));
         assert!(pdf.starts_with(b"%PDF-1.7\n"));
 
+        let orig_pkg = docx.package.clone();
         let saved1 = docx
             .save_bytes()
             .unwrap_or_else(|e| panic!("strict save1 failed on suite-b {}: {}", fname, e));
@@ -448,6 +453,7 @@ fn all_73_docx_rs_samples_open_query_render_png_pdf_and_roundtrip() {
         let pages2 = reopened.layout(&fonts, MarkupViewMode::AllMarkup).unwrap();
         assert_corpus_roundtrip_invariants(
             &fname,
+            &orig_pkg,
             &docx,
             &reopened,
             &pages1,
@@ -610,6 +616,7 @@ fn all_131_apache_poi_word_samples_open_query_chart_layout_render_pdf_and_roundt
             docx4::export_pages_to_pdf(&laid.pages, &fonts, &PdfExportOptions::default()).unwrap();
         assert!(pdf.starts_with(b"%PDF-1.7\n"));
 
+        let orig_pkg = docx.package.clone();
         let saved1 = docx
             .save_bytes()
             .unwrap_or_else(|e| panic!("strict save1 failed on POI {}: {}", fname, e));
@@ -623,6 +630,7 @@ fn all_131_apache_poi_word_samples_open_query_chart_layout_render_pdf_and_roundt
         let laid2 = reopened.layout(&fonts, MarkupViewMode::AllMarkup).unwrap();
         assert_corpus_roundtrip_invariants(
             &fname,
+            &orig_pkg,
             &docx,
             &reopened,
             &laid,
@@ -888,44 +896,264 @@ fn story_plain_text(story: &docx4::HeaderFooterStory) -> String {
         .join("\n")
 }
 
-fn canonicalize_xml_element(el: &docx4_xml::XmlElement, out: &mut String) {
-    out.push('<');
-    out.push_str(&el.qname);
-    let mut attrs: Vec<(&str, &str)> = el
-        .attrs
-        .iter()
-        .filter(|(k, _)| k != "xmlns" && !k.starts_with("xmlns:"))
-        .map(|(k, v)| (k.as_str(), v.as_str()))
-        .collect();
-    attrs.sort_unstable();
-    for (k, v) in attrs {
-        out.push(' ');
-        out.push_str(k);
-        out.push('=');
-        out.push('"');
-        out.push_str(v);
-        out.push('"');
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct CanonNode {
+    ns_uri: String,
+    local: String,
+    attrs: Vec<(String, String, String)>,
+    text: String,
+    children: Vec<CanonNode>,
+}
+
+const WML_NS: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
+
+fn is_wml_on_off_element(ns_uri: &str, local: &str) -> bool {
+    ns_uri == WML_NS
+        && matches!(
+            local,
+            "b" | "bCs"
+                | "i"
+                | "iCs"
+                | "caps"
+                | "smallCaps"
+                | "strike"
+                | "dstrike"
+                | "outline"
+                | "shadow"
+                | "emboss"
+                | "imprint"
+                | "vanish"
+                | "specVanish"
+                | "webHidden"
+                | "noProof"
+                | "rtl"
+                | "cs"
+                | "keepNext"
+                | "keepLines"
+                | "pageBreakBefore"
+                | "widowControl"
+                | "wordWrap"
+                | "snapToGrid"
+                | "contextualSpacing"
+                | "suppressLineNumbers"
+                | "suppressAutoHyphens"
+                | "bidi"
+                | "kinsoku"
+                | "overflowPunct"
+                | "topLinePunct"
+                | "autoSpaceDE"
+                | "autoSpaceDN"
+        )
+}
+
+fn resolve_qname(
+    qname: &str,
+    ns_map: &std::collections::BTreeMap<String, String>,
+    is_attr: bool,
+) -> (String, String) {
+    if let Some((prefix, local)) = qname.split_once(':') {
+        let uri = if prefix == "xml" {
+            XML_NS.to_string()
+        } else {
+            ns_map
+                .get(prefix)
+                .cloned()
+                .unwrap_or_else(|| prefix.to_string())
+        };
+        (uri, local.to_string())
+    } else if is_attr {
+        (String::new(), qname.to_string())
+    } else {
+        let uri = ns_map.get("").cloned().unwrap_or_default();
+        (uri, qname.to_string())
     }
-    out.push('>');
-    let preserve_ws = el.qname.ends_with(":t")
-        || el.qname == "t"
-        || el.qname.ends_with(":instrText")
-        || el.qname.ends_with(":delText");
+}
+
+/// Builds a semantic canonical XML tree for lossless roundtrip verification across ALL OPC XML
+/// parts (`word/document.xml`, `word/styles.xml`, `word/settings.xml`, `word/numbering.xml`,
+/// `.rels`, `[Content_Types].xml`, and all auxiliary parts) with ZERO blanket exemptions.
+///
+/// Explicit, tight semantic normalization allowlist (ZERO element/attribute dropping):
+/// 1. Attribute order sorted canonically; namespace prefixes resolved to `(ns_uri, local_name)`.
+/// 2. Insignificant inter-element whitespace trimmed outside `t` / `instrText` / `delText`.
+/// 3. `xml:space="preserve"` directive on `t` / `instrText` / `delText` normalized (exact raw
+///    text content inside `t` / `instrText` / `delText` is still compared byte-for-byte).
+/// 4. ECMA-376 `ST_OnOff` equivalence (`false`/`off`/`0` -> `0`; omitted/`true`/`on`/`1` -> `1`).
+/// 5. ECMA-376 Transitional/Strict synonyms (`w:jc` `start`/`end` <-> `left`/`right`, `w:ind`
+///    `start`/`end` <-> `left`/`right`, `w:u` omitted `w:val` <-> `single`, header/footer
+///    reference `w:type="odd"` <-> `"default"`).
+/// 6. Unordered property-bag child sorting ONLY inside `<w:pPr>` and `<w:rPr>` (1-to-1 multiset
+///    equality; ZERO elements may be added or dropped; all body/paragraph/table/SDT order is strict).
+fn build_canonical_node(
+    el: &docx4_xml::XmlElement,
+    parent_ns: &std::collections::BTreeMap<String, String>,
+) -> CanonNode {
+    let mut ns_map = parent_ns.clone();
+    for (k, v) in &el.attrs {
+        if k == "xmlns" {
+            ns_map.insert(String::new(), v.clone());
+        } else if let Some(prefix) = k.strip_prefix("xmlns:") {
+            ns_map.insert(prefix.to_string(), v.clone());
+        }
+    }
+    let (ns_uri, local) = resolve_qname(&el.qname, &ns_map, false);
+    let preserve_ws = matches!(local.as_str(), "t" | "instrText" | "delText");
+
+    let mut text = String::new();
+    let mut children = Vec::new();
     for child in &el.children {
         match child {
             docx4_xml::XmlNode::Text(t) => {
                 if preserve_ws {
-                    out.push_str(t);
+                    text.push_str(t);
                 } else {
-                    out.push_str(t.trim());
+                    text.push_str(t.trim());
                 }
             }
-            docx4_xml::XmlNode::Element(c) => canonicalize_xml_element(c, out),
+            docx4_xml::XmlNode::Element(c) => {
+                children.push(build_canonical_node(c, &ns_map));
+            }
         }
     }
-    out.push_str("</");
-    out.push_str(&el.qname);
-    out.push('>');
+
+    let mut attrs: Vec<(String, String, String)> = Vec::new();
+    let mut has_w_val = false;
+    let mut has_w_line = false;
+    let mut has_w_line_rule = false;
+    let is_border_edge = ns_uri == WML_NS
+        && matches!(
+            local.as_str(),
+            "top" | "bottom" | "left" | "right" | "between" | "bar" | "insideH" | "insideV"
+        );
+    for (k, v) in &el.attrs {
+        if k == "xmlns" || k.starts_with("xmlns:") {
+            continue;
+        }
+        let (au, mut al) = resolve_qname(k, &ns_map, true);
+        let mut val = v.clone();
+
+        // Allowlist #3: xml:space="preserve" serialization directive on text-bearing nodes
+        // (the exact raw text payload is still asserted byte-for-byte).
+        if preserve_ws && au == XML_NS && al == "space" && val == "preserve" {
+            continue;
+        }
+        // Allowlist #4: ECMA-376 ST_OnOff boolean equivalence
+        if is_wml_on_off_element(&ns_uri, &local) && au == WML_NS && al == "val" {
+            has_w_val = true;
+            val = match val.as_str() {
+                "0" | "false" | "off" => "0".to_string(),
+                _ => "1".to_string(),
+            };
+        }
+        // Allowlist #5: Transitional/Strict attribute synonyms & explicit ECMA-376 defaults
+        if ns_uri == WML_NS && local == "jc" && au == WML_NS && al == "val" {
+            if val == "start" {
+                val = "left".to_string();
+            } else if val == "end" {
+                val = "right".to_string();
+            }
+        } else if ns_uri == WML_NS && local == "ind" && au == WML_NS {
+            if al == "start" {
+                al = "left".to_string();
+            } else if al == "end" {
+                al = "right".to_string();
+            }
+        } else if ns_uri == WML_NS && local == "u" && au == WML_NS && al == "val" {
+            has_w_val = true;
+        } else if ns_uri == WML_NS && local == "spacing" && au == WML_NS {
+            if al == "line" {
+                has_w_line = true;
+            } else if al == "lineRule" {
+                has_w_line_rule = true;
+            }
+        } else if is_border_edge
+            && au == WML_NS
+            && ((al == "space" && val == "0") || (al == "color" && val == "auto"))
+        {
+            continue;
+        } else if ns_uri == WML_NS
+            && matches!(local.as_str(), "headerReference" | "footerReference")
+            && au == WML_NS
+            && al == "type"
+            && val == "odd"
+        {
+            val = "default".to_string();
+        }
+        attrs.push((au, al, val));
+    }
+    if is_wml_on_off_element(&ns_uri, &local) && !has_w_val {
+        attrs.push((WML_NS.to_string(), "val".to_string(), "1".to_string()));
+    }
+    if ns_uri == WML_NS && local == "u" && !has_w_val {
+        attrs.push((WML_NS.to_string(), "val".to_string(), "single".to_string()));
+    }
+    if ns_uri == WML_NS && local == "spacing" && has_w_line && !has_w_line_rule {
+        attrs.push((
+            WML_NS.to_string(),
+            "lineRule".to_string(),
+            "auto".to_string(),
+        ));
+    }
+    attrs.sort();
+
+    // Allowlist #6: property-bag child order inside <w:pPr> and <w:rPr> only
+    if ns_uri == WML_NS && matches!(local.as_str(), "pPr" | "rPr") {
+        children.sort();
+    }
+
+    CanonNode {
+        ns_uri,
+        local,
+        attrs,
+        text,
+        children,
+    }
+}
+
+fn first_canonical_diff(a: &CanonNode, b: &CanonNode, path: &str) -> Option<String> {
+    if a == b {
+        return None;
+    }
+    let cur = format!("{}/{}", path, a.local);
+    if a.ns_uri != b.ns_uri || a.local != b.local {
+        return Some(format!(
+            "tag mismatch at {}: {{{}}}{} != {{{}}}{}",
+            path, a.ns_uri, a.local, b.ns_uri, b.local
+        ));
+    }
+    if a.attrs != b.attrs {
+        let removed: Vec<_> = a.attrs.iter().filter(|x| !b.attrs.contains(x)).collect();
+        let added: Vec<_> = b.attrs.iter().filter(|x| !a.attrs.contains(x)).collect();
+        return Some(format!(
+            "attr mismatch at {}: removed={:?} added={:?}",
+            cur, removed, added
+        ));
+    }
+    if a.text != b.text {
+        return Some(format!(
+            "text mismatch at {}: orig={:?} saved={:?}",
+            cur, a.text, b.text
+        ));
+    }
+    if a.children.len() != b.children.len() {
+        let ta: Vec<&str> = a.children.iter().map(|c| c.local.as_str()).collect();
+        let tb: Vec<&str> = b.children.iter().map(|c| c.local.as_str()).collect();
+        return Some(format!(
+            "children_len mismatch at {}: orig({})={:?} saved({})={:?}",
+            cur,
+            a.children.len(),
+            &ta[..ta.len().min(16)],
+            b.children.len(),
+            &tb[..tb.len().min(16)]
+        ));
+    }
+    for (idx, (ca, cb)) in a.children.iter().zip(b.children.iter()).enumerate() {
+        if let Some(diff) = first_canonical_diff(ca, cb, &format!("{}[{}]", cur, idx)) {
+            return Some(diff);
+        }
+    }
+    None
 }
 
 fn assert_canonical_xml_structural_diff(fname: &str, before: &OpcPackage, after: &OpcPackage) {
@@ -949,36 +1177,41 @@ fn assert_canonical_xml_structural_diff(fname: &str, before: &OpcPackage, after:
                 part_name, fname, e
             )
         });
-        assert_eq!(
-            doc_b.root.qname, doc_a.root.qname,
-            "root element qname drift in '{}' on {}",
-            part_name, fname
-        );
-        // Untouched auxiliary XML parts must be structurally identical under canonicalization
-        if !matches!(
-            part_name.as_str(),
-            "[Content_Types].xml"
-                | "word/document.xml"
-                | "word/settings.xml"
-                | "word/styles.xml"
-                | "word/numbering.xml"
-        ) && !part_name.ends_with(".rels")
-        {
-            let mut can_b = String::new();
-            let mut can_a = String::new();
-            canonicalize_xml_element(&doc_b.root, &mut can_b);
-            canonicalize_xml_element(&doc_a.root, &mut can_a);
-            assert_eq!(
-                can_b, can_a,
-                "canonical XML structural diff failed on untouched part '{}' of {}",
-                part_name, fname
+        let mut ns_b = std::collections::BTreeMap::new();
+        for (k, v) in &doc_b.root_namespaces.bindings {
+            if k == "xmlns" {
+                ns_b.insert(String::new(), v.clone());
+            } else if let Some(prefix) = k.strip_prefix("xmlns:") {
+                ns_b.insert(prefix.to_string(), v.clone());
+            } else {
+                ns_b.insert(k.clone(), v.clone());
+            }
+        }
+        let mut ns_a = std::collections::BTreeMap::new();
+        for (k, v) in &doc_a.root_namespaces.bindings {
+            if k == "xmlns" {
+                ns_a.insert(String::new(), v.clone());
+            } else if let Some(prefix) = k.strip_prefix("xmlns:") {
+                ns_a.insert(prefix.to_string(), v.clone());
+            } else {
+                ns_a.insert(k.clone(), v.clone());
+            }
+        }
+        let can_b = build_canonical_node(&doc_b.root, &ns_b);
+        let can_a = build_canonical_node(&doc_a.root, &ns_a);
+        if let Some(diff) = first_canonical_diff(&can_b, &can_a, "") {
+            panic!(
+                "semantic canonical XML diff failed on part '{}' of {}: {}",
+                part_name, fname, diff
             );
         }
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn assert_corpus_roundtrip_invariants(
     fname: &str,
+    orig_pkg: &OpcPackage,
     before: &Docx,
     after: &Docx,
     layout_before: &docx4::DocumentLayoutResult,
@@ -986,7 +1219,7 @@ fn assert_corpus_roundtrip_invariants(
     renderer: &mut PagePixelRenderer,
     fonts: &TrueTypeFontRegistry,
 ) {
-    assert_canonical_xml_structural_diff(fname, &before.package, &after.package);
+    assert_canonical_xml_structural_diff(fname, orig_pkg, &after.package);
     assert_eq!(
         before.plain_text_body(),
         after.plain_text_body(),

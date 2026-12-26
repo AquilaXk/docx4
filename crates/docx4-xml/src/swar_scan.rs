@@ -586,7 +586,9 @@ pub fn fast_escape_text_swar(s: &str, out: &mut String) {
     }
 }
 
-/// Bulk-copies XML attribute text using SWAR scanning to skip clean spans when escaping `<`, `>`, `&`, `"`.
+/// Bulk-copies XML attribute text using SWAR scanning to skip clean spans when escaping
+/// `<`, `>`, `&`, `"`, and XML 1.0 §3.3.3 whitespace characters (`\t`, `\n`, `\r`) so
+/// roundtripped attribute values never silently collapse newlines/tabs into spaces.
 pub fn fast_escape_attr_swar(s: &str, out: &mut String) {
     let bytes = s.as_bytes();
     let len = bytes.len();
@@ -596,26 +598,32 @@ pub fn fast_escape_attr_swar(s: &str, out: &mut String) {
     let s_gt = splat_u64(b'>');
     let s_amp = splat_u64(b'&');
     let s_q = splat_u64(b'"');
+    let s_tab = splat_u64(b'\t');
+    let s_lf = splat_u64(b'\n');
+    let s_cr = splat_u64(b'\r');
     while i + 8 <= len {
         let w = load_u64_le(bytes, i);
         let m = has_zero_byte_u64(w ^ s_lt)
             | has_zero_byte_u64(w ^ s_gt)
             | has_zero_byte_u64(w ^ s_amp)
-            | has_zero_byte_u64(w ^ s_q);
+            | has_zero_byte_u64(w ^ s_q)
+            | has_zero_byte_u64(w ^ s_tab)
+            | has_zero_byte_u64(w ^ s_lf)
+            | has_zero_byte_u64(w ^ s_cr);
         if m == 0 {
             i += 8;
             continue;
         }
         let hit = i + first_lane_index_u64(m);
         out.push_str(&s[copied..hit]);
-        push_escaped_byte(bytes[hit], out);
+        push_escaped_attr_byte(bytes[hit], out);
         copied = hit + 1;
         i = copied;
     }
     while i < len {
-        if matches!(bytes[i], b'<' | b'>' | b'&' | b'"') {
+        if matches!(bytes[i], b'<' | b'>' | b'&' | b'"' | b'\t' | b'\n' | b'\r') {
             out.push_str(&s[copied..i]);
-            push_escaped_byte(bytes[i], out);
+            push_escaped_attr_byte(bytes[i], out);
             copied = i + 1;
         }
         i += 1;
@@ -632,6 +640,20 @@ fn push_escaped_byte(b: u8, out: &mut String) {
         b'<' => out.push_str("&lt;"),
         b'>' => out.push_str("&gt;"),
         b'"' => out.push_str("&quot;"),
+        _ => out.push(b as char),
+    }
+}
+
+#[inline]
+fn push_escaped_attr_byte(b: u8, out: &mut String) {
+    match b {
+        b'&' => out.push_str("&amp;"),
+        b'<' => out.push_str("&lt;"),
+        b'>' => out.push_str("&gt;"),
+        b'"' => out.push_str("&quot;"),
+        b'\t' => out.push_str("&#x9;"),
+        b'\n' => out.push_str("&#xA;"),
+        b'\r' => out.push_str("&#xD;"),
         _ => out.push(b as char),
     }
 }
@@ -680,5 +702,17 @@ pub fn scan_text_delimiters_scalar(hay: &[u8]) -> TextScanResult {
         stop_offset: hay.len(),
         has_entity,
         has_cr,
+    }
+}
+
+#[cfg(test)]
+mod attr_ws_tests {
+    use super::*;
+
+    #[test]
+    fn fast_escape_attr_swar_escapes_tab_lf_and_cr_per_xml_3_3_3() {
+        let mut out = String::new();
+        fast_escape_attr_swar("line1\nline2\tcol\r\n&\"<", &mut out);
+        assert_eq!(out, "line1&#xA;line2&#x9;col&#xD;&#xA;&amp;&quot;&lt;");
     }
 }

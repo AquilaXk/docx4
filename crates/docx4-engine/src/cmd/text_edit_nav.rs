@@ -49,6 +49,15 @@ fn dispatch_text(
     match cmd_id {
         "text.insert" => {
             let txt = args.get("text").and_then(CmdVal::as_str).unwrap_or("");
+            let cur_blk = tab.session.selection.caret().block_index;
+            if cur_blk != p_idx
+                || !matches!(
+                    tab.session.doc.body.blocks.get(cur_blk),
+                    Some(Block::Paragraph(_))
+                )
+            {
+                set_collapsed_caret(tab, p_idx, 0);
+            }
             tab.session.insert_text(txt, "2026-12-23T00:00:00Z");
             return Ok(CmdResult::success(cmd_id, "Inserted text"));
         }

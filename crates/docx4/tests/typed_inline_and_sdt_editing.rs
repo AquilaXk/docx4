@@ -270,3 +270,222 @@ fn deeply_nested_sdt_exceeding_depth_cap_falls_back_safely_without_stack_overflo
     let out_str = String::from_utf8(out).unwrap();
     assert!(out_str.contains("Deep leaf"));
 }
+
+#[test]
+fn sdt_unknown_children_in_sdt_sdtpr_and_sdtcontent_preserve_exact_order_across_edit_roundtrip() {
+    let xml = br#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:x="urn:example:custom">
+  <w:body>
+    <w:p>
+      <w:sdt w:id="100">
+        <x:beforeInlinePr a="1"/>
+        <w:sdtPr>
+          <x:prFirst/>
+          <w:alias w:val="InlineOrig"/>
+          <w14:color w:val="FF00AA"/>
+          <w:tag w:val="inline_orig"/>
+          <w15:appearance w15:val="tags"/>
+        </w:sdtPr>
+        <x:betweenInlinePrAndEnd/>
+        <w:sdtEndPr><w:rPr><w:b/></w:rPr></w:sdtEndPr>
+        <x:betweenInlineEndAndContent/>
+        <w:sdtContent w:custom="yes">
+          <x:contentHead/>
+          <w:r><w:t>Inline Before</w:t></w:r>
+          <x:contentTail/>
+        </w:sdtContent>
+        <x:afterInlineContent/>
+      </w:sdt>
+    </w:p>
+    <w:sdt w:id="200">
+      <x:beforeBlockPr/>
+      <w:sdtPr>
+        <w:id w:val="200"/>
+        <x:blockPrMid k="v"/>
+        <w:alias w:val="BlockOrig"/>
+        <w:tag w:val="block_orig"/>
+        <w15:webExtensionLinked/>
+      </w:sdtPr>
+      <x:betweenBlockPrAndContent/>
+      <w:sdtContent>
+        <x:blockContentFirst/>
+        <w:p><w:r><w:t>Block Before</w:t></w:r></w:p>
+        <x:blockContentLast/>
+      </w:sdtContent>
+      <x:afterBlockContent/>
+    </w:sdt>
+    <w:sdt>
+      <w:sdtPr><w:alias w:val="NoContentSdt"/></w:sdtPr>
+      <w:sdtEndPr/>
+    </w:sdt>
+  </w:body>
+</w:document>"#;
+
+    let mut doc = parse_document_xml(xml, &XmlLimits::default()).unwrap();
+    assert_eq!(doc.body.blocks.len(), 3);
+
+    // Edit inline SDT
+    if let Block::Paragraph(p) = &mut doc.body.blocks[0] {
+        if let InlineNode::Sdt(sdt) = &mut p.inlines[0] {
+            assert_eq!(sdt.alias(), Some("InlineOrig"));
+            assert_eq!(sdt.tag(), Some("inline_orig"));
+            sdt.set_alias(Some("InlineEdited"));
+            sdt.set_tag(Some("inline_edited"));
+            sdt.set_plain_text("Inline After");
+        } else {
+            panic!("expected InlineNode::Sdt");
+        }
+        p.recompute_summary_mask();
+    } else {
+        panic!("expected paragraph");
+    }
+
+    // Edit block SDT
+    if let Block::Sdt(bsdt) = &mut doc.body.blocks[1] {
+        assert_eq!(bsdt.alias(), Some("BlockOrig"));
+        bsdt.set_alias(Some("BlockEdited"));
+        bsdt.set_tag(Some("block_edited"));
+        if let Some(Block::Paragraph(p)) = bsdt.blocks.get_mut(1) {
+            p.inlines = vec![InlineNode::Run(Run {
+                attrs: Vec::new(),
+                props: RunProps::default(),
+                items: vec![RunItem::Text("Block After".to_string())],
+            })];
+            p.recompute_summary_mask();
+        } else {
+            panic!("expected paragraph at index 1 inside block sdtContent");
+        }
+        bsdt.recompute_summary_mask();
+    } else {
+        panic!("expected Block::Sdt");
+    }
+
+    let out1 = serialize_document_xml(&doc);
+    let reparsed = parse_document_xml(&out1, &XmlLimits::default()).unwrap();
+    let out2 = serialize_document_xml(&reparsed);
+    assert_eq!(out1, out2, "edited SDT roundtrip must be byte-idempotent");
+
+    let parsed_xml = docx4_xml::parse_xml_bytes(&out1, &XmlLimits::default()).unwrap();
+    let body = parsed_xml.root.find_child("w:body").unwrap();
+    let body_children: Vec<_> = body.child_elements().collect();
+    assert_eq!(body_children.len(), 3);
+
+    // Verify exact order inside inline <w:sdt>, <w:sdtPr>, <w:sdtContent>
+    let inline_sdt = body_children[0].find_child("w:sdt").unwrap();
+    let inline_tags: Vec<&str> = inline_sdt
+        .child_elements()
+        .map(|e| e.qname.as_str())
+        .collect();
+    assert_eq!(
+        inline_tags,
+        vec![
+            "x:beforeInlinePr",
+            "w:sdtPr",
+            "x:betweenInlinePrAndEnd",
+            "w:sdtEndPr",
+            "x:betweenInlineEndAndContent",
+            "w:sdtContent",
+            "x:afterInlineContent",
+        ]
+    );
+    let inline_pr_tags: Vec<&str> = inline_sdt
+        .find_child("w:sdtPr")
+        .unwrap()
+        .child_elements()
+        .map(|e| e.qname.as_str())
+        .collect();
+    assert_eq!(
+        inline_pr_tags,
+        vec![
+            "x:prFirst",
+            "w:alias",
+            "w14:color",
+            "w:tag",
+            "w15:appearance"
+        ]
+    );
+    let inline_content_tags: Vec<&str> = inline_sdt
+        .find_child("w:sdtContent")
+        .unwrap()
+        .child_elements()
+        .map(|e| e.qname.as_str())
+        .collect();
+    assert_eq!(
+        inline_content_tags,
+        vec!["x:contentHead", "w:r", "x:contentTail"]
+    );
+
+    // Verify exact order inside block <w:sdt>, <w:sdtPr>, <w:sdtContent>
+    let block_sdt = body_children[1];
+    let block_tags: Vec<&str> = block_sdt
+        .child_elements()
+        .map(|e| e.qname.as_str())
+        .collect();
+    assert_eq!(
+        block_tags,
+        vec![
+            "x:beforeBlockPr",
+            "w:sdtPr",
+            "x:betweenBlockPrAndContent",
+            "w:sdtContent",
+            "x:afterBlockContent",
+        ]
+    );
+    let block_pr_tags: Vec<&str> = block_sdt
+        .find_child("w:sdtPr")
+        .unwrap()
+        .child_elements()
+        .map(|e| e.qname.as_str())
+        .collect();
+    assert_eq!(
+        block_pr_tags,
+        vec![
+            "w:id",
+            "x:blockPrMid",
+            "w:alias",
+            "w:tag",
+            "w15:webExtensionLinked"
+        ]
+    );
+    let block_content_tags: Vec<&str> = block_sdt
+        .find_child("w:sdtContent")
+        .unwrap()
+        .child_elements()
+        .map(|e| e.qname.as_str())
+        .collect();
+    assert_eq!(
+        block_content_tags,
+        vec!["x:blockContentFirst", "w:p", "x:blockContentLast"]
+    );
+
+    // Verify SDT without <w:sdtContent> does NOT synthesize a phantom <w:sdtContent/>
+    let no_content_tags: Vec<&str> = body_children[2]
+        .child_elements()
+        .map(|e| e.qname.as_str())
+        .collect();
+    assert_eq!(no_content_tags, vec!["w:sdtPr", "w:sdtEndPr"]);
+
+    // Verify SdtControl (sdt_binding) also preserves unknown children in <w:sdt>, <w:sdtPr>, <w:sdtContent>
+    let mut ctrl = docx4_model::parse_sdt_element(block_sdt).expect("parse SdtControl");
+    assert_eq!(ctrl.alias.as_deref(), Some("BlockEdited"));
+    ctrl.alias = Some("ControlEdited".to_string());
+    let re_el = docx4_model::serialize_sdt_control(&ctrl);
+    let ctrl_tags: Vec<&str> = re_el.child_elements().map(|e| e.qname.as_str()).collect();
+    assert_eq!(ctrl_tags, block_tags);
+    let ctrl_pr_tags: Vec<&str> = re_el
+        .find_child("w:sdtPr")
+        .unwrap()
+        .child_elements()
+        .map(|e| e.qname.as_str())
+        .collect();
+    assert_eq!(ctrl_pr_tags, block_pr_tags);
+    let ctrl_content_tags: Vec<&str> = re_el
+        .find_child("w:sdtContent")
+        .unwrap()
+        .child_elements()
+        .map(|e| e.qname.as_str())
+        .collect();
+    assert_eq!(ctrl_content_tags, block_content_tags);
+    let ctrl2 = docx4_model::parse_sdt_element(&re_el).expect("reparse SdtControl");
+    assert_eq!(ctrl2.alias.as_deref(), Some("ControlEdited"));
+}

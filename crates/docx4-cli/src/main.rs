@@ -422,8 +422,19 @@ fn cmd_convert_or_pdf(cmd: &str, args: &[String], pos: &[String]) {
             .unwrap_or_else(|e| die_err(format!("pdf export failed: {}", e)))
     } else {
         let dst_fmt = DocumentFormat::from_extension(out_path).unwrap_or(DocumentFormat::Docx);
-        convert_document_bytes(&raw, src_fmt, dst_fmt, in_pw.as_deref(), out_pw.as_deref())
-            .unwrap_or_else(|e| die_err(format!("convert failed: {}", e)))
+        if dst_fmt == DocumentFormat::Docx && out_pw.is_none() {
+            // Always parse and save through `Docx::save_bytes` so `.docx -> .docx` convert
+            // performs a genuine WordprocessingML roundtrip rather than a raw byte copy.
+            let docx_bytes = import_to_docx_bytes(&raw, src_fmt, in_pw.as_deref())
+                .unwrap_or_else(|e| die_err(format!("import failed: {}", e)));
+            let mut docx = Docx::open_reader_lenient(&docx_bytes)
+                .unwrap_or_else(|e| die_err(format!("open docx failed: {}", e)));
+            docx.save_bytes()
+                .unwrap_or_else(|e| die_err(format!("save docx failed: {}", e)))
+        } else {
+            convert_document_bytes(&raw, src_fmt, dst_fmt, in_pw.as_deref(), out_pw.as_deref())
+                .unwrap_or_else(|e| die_err(format!("convert failed: {}", e)))
+        }
     };
     fs::write(out_path, &out_bytes)
         .unwrap_or_else(|e| die_err(format!("write {} failed: {}", out_path, e)));

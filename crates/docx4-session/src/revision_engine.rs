@@ -1035,6 +1035,7 @@ fn make_inserted_node(
             author: author.to_string(),
             date: Some(timestamp_iso.to_string()),
             extra_attrs: Vec::new(),
+            child_order: Vec::new(),
         },
         runs: vec![make_plain_run(text, rpr)],
         residual: Vec::new(),
@@ -1054,6 +1055,7 @@ fn make_deleted_node(
             author: author.to_string(),
             date: Some(timestamp_iso.to_string()),
             extra_attrs: Vec::new(),
+            child_order: Vec::new(),
         },
         runs: vec![Run {
             attrs: Vec::new(),

@@ -195,6 +195,7 @@ fn split_table_at_row(
                 tbl_grid_raw: t.tbl_grid_raw.clone(),
                 rows: tail_rows,
                 extra_children: Vec::new(),
+                child_slots: Vec::new(),
                 summary_mask: Default::default(),
                 content_hash: 0,
             };
