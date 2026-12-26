@@ -3,16 +3,15 @@
 # workspace_version: 0.9.0
 # publishable_library_crates: 31
 # publish_false_crates: docx4-cli, docx4-wasm
-# facade_root_exports (docx4): 268
-# total_public_items: 4708
+# facade_root_exports (docx4): 218
+# total_public_items: 4669
 
-## crate docx4 (428 items)
+## crate docx4 (363 items)
 pub fn CowWordDocument::block_mut
 pub fn CowWordDocument::from_document
 pub fn Docx::add_footer
 pub fn Docx::add_header
 pub fn Docx::apply_custom_xml_data_bindings
-pub fn Docx::audit_accessibility
 pub fn Docx::build_cost_optimizer
 pub fn Docx::build_multi_story_context
 pub fn Docx::build_secondary_index
@@ -22,7 +21,6 @@ pub fn Docx::container_kinds
 pub fn Docx::cow_document
 pub fn Docx::create_sample
 pub fn Docx::custom_xml_items
-pub fn Docx::diff_against
 pub fn Docx::ensure_comments_mut
 pub fn Docx::ensure_endnotes_mut
 pub fn Docx::ensure_footnotes_mut
@@ -30,9 +28,10 @@ pub fn Docx::ensure_numbering_mut
 pub fn Docx::execute_query
 pub fn Docx::export_pdf_bytes
 pub fn Docx::export_pdf_bytes_with_mode
+pub fn Docx::font_families
+pub fn Docx::fonts_from_shared_db
 pub fn Docx::glossary_catalog
 pub fn Docx::has_vba_macros
-pub fn Docx::into_editor_session
 pub fn Docx::layout
 pub fn Docx::layout_incremental
 pub fn Docx::legacy_form_fields
@@ -42,18 +41,12 @@ pub fn Docx::open_any_bytes
 pub fn Docx::open_any_container
 pub fn Docx::open_bytes
 pub fn Docx::open_bytes_with_limits
-pub fn Docx::open_encrypted_with_password
 pub fn Docx::open_path
 pub fn Docx::open_reader_lenient
-pub fn Docx::open_with_password
 pub fn Docx::plain_text_body
 pub fn Docx::render_all_pages_png
 pub fn Docx::render_all_pages_svg
-pub fn Docx::render_template
 pub fn Docx::save_bytes
-pub fn Docx::save_encrypted_agile
-pub fn Docx::save_encrypted_agile_with_spins
-pub fn Docx::save_encrypted_standard
 pub fn Docx::save_flat_opc_xml
 pub fn Docx::save_strict_bytes
 pub fn Docx::save_wordml_2003_xml
@@ -122,22 +115,17 @@ pub struct dx_sdk::EditSession { .. }
 pub struct dx_sdk::ParagraphBuilder { .. }
 pub struct dx_sdk::RenderOptions #[non_exhaustive] { dpi, first_page, markup_mode, max_pages, threads }
 pub struct dx_sdk::TableBuilder { .. }
-pub use A11yIssue = docx4_engine::accessibility_ua::A11yIssue
-pub use A11ySeverity = docx4_engine::accessibility_ua::A11ySeverity
 pub use AabbTwip = docx4_units::AabbTwip
 pub use AccessPathKind = docx4_query::AccessPathKind
-pub use AccessibilityReport = docx4_engine::accessibility_ua::AccessibilityReport
 pub use Affine2D = docx4_units::Affine2D
 pub use ArrowEndSpec = docx4_drawing::ArrowEndSpec
 pub use ArrowHeadKind = docx4_drawing::ArrowHeadKind
 pub use BitChunk64 = docx4_units::BitChunk64
 pub use Block = docx4_model::Block
-pub use BlockDiffOp = docx4_engine::diff_merge::BlockDiffOp
 pub use BlockSdt = docx4_model::BlockSdt
 pub use BlockSummaryMask = docx4_units::BlockSummaryMask
 pub use BorderSpec = docx4_style::BorderSpec
 pub use CaretAffinity = docx4_layout::CaretAffinity
-pub use CaretPos = docx4_session::CaretPos
 pub use CaretVisualRect = docx4_layout::CaretVisualRect
 pub use CellVAlign = docx4_model::CellVAlign
 pub use ChartDataHitBox = docx4_chart::ChartDataHitBox
@@ -147,23 +135,17 @@ pub use ChartPrimitive = docx4_chart::ChartPrimitive
 pub use ChartSeries = docx4_chart::ChartSeries
 pub use ChartSpaceModel = docx4_chart::ChartSpaceModel
 pub use ChartTextAlign = docx4_chart::ChartTextAlign
-pub use CollabClientState = docx4_collab::CollabClientState
-pub use CollabOp = docx4_collab::CollabOp
-pub use CollabServerHub = docx4_collab::CollabServerHub
 pub use ColumnLayoutSpec = docx4_model::ColumnLayoutSpec
 pub use CommentsStory = docx4_model::CommentsStory
 pub use CompatibilityMode = docx4_layout::CompatibilityMode
 pub use CompiledChart = docx4_chart::CompiledChart
-pub use ConflictPolicy = docx4_engine::diff_merge::ConflictPolicy
 pub use ContentTypesManifest = docx4_opc::ContentTypesManifest
 pub use CostModel = docx4_query::CostModel
 pub use CustomPathCmd = docx4_drawing::CustomPathCmd
 pub use CustomSubPath = docx4_drawing::CustomSubPath
 pub use DashPatternBits = docx4_units::DashPatternBits
 pub use DecodedImage = docx4_image::DecodedImage
-pub use DocPos = docx4_collab::DocPos
 pub use DocQueryOptimizer = docx4_query::DocQueryOptimizer
-pub use DocumentDiffReport = docx4_engine::diff_merge::DocumentDiffReport
 pub use DocumentLayoutResult = docx4_layout::DocumentLayoutResult
 pub use DocumentQuery = docx4_query::DocumentQuery
 pub use DocumentSecondaryIndex = docx4_query::DocumentSecondaryIndex
@@ -176,9 +158,7 @@ pub use DrawingHAlign = docx4_model::DrawingHAlign
 pub use DrawingScene = docx4_drawing::DrawingScene
 pub use DrawingSpec = docx4_model::DrawingSpec
 pub use DrawingWrapMode = docx4_model::DrawingWrapMode
-pub use EditMode = docx4_session::EditMode
 pub use EditSession = dx_sdk::EditSession
-pub use EditorSession = docx4_session::EditorSession
 pub use EighthPt = docx4_units::EighthPt
 pub use EmbeddedFontSlot = docx4_layout::EmbeddedFontSlot
 pub use Emu = docx4_units::Emu
@@ -191,9 +171,6 @@ pub use FieldKind = docx4_fields::FieldKind
 pub use FlattenedShape = docx4_drawing::FlattenedShape
 pub use FractionKind = docx4_omml::FractionKind
 pub use HalfPt = docx4_units::HalfPt
-pub use Hangul2BeolsikAutomaton = docx4_session::Hangul2BeolsikAutomaton
-pub use HangulFeedOutcome = docx4_session::HangulFeedOutcome
-pub use HangulSyllableBits = docx4_session::HangulSyllableBits
 pub use HeaderFooterSlot = docx4_model::HeaderFooterSlot
 pub use HeaderFooterStory = docx4_model::HeaderFooterStory
 pub use HitContainerTag = docx4_layout::HitContainerTag
@@ -201,7 +178,6 @@ pub use HitProbeOverlay = docx4_render::HitProbeOverlay
 pub use HyperlinkInline = docx4_model::HyperlinkInline
 pub use ImageDecodeError = docx4_image::ImageDecodeError
 pub use ImePreeditOverlay = docx4_render::ImePreeditOverlay
-pub use ImeState = docx4_session::ImeState
 pub use IncrementalLayoutResult = docx4_layout::IncrementalLayoutResult
 pub use InlineNode = docx4_model::InlineNode
 pub use InlineSdt = docx4_model::InlineSdt
@@ -214,6 +190,7 @@ pub use LegendPos = docx4_chart::LegendPos
 pub use LevelSuffix = docx4_numbering::LevelSuffix
 pub use Line240 = docx4_units::Line240
 pub use LineRule = docx4_model::LineRule
+pub use MAX_SHARED_FONT_FAMILIES = docx4_layout::MAX_SHARED_FONT_FAMILIES
 pub use MarkerSymbol = docx4_chart::MarkerSymbol
 pub use MarkupViewMode = docx4_layout::MarkupViewMode
 pub use MathAtomHitBox = docx4_omml::MathAtomHitBox
@@ -226,7 +203,6 @@ pub use MathPara = docx4_omml::MathPara
 pub use MathPrimitive = docx4_omml::MathPrimitive
 pub use MathSubAtomFastHit = docx4_omml::MathSubAtomFastHit
 pub use MathSubAtomHit = docx4_omml::MathSubAtomHit
-pub use MergeConflict = docx4_engine::diff_merge::MergeConflict
 pub use MetafileFormat = docx4_metafile::MetafileFormat
 pub use MetafilePicture = docx4_metafile::MetafilePicture
 pub use MultiStoryContext = docx4_layout::MultiStoryContext
@@ -235,7 +211,6 @@ pub use NumFmt = docx4_numbering::NumFmt
 pub use NumberingEvaluator = docx4_numbering::NumberingEvaluator
 pub use NumberingSheet = docx4_numbering::NumberingSheet
 pub use OFFICE_ACCENT_HEX = docx4_chart::OFFICE_ACCENT_HEX
-pub use OpId = docx4_collab::OpId
 pub use OpcError = docx4_opc::OpcError
 pub use OpcPackage = docx4_opc::OpcPackage
 pub use OpcPackageModelExt = docx4_model::OpcPackageModelExt
@@ -271,7 +246,6 @@ pub use QueryResult = docx4_query::QueryResult
 pub use RelId = docx4_opc::RelId
 pub use RelStore = docx4_opc::RelStore
 pub use RemoteCursorOverlay = docx4_render::RemoteCursorOverlay
-pub use RemotePeerPresence = docx4_collab::RemotePeerPresence
 pub use RenderDiffMetrics = docx4_render::RenderDiffMetrics
 pub use RenderOptions = dx_sdk::RenderOptions
 pub use ResolvedListMarker = docx4_numbering::ResolvedListMarker
@@ -289,51 +263,37 @@ pub use STORY_MAIN = docx4_query::STORY_MAIN
 pub use ScanlineIntervalSet = docx4_units::ScanlineIntervalSet
 pub use SectPr = docx4_model::SectPr
 pub use SectionBreakKind = docx4_model::SectionBreakKind
-pub use Selection = docx4_session::Selection
 pub use SelectionHighlightRect = docx4_layout::SelectionHighlightRect
 pub use SelectionOverlayRect = docx4_render::SelectionOverlayRect
-pub use ServerBroadcast = docx4_collab::ServerBroadcast
 pub use ShapeHitResult = docx4_drawing::ShapeHitResult
+pub use SharedFontDb = docx4_layout::SharedFontDb
+pub use SharedFontFace = docx4_layout::SharedFontFace
 pub use SimpleFieldInline = docx4_model::SimpleFieldInline
 pub use SmartTagInline = docx4_model::SmartTagInline
 pub use StoryKind = docx4_model::StoryKind
-pub use StructureTreeNode = docx4_engine::accessibility_ua::StructureTreeNode
 pub use StyleSheet = docx4_style::StyleSheet
 pub use SymbolInterner = docx4_units::SymbolInterner
 pub use Table = docx4_model::Table
 pub use TableBuilder = dx_sdk::TableBuilder
-pub use TemplateContext = docx4_engine::doc_template::TemplateContext
-pub use TemplateRenderStats = docx4_engine::doc_template::TemplateRenderStats
-pub use TemplateValue = docx4_engine::doc_template::TemplateValue
 pub use TessellatedContour = docx4_drawing::TessellatedContour
 pub use TextboxPayload = docx4_drawing::TextboxPayload
 pub use TextboxVAnchor = docx4_drawing::TextboxVAnchor
 pub use ThemeFonts = docx4_style::ThemeFonts
 pub use ThemePalette = docx4_style::ThemePalette
-pub use ThreeWayMergeResult = docx4_engine::diff_merge::ThreeWayMergeResult
 pub use TocHeadingEntry = docx4_fields::TocHeadingEntry
 pub use ToggleBitset16 = docx4_units::ToggleBitset16
 pub use TrueTypeFont = docx4_ttf::TrueTypeFont
 pub use TrueTypeFontRegistry = docx4_layout::TrueTypeFontRegistry
 pub use Twip = docx4_units::Twip
-pub use UndoNode = docx4_collab::UndoNode
-pub use UndoNodeId = docx4_collab::UndoNodeId
-pub use UndoTree = docx4_collab::UndoTree
 pub use VMergeState = docx4_model::VMergeState
 pub use ValidationFinding = docx4_validate::ValidationFinding
 pub use ValidationProfile = docx4_validate::ValidationProfile
 pub use ValidationReport = docx4_validate::ValidationReport
 pub use ViewportHitIndex = docx4_layout::ViewportHitIndex
-pub use WireCollabMsg = docx4_collab::WireCollabMsg
 pub use WordConformanceTier = docx4_validate::WordConformanceTier
-pub use WordDiffOp = docx4_engine::diff_merge::WordDiffOp
 pub use WordDocument = docx4_model::WordDocument
 pub use XmlError = docx4_xml::XmlError
 pub use XmlLimits = docx4_xml::XmlLimits
-pub use accessibility_ua = docx4_engine::accessibility_ua
-pub use audit_document_accessibility = docx4_engine::accessibility_ua::audit_document_accessibility
-pub use block_fingerprint = docx4_engine::diff_merge::block_fingerprint
-pub use block_plain_text = docx4_engine::diff_merge::block_plain_text
 pub use caret_visual_rect = docx4_layout::caret_visual_rect
 pub use compare_png_bytes = docx4_render::compare_png_bytes
 pub use compile_chart_layout = docx4_chart::compile_chart_layout
@@ -342,22 +302,14 @@ pub use decode_jpeg = docx4_image::decode_jpeg
 pub use decode_metafile = docx4_metafile::decode_metafile
 pub use decode_png = docx4_image::decode_png
 pub use default_heading_props = dx_sdk::default_heading_props
-pub use diff_documents = docx4_engine::diff_merge::diff_documents
-pub use diff_merge = docx4_engine::diff_merge
-pub use diff_words = docx4_engine::diff_merge::diff_words
-pub use engine = docx4_engine
 pub use export_arc_pages_to_pdf = docx4_pdf::export_arc_pages_to_pdf
 pub use export_pages_to_pdf = docx4_pdf::export_pages_to_pdf
 pub use extract_omml_plain_tokens = docx4_omml::extract_omml_plain_tokens
 pub use extract_smartart_plain_tokens = docx4_drawing::extract_smartart_plain_tokens
 pub use format_number_value = docx4_numbering::format_number_value
-pub use formats = docx4_formats
 pub use hit_test_page = docx4_layout::hit_test_page
 pub use hit_test_page_linear_baseline = docx4_layout::hit_test_page_linear_baseline
 pub use layout_math_expr = docx4_omml::layout_math_expr
-pub use map_2beolsik_ascii = docx4_session::map_2beolsik_ascii
-pub use mcp = docx4_mcp
-pub use paragraph_plain_text = docx4_engine::diff_merge::paragraph_plain_text
 pub use parse_chart_space_element = docx4_chart::parse_chart_space_element
 pub use parse_chart_space_xml = docx4_chart::parse_chart_space_xml
 pub use parse_drawing_scene = docx4_drawing::parse_drawing_scene
@@ -374,12 +326,8 @@ pub use prelude::BitChunk64 = crate::BitChunk64
 pub use prelude::CellVAlign = crate::CellVAlign
 pub use prelude::ChartPlotKind = crate::ChartPlotKind
 pub use prelude::ChartSpaceModel = crate::ChartSpaceModel
-pub use prelude::CollabClientState = crate::CollabClientState
-pub use prelude::CollabOp = crate::CollabOp
-pub use prelude::CollabServerHub = crate::CollabServerHub
 pub use prelude::CompiledChart = crate::CompiledChart
 pub use prelude::DashPatternBits = crate::DashPatternBits
-pub use prelude::DocPos = crate::DocPos
 pub use prelude::DocumentQuery = crate::DocumentQuery
 pub use prelude::Docx = crate::Docx
 pub use prelude::DocxBuilder = crate::DocxBuilder
@@ -387,10 +335,7 @@ pub use prelude::DocxDiagnostic = crate::DocxDiagnostic
 pub use prelude::DocxError = crate::DocxError
 pub use prelude::DocxErrorSpan = crate::DocxErrorSpan
 pub use prelude::DrawingScene = crate::DrawingScene
-pub use prelude::EditMode = crate::EditMode
 pub use prelude::EditSession = crate::EditSession
-pub use prelude::EditorSession = crate::EditorSession
-pub use prelude::Hangul2BeolsikAutomaton = crate::Hangul2BeolsikAutomaton
 pub use prelude::HitContainerTag = crate::HitContainerTag
 pub use prelude::IncrementalLayoutResult = crate::IncrementalLayoutResult
 pub use prelude::LaidOutMath = crate::LaidOutMath
@@ -413,32 +358,22 @@ pub use prelude::RenderOptions = crate::RenderOptions
 pub use prelude::STORY_ALL = crate::STORY_ALL
 pub use prelude::TableBuilder = crate::TableBuilder
 pub use prelude::Twip = crate::Twip
-pub use prelude::UndoTree = crate::UndoTree
 pub use prelude::VMergeState = crate::VMergeState
 pub use prelude::ViewportHitIndex = crate::ViewportHitIndex
 pub use prelude::WordConformanceTier = crate::WordConformanceTier
 pub use prelude::validate_docx_bytes = crate::validate_docx_bytes
-pub use relative_luminance = docx4_engine::accessibility_ua::relative_luminance
-pub use render_document_template = docx4_engine::doc_template::render_document_template
-pub use render_inline_template = docx4_engine::doc_template::render_inline_template
 pub use render_page_to_svg = docx4_render::render_page_to_svg
 pub use resolve_paragraph_bidi = docx4_shaping::bidi_uax9::resolve_paragraph_bidi
 pub use selection_visual_rects = docx4_layout::selection_visual_rects
 pub use sin_cos_ooxml_60k_q16 = docx4_units::sin_cos_ooxml_60k_q16
 pub use sniff_metafile_format = docx4_metafile::sniff_metafile_format
 pub use solve_linear_ols = docx4_chart::solve_linear_ols
-pub use template_engine = docx4_engine::doc_template
-pub use three_way_merge = docx4_engine::diff_merge::three_way_merge
-pub use transform_doc_pos = docx4_collab::transform_doc_pos
-pub use transform_pair = docx4_collab::transform_pair
 pub use validate_docx_bytes = docx4_validate::validate_docx_bytes
 pub use validate_docx_with_profile = docx4_validate::validate_docx_with_profile
-pub use wcag_contrast_ratio = docx4_engine::accessibility_ua::wcag_contrast_ratio
-pub use zotero = docx4_zotero
 
-## crate docx4-cfb (17 items)
+## crate docx4-cfb (21 items)
 pub const CFB_MAGIC
-pub enum CfbError #[non_exhaustive] { DirectoryBomb, FatChainCycle, InvalidMagic, SectorOutOfBounds, StreamNotFound, StreamTooLarge, TruncatedContainer, UnsupportedSectorShift }
+pub enum CfbError #[non_exhaustive] { DirectoryBomb, FatChainCycle, InvalidMagic, SectorClaimedTwice, SectorOutOfBounds, StreamNotFound, StreamTooLarge, TruncatedContainer, UnsupportedSectorShift }
 pub fn CfbContainer::has_stream
 pub fn CfbContainer::inspect_header
 pub fn CfbContainer::is_cfb
@@ -449,6 +384,10 @@ pub fn CfbContainer::read_stream
 pub fn CfbContainer::read_stream_by_path
 pub fn CfbContainer::stream_names
 pub fn CfbContainer::validate_directory_tree
+pub fn CfbLimits::with_max_chain_steps
+pub fn CfbLimits::with_max_container_bytes
+pub fn CfbLimits::with_max_directory_entries
+pub fn CfbLimits::with_max_stream_bytes
 pub fn build_cfb_v3_container
 pub struct CfbContainer { entries }
 pub struct CfbDirEntry { child, id, left_sibling, name, obj_type, right_sibling, start_sector, stream_size }
@@ -637,26 +576,32 @@ pub use transform_doc_pos_structural = structural_ot::transform_doc_pos_structur
 pub use transform_structural_pair = structural_ot::transform_structural_pair
 pub use verify_rga_permutation_convergence = crdt_network::verify_rga_permutation_convergence
 
-## crate docx4-crypto (79 items)
+## crate docx4-crypto (91 items)
 pub enum CryptoError #[non_exhaustive] { Base64Error, CipherError, CsprngUnavailable, IntegrityCheckFailed, InvalidPassword, MalformedDescriptor, NotAnEncryptedOfficePackage, TruncatedStream, UnsupportedVersion }
+pub fn CryptoPolicy::new
+pub fn CryptoPolicy::with_cfb_limits
+pub fn CryptoPolicy::with_max_agile_spin_count
+pub fn CryptoPolicy::with_max_doc_protection_spin_count
 pub fn audit_ole_crypto_posture
 pub fn b64_decode
 pub fn b64_encode
 pub fn ct_eq
 pub fn decrypt_office_package
+pub fn decrypt_office_package_with_policy
 pub fn encrypt_office_package_agile_default
 pub fn fill_host_csprng
 pub fn fill_os_csprng
-pub fn fill_std_drbg_csprng
 pub fn is_encrypted_office_package
 pub fn seal_session_token_gcm
 pub fn seed_host_csprng
 pub fn zeroize_bytes
+pub struct CryptoPolicy #[non_exhaustive] { cfb_limits, max_agile_spin_count, max_doc_protection_spin_count }
 pub use AesCipher = aes::AesCipher
 pub use AgileDescriptor = agile::AgileDescriptor
 pub use AgileEncryptParams = agile::AgileEncryptParams
 pub use BigUint = bigint_rsa::BigUint
 pub use CryptoPostureGrade = ctr_gcm::CryptoPostureGrade
+pub use DEFAULT_MAX_AGILE_SPIN_COUNT = agile::DEFAULT_MAX_AGILE_SPIN_COUNT
 pub use DerReader = bigint_rsa::DerReader
 pub use DocumentProtectionCredentials = doc_protect::DocumentProtectionCredentials
 pub use EncryptionInfoSummary = xmldsig::EncryptionInfoSummary
@@ -691,14 +636,17 @@ pub use ct_copy_if = keywrap_modes::ct_copy_if
 pub use ct_select_u8 = keywrap_modes::ct_select_u8
 pub use ct_verify_tag = keywrap_modes::ct_verify_tag
 pub use decrypt_agile_streams = agile::decrypt_agile_streams
+pub use decrypt_agile_streams_with_policy = agile::decrypt_agile_streams_with_policy
 pub use decrypt_standard_streams = standard::decrypt_standard_streams
 pub use derive_agile_iv = agile::derive_agile_iv
 pub use derive_agile_key = agile::derive_agile_key
 pub use derive_agile_spun_hash = agile::derive_agile_spun_hash
 pub use derive_standard_aes_key = standard::derive_standard_aes_key
 pub use encrypt_agile_package = agile::encrypt_agile_package
+pub use encrypt_agile_package_with_policy = agile::encrypt_agile_package_with_policy
 pub use encrypt_standard_package = standard::encrypt_standard_package
 pub use encrypt_standard_package_random = standard::encrypt_standard_package_random
+pub use encrypt_standard_package_with_entropy = standard::encrypt_standard_package_with_entropy
 pub use expand_agile_block_key = agile::expand_agile_block_key
 pub use hkdf_expand = keywrap_modes::hkdf_expand
 pub use hkdf_extract = keywrap_modes::hkdf_extract
@@ -707,18 +655,21 @@ pub use inspect_encrypted_package_posture = ctr_gcm::inspect_encrypted_package_p
 pub use odf_aes256_decrypt_entry = doc_protect::odf_aes256_decrypt_entry
 pub use odf_aes256_encrypt_entry = doc_protect::odf_aes256_encrypt_entry
 pub use parse_agile_encryption_info = agile::parse_agile_encryption_info
+pub use parse_agile_encryption_info_with_policy = agile::parse_agile_encryption_info_with_policy
 pub use parse_xml_signature = xmldsig::parse_xml_signature
 pub use pbkdf2_derive = sha::pbkdf2_derive
 pub use read_cfb_encryption_streams = agile::read_cfb_encryption_streams
+pub use read_cfb_encryption_streams_with_limits = agile::read_cfb_encryption_streams_with_limits
 pub use sha1_digest = sha::sha1_digest
 pub use sha256_digest = sha::sha256_digest
 pub use sha384_digest = sha::sha384_digest
 pub use sha512_digest = sha::sha512_digest
 pub use validate_encryption_info_strict = xmldsig::validate_encryption_info_strict
 pub use verify_document_protection_password = doc_protect::verify_document_protection_password
+pub use verify_document_protection_password_with_policy = doc_protect::verify_document_protection_password_with_policy
 pub use verify_xml_signature = xmldsig::verify_xml_signature
 
-## crate docx4-docbin (198 items)
+## crate docx4-docbin (199 items)
 pub const codepage_sbcs::CP1250_HIGH
 pub const codepage_sbcs::CP1251_HIGH
 pub const codepage_sbcs::CP1252_HIGH
@@ -775,6 +726,7 @@ pub fn codepage_sbcs::encode_sbcs_str
 pub fn codepage_sbcs::lcid_to_default_codepage
 pub fn codepage_sbcs::sbcs_high_table
 pub fn convert_doc_to_docx_bytes
+pub fn convert_doc_to_docx_bytes_with_limits
 pub fn crypto_rc4::Rc4Cipher::apply_keystream
 pub fn crypto_rc4::Rc4Cipher::new
 pub fn crypto_rc4::apply_cryptoapi_rc4_stream
@@ -1632,8 +1584,9 @@ pub struct jpeg_chrominance::ProgressiveScanSpec { ah, al, se, ss }
 pub struct resample::ResampleOptions { filter, linear_light, premultiply_alpha }
 pub struct svg_raster::SvgPoint { x, y }
 
-## crate docx4-layout (320 items)
+## crate docx4-layout (329 items)
 pub const HitContainerTag::BODY
+pub const font_registry::MAX_SHARED_FONT_FAMILIES
 pub const knuth_plass_optimal::KP_FORCED_BREAK
 pub const knuth_plass_optimal::KP_INF_PENALTY
 pub enum CaretAffinity { Downstream, Upstream }
@@ -1711,9 +1664,12 @@ pub fn floating_exclusion::compute_line_text_corridors
 pub fn floating_exclusion::resolve_floating_anchor_placement
 pub fn floating_exclusion::select_best_line_corridor
 pub fn font_registry::TrueTypeFontRegistry::from_font_dir
+pub fn font_registry::TrueTypeFontRegistry::from_shared_font_db
+pub fn font_registry::TrueTypeFontRegistry::isolated
 pub fn font_registry::TrueTypeFontRegistry::load_system_word_compatible_defaults
 pub fn font_registry::TrueTypeFontRegistry::register_embedded_font_bytes
 pub fn font_registry::TrueTypeFontRegistry::register_font_bytes
+pub fn font_registry::TrueTypeFontRegistry::register_shared_font_db
 pub fn font_registry::TrueTypeFontRegistry::select_font_styled
 pub fn font_registry::windows_font_search_dirs_from_env
 pub fn footnote_endnote_engine::FootnoteOverflowTracker::format_endnote_marker
@@ -1938,13 +1894,18 @@ pub struct vertical_tbrl::VerticalBlockLayout { atoms, columns_used, mode }
 pub struct view_modes::ViewModeGeometry { continuous_single_canvas, effective_text_width, indent_per_outline_level_twip, render_floating_anchors, render_headers_footers }
 pub struct wrap_polygon::WrapPolygon21600 { vertices }
 pub trait FontMetricsProvider { fn char_advance_styled_twip, fn char_advance_twip, fn metrics_fingerprint, fn resolve_ttf, fn resolve_ttf_styled, fn vertical_metrics }
+pub trait font_registry::SharedFontDb { fn query_fallback, fn query_font }
+pub type font_registry::SharedFontFace
 pub use DeterministicFontOracle = font_registry::DeterministicFontOracle
 pub use EmbeddedFontSlot = font_registry::EmbeddedFontSlot
 pub use IncrementalLayoutResult = engine_cache::IncrementalLayoutResult
 pub use LayoutEngine = engine_cache::LayoutEngine
+pub use MAX_SHARED_FONT_FAMILIES = font_registry::MAX_SHARED_FONT_FAMILIES
 pub use PARA_CACHE_MAX_ENTRIES = engine_cache::PARA_CACHE_MAX_ENTRIES
 pub use PageHitIndex = hit_test::PageHitIndex
 pub use SelectionHighlightRect = engine_cache::SelectionHighlightRect
+pub use SharedFontDb = font_registry::SharedFontDb
+pub use SharedFontFace = font_registry::SharedFontFace
 pub use TrueTypeFontRegistry = font_registry::TrueTypeFontRegistry
 pub use ViewportHitIndex = hit_test::ViewportHitIndex
 pub use caret_visual_rect = hit_test::caret_visual_rect
@@ -2572,7 +2533,7 @@ pub enum OpcError #[non_exhaustive] { ActiveScriptInAltChunk, ArchiveLimitExceed
 pub enum cfb_container::CfbContainerError #[non_exhaustive] { ChainCycleDetected, DirectoryCorruption, InvalidMagic, TruncatedSector, UnsupportedMajorVersion }
 pub enum diagnostics::DiagnosticCode { ActiveScriptForbidden, CompressionRatioBomb, Crc32Mismatch, DanglingRelationshipTarget, DecompressionFailed, DuplicateCaseInsensitivePart, DuplicatePartName, EncryptedEntryForbidden, EntryLimitExceeded, ForbiddenExternalRelationship, InvalidMediaMagic, MacroContentForbidden, MissingContentTypeMapping, NotAZipArchive, OrphanUnreferencedPart, OverlappingZipEntryRange, PartSizeLimitExceeded, PathTraversalOrInvalidName, RelationshipCycleDetected, SignatureDigestMismatch, TotalSizeLimitExceeded, TruncatedZipHeader, UnsupportedCompressionMethod, XmlParseFailure }
 pub enum diagnostics::DiagnosticSeverity { Error, Info, Warning }
-pub enum lenient_recover::RecoveryIssueKind { CrcMismatchAccepted, InvalidXmlPartDropped, MissingCentralDirectory, SynthesizedContentTypes, SynthesizedRootRels, TruncatedEntrySkipped }
+pub enum lenient_recover::RecoveryIssueKind { CrcMismatchAccepted, DuplicateEntrySkipped, InvalidXmlPartDropped, MissingCentralDirectory, SynthesizedContentTypes, SynthesizedRootRels, TruncatedEntrySkipped }
 pub enum opc_part_catalog::OpcPartRole { AltChunkHtml, AltChunkMht, AltChunkRtf, ChartColorStyle, ChartExSpace, ChartSpace, ChartStyle, CommentsExtended, CommentsIds, CommentsStory, ContentTypesManifest, CoreProperties, CustomProperties, CustomXmlData, CustomXmlProps, DiagramColors, DiagramData, DiagramDrawing, DiagramLayout, DiagramQuickStyle, DigitalSignatureOrigin, DigitalSignatureXml, DocumentSettings, EmbeddedFontOdttf, EmbeddedFontTtf, EmbeddedOleObject, EmbeddedSpreadsheet, EndnotesStory, ExtendedProperties, FontTable, FooterStory, FootnotesStory, GlossaryDocument, HeaderStory, MainDocument, MediaRaster, MediaVectorMetafile, NumberingDefinitions, PackageRelationships, PartRelationships, PeopleDirectory, StylesWithEffects, Stylesheet, SubdocumentLink, ThemePart, ThumbnailImage, UnknownPart, VbaProjectBinary, VmlDrawing, WebSettings }
 pub enum part_delta_store::PartOverlayOp { Tombstone, Upsert }
 pub enum rel_uri_graph::ExternalTargetRisk { ForbiddenFileOrUnc, ForbiddenPrivateNetwork, ForbiddenScriptScheme, MailtoOrTel, PlainHttp, SafeWebHttps }
