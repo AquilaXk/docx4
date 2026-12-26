@@ -187,8 +187,11 @@ function registerBundledFonts(bridge, includeOsHostFonts = false) {
 }
 
 function locateNativeCliBinary() {
+  const targetDir = process.env.CARGO_TARGET_DIR;
   const candidates = [
     process.env.DOCX4_CLI_BIN,
+    targetDir ? path.join(targetDir, "release", "docx4") : null,
+    targetDir ? path.join(targetDir, "debug", "docx4") : null,
     path.join(ROOT_DIR, "target", "release", "docx4"),
     path.join(ROOT_DIR, "target", "debug", "docx4"),
   ].filter(Boolean);
