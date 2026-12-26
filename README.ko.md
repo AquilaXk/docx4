@@ -143,20 +143,19 @@ DOCX4_FONT_DIR=assets/fonts cargo run --locked -p docx4 --example render_and_exp
 | **네이티브 CLI vs WASM RGBA8 (`0-LSB`)** | 동봉 허용 라이선스 메트릭 폰트(`Carlito`, `Caladea`, `LiberationSerif`) 150 DPI 기준 **100.000% 비트 일치(차이 픽셀 `0`개)** |
 | **자체 라운드트립 시각 게이트 (`init-sample`)** | **불일치율 `0.0000%`**, SSIM **`1.000000`**, PSNR **`100.0 dB`** (게이트 `<= 2.0%`) |
 | **PDF 1.7 바이트 재현성** | 반복 출력 **바이트 동일** (`cmp -s out1.pdf out2.pdf`) |
-| **SHA-256 고정 454개 코퍼스 (`281` `.docx` + `173` `.doc`)** | **패닉 `0`건**, 다중 파트 `save_bytes()` + 정규 XML 구조 비교 + 전 페이지 `0-LSB` 픽셀 검증 + `audit_relationships()` 라운드트립, `.doc` 100% 명시 분류(`162`건 변환 + `3`건 암호화 + `8`건 손상 실패 닫힘) |
-| **외부 헤드리스 라운드트립 재오픈 (실제 27문서)** | **27/27 PASS** (`21` `.docx` + `6` `.doc`), 정규 XML diff 오류 `0`건, 쪽수 `100%` 일치 |
-| **외부 헤드리스 참조 래칫 (150 DPI, 계층화 실제 코퍼스 52문서 / 68쪽)** | **52/52 쪽수 일치**, 평균 **`98.78%` 정확**, **`99.03%` `<=16`**, **`0.9679` SSIM**, **`34.58%` FG `<=16`**, **`45.80%` FG `+/-1px`**, **`0.5429` Ink IoU**; 문서별 기준선 래칫(`docs/visual-baseline.json`) 및 하한 강제 |
+| **SHA-256 고정 454개 코퍼스 (`281` `.docx` + `173` `.doc`)** | **패닉 `0`건**, 다중 파트 `save_bytes()` + **핵심 파트 비면제 의미론적 정규 XML diff** + 전 페이지 `0-LSB` 픽셀 검증 + `audit_relationships()` 라운드트립, `.doc` 100% 명시 분류(`162`건 변환 + `3`건 암호화 + `8`건 손상 실패 닫힘) |
+| **외부 헤드리스 라운드트립 재오픈 (계층화 52문서)** | **52/52 PASS** (`44` `.docx` + `8` `.doc`), 핵심 파트 정규 XML diff 오류 `0`건, 쪽수 `100%` 일치, `pdftotext` + `pdftoppm` (`최저 .docx SSIM 0.9953`, `최저 .docx IoU 0.9809`), 편집 후 `docx4 run` 재오픈 `3/3` 통과 |
+| **외부 헤드리스 참조 래칫 (150 DPI, 계층화 실제 코퍼스 52문서 / 68쪽)** | **Linux CI 강제 (`regression.yml`)**: `52/52` 쪽수 일치, 하한 **`SSIM >= 0.95`**, **`W16 >= 98.5%`**, **`FG-W16 >= 28.0%`**, **`IoU >= 0.46`**, 문서별 하한(`doc-SSIM >= 0.60`, `doc-FG >= 2.2%`, `doc-IoU >= 0.07`) + 단조 기준선 래칫(`docs/visual-baseline.json`)<br>**macOS 로컬 (Carlito 12문서 CoreText `hhea` 편차 포함)**: `52/52` 쪽수 일치, `98.96%` W16, `0.9651` SSIM, `23.86%` FG `<=16`, `37.48%` FG `+/-1px`, `0.4044` Ink IoU (`최저 FG 3.90%`, `최저 IoU 0.0931`) |
 | **증분 말단 재배치 (200문단 기준)** | 접두·접미 COW 재배치 중앙값 **`2.79 us`** (전체 조판과 차이 `0`쪽, CI `<= 2.0x` 5회 중앙값 기준선 게이트 적용) |
 
 <details>
 <summary>헤드리스 참조 렌더러 대비 외부 시각 패리티 (150 DPI, 계층화 실제 코퍼스 52개 문서 / 68페이지, 자체 생성물 제외)</summary>
 
-[`scripts/visual_parity_writer.py`](scripts/visual_parity_writer.py)로 계층화된 실제 코퍼스 52개 문서를 헤드리스 참조 렌더러 + `pdftoppm -r 150` 결과와 직접 비교하고 CI에서 평균 하한, 문서별 하한, **및 [`docs/visual-baseline.json`](docs/visual-baseline.json) 대비 문서별 회귀 래칫**으로 검증합니다. 전체 52개 문서 표는 [docs/PIXEL_PARITY_REPORT.md](docs/PIXEL_PARITY_REPORT.md)에 있습니다.
+[`scripts/visual_parity_writer.py`](scripts/visual_parity_writer.py)로 계층화된 실제 코퍼스 52개 문서를 헤드리스 참조 렌더러 + `pdftoppm -r 150` 결과와 직접 비교하고 Linux CI에서 평균 하한, 문서별 하한, **및 [`docs/visual-baseline.json`](docs/visual-baseline.json) 대비 단조 회귀 래칫**으로 검증합니다. 플랫폼별 전체 비교와 최악 문서 개선 큐는 [docs/PIXEL_PARITY_REPORT.md](docs/PIXEL_PARITY_REPORT.md)와 [docs/QUALITY_QUEUE.md](docs/QUALITY_QUEUE.md)에 있습니다.
 
-- **쪽수 일치:** `52 / 52` (`100%`, 68페이지 비교)
-- **전체 페이지 패리티:** `98.78%` 정확, `99.03%` `<=16`, **`0.9679` SSIM**
-- **전경 잉크 패리티:** `17.55%` 정확, **`34.58%` FG `<=16`**, **`45.80%` FG `+/-1px`**, **`0.5429` Ink IoU**, **`0.5500` FG SSIM**
-- **문서별 최저 관측값:** 최저 SSIM `0.6333`(`52420.doc`), 최저 Whole `<=16` `92.02%`(`61745.docx`), 최저 FG `<=16` `2.75%`(`fixtures__footnotes__footnotes.docx`), 최저 Ink IoU `0.0650`(`spec_tbl-col-props.docx`).
+- **쪽수 일치:** Linux CI·macOS 로컬 모두 `52 / 52` (`100%`, 68페이지 비교)
+- **Linux CI 강제 기준 (`regression.yml` / `profiles.linux`):** `Whole <=16 >= 98.5%`, `SSIM >= 0.95`, **`FG <=16 >= 28.0%`**, **`Ink IoU >= 0.46`**, 문서별 하한(`SSIM >= 0.60`, `W16 >= 91.0%`, `FG <=16 >= 2.2%`, `Ink IoU >= 0.07`)
+- **macOS 로컬 실측 (`profiles.macos`, Carlito 12문서 CoreText `hhea` 편차 포함):** `98.73%` 정확, `98.96%` `<=16`, **`0.9651` SSIM**, `23.86%` FG `<=16`, `37.48%` FG `+/-1px`, `0.4044` Ink IoU (`최저 SSIM 0.6214`, `최저 W16 92.23%`, `최저 FG 3.90%`, `최저 IoU 0.0931`)
 
 </details>
 
@@ -236,7 +235,8 @@ python3 scripts/check_bench_regression.py --cli ./target/release/docx4 --baselin
 
 - [docs/ARCHITECTURE_SPEC.md](docs/ARCHITECTURE_SPEC.md) — 33개 크레이트 DAG, 지원 표준 및 단계별 문서 색인
 - [docs/CRATE_GRAPH.md](docs/CRATE_GRAPH.md) — 배포 크레이트 경계 및 `docx4-validate` 공개 표면 감사
-- [docs/PIXEL_PARITY_REPORT.md](docs/PIXEL_PARITY_REPORT.md) — `0-LSB` 네이티브/WASM 패리티, 라운드트립 재오픈 게이트 및 150 DPI 52문서 계층화 시각 래칫 보고서
+- [docs/PIXEL_PARITY_REPORT.md](docs/PIXEL_PARITY_REPORT.md) — `0-LSB` 네이티브/WASM 패리티, 52문서 3계층 라운드트립 재오픈 게이트 및 플랫폼별 150 DPI 시각 래칫 보고서
+- [docs/QUALITY_QUEUE.md](docs/QUALITY_QUEUE.md) — Linux vs macOS OpenType 수직 메트릭 원인 분석, Round 3 개선 수치 및 최악 문서 우선순위 큐
 - [docs/visual-baseline.json](docs/visual-baseline.json) — 문서별 150 DPI SSIM, W16, FG `<=16`, Ink IoU 회귀 래칫 기준선
 - [docs/CORPUS_FEATURE_MATRIX.md](docs/CORPUS_FEATURE_MATRIX.md) — 454개 매니페스트 코퍼스 기준 DOM 기반 기능 × 샘플 커버리지 매트릭스(25개 기능 전체 `>= 1`)
 - [docs/bench-baseline.json](docs/bench-baseline.json) — `scripts/check_bench_regression.py`로 검증하는 벤치마크 기준선

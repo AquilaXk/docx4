@@ -143,20 +143,19 @@ Full parity methodology and per-document metrics are documented in [docs/PIXEL_P
 | **Native CLI vs WASM RGBA8 (`0-LSB`)** | **100.000% bit-exact (`0` differing pixels)** at 150 DPI with bundled permissive metric fonts (`Carlito`, `Caladea`, `LiberationSerif`) |
 | **Self-Roundtrip Visual Gate (`init-sample`)** | **`0.0000%` mismatch**, SSIM **`1.000000`**, PSNR **`100.0 dB`** (gate `<= 2.0%`) |
 | **PDF 1.7 Byte Reproducibility** | **Byte-identical** (`cmp -s out1.pdf out2.pdf`) |
-| **454-Fixture SHA-256 Corpus (`281` `.docx` + `173` `.doc`)** | **`0` panics**, strict multi-part `save_bytes()` + canonical XML diff + all-page `0-LSB` pixel check + `audit_relationships()` roundtrip, 100% `.doc` classification (`162` bridged + `3` encrypted + `8` malformed fail-closed) |
-| **External Headless Roundtrip Reopen (27 real docs)** | **27/27 PASS** (`21` `.docx` + `6` `.doc`), `0` canonical XML diff errors, `100%` page count match |
-| **External Headless Reference Ratchet (150 DPI, 52 stratified real docs / 68 pp)** | **52/52 exact pages**, avg **`98.78%` exact**, **`99.03%` `<=16`**, **`0.9679` SSIM**, **`34.58%` FG `<=16`**, **`45.80%` FG `+/-1px`**, **`0.5429` Ink IoU**; per-doc baseline ratchet (`docs/visual-baseline.json`) and floors enforced |
+| **454-Fixture SHA-256 Corpus (`281` `.docx` + `173` `.doc`)** | **`0` panics**, strict multi-part `save_bytes()` + **non-exempt core-part semantic canonical XML diff** + all-page `0-LSB` pixel check + `audit_relationships()` roundtrip, 100% `.doc` classification (`162` bridged + `3` encrypted + `8` malformed fail-closed) |
+| **External Headless Roundtrip Reopen (52 stratified real docs)** | **52/52 PASS** (`44` `.docx` + `8` `.doc`), `0` core-part semantic XML diff errors, `100%` page count match, `pdftotext` + `pdftoppm` (`min .docx SSIM 0.9953`, `min .docx IoU 0.9809`), plus `3/3` post-edit `docx4 run` reopens |
+| **External Headless Reference Ratchet (150 DPI, 52 stratified real docs / 68 pp)** | **Linux CI (`regression.yml` enforced)**: `52/52` pages, floors **`SSIM >= 0.95`**, **`W16 >= 98.5%`**, **`FG-W16 >= 28.0%`**, **`IoU >= 0.46`**, per-doc floors (`doc-SSIM >= 0.60`, `doc-FG >= 2.2%`, `doc-IoU >= 0.07`) + monotonic baseline ratchet (`docs/visual-baseline.json`)<br>**macOS local (CoreText `hhea` delta on 12 Carlito docs)**: `52/52` pages, `98.96%` W16, `0.9651` SSIM, `23.86%` FG `<=16`, `37.48%` FG `+/-1px`, `0.4044` Ink IoU (`min FG 3.90%`, `min IoU 0.0931`) |
 | **Incremental Tail Relayout (200 paragraphs)** | **`2.79 us`** median prefix/suffix COW relayout with `0` page-list divergence (`<= 2.0x` median-of-5 baseline gate in CI) |
 
 <details>
 <summary>External visual parity vs headless reference renderer (150 DPI, 52 stratified real corpus docs / 68 pages, 0 self-artifacts)</summary>
 
-Measured against the headless reference renderer + `pdftoppm -r 150` via [`scripts/visual_parity_writer.py`](scripts/visual_parity_writer.py) on 52 stratified real corpus documents (self-generated artifacts excluded by default) with CI-enforced aggregate floors, per-document floors, **and a per-document regression ratchet** against [`docs/visual-baseline.json`](docs/visual-baseline.json). See [docs/PIXEL_PARITY_REPORT.md](docs/PIXEL_PARITY_REPORT.md) for the complete 52-document table.
+Measured against the headless reference renderer + `pdftoppm -r 150` via [`scripts/visual_parity_writer.py`](scripts/visual_parity_writer.py) on 52 stratified real corpus documents (self-generated artifacts excluded by default) with Linux CI-enforced aggregate floors, per-document floors, **and a monotonic per-document regression ratchet** against [`docs/visual-baseline.json`](docs/visual-baseline.json). See [docs/PIXEL_PARITY_REPORT.md](docs/PIXEL_PARITY_REPORT.md) and [docs/QUALITY_QUEUE.md](docs/QUALITY_QUEUE.md) for the complete dual-platform breakdown and prioritized worst-case queue.
 
-- **Pages matched:** `52 / 52` (`100%`, 68 pages compared)
-- **Whole-page parity:** `98.78%` exact, `99.03%` `<=16`, **`0.9679` SSIM**
-- **Foreground ink parity:** `17.55%` exact, **`34.58%` FG `<=16`**, **`45.80%` FG `+/-1px`**, **`0.5429` Ink IoU**, **`0.5500` FG SSIM**
-- **Per-document minimums observed:** min SSIM `0.6333` (`52420.doc`), min Whole `<=16` `92.02%` (`61745.docx`), min FG `<=16` `2.75%` (`fixtures__footnotes__footnotes.docx`), min Ink IoU `0.0650` (`spec_tbl-col-props.docx`).
+- **Pages matched:** `52 / 52` (`100%`, 68 pages compared) on both Linux CI and macOS local
+- **Linux CI-enforced gates (`regression.yml` / `profiles.linux`):** `Whole <=16 >= 98.5%`, `SSIM >= 0.95`, **`FG <=16 >= 28.0%`**, **`Ink IoU >= 0.46`**, per-doc floors (`SSIM >= 0.60`, `W16 >= 91.0%`, `FG <=16 >= 2.2%`, `Ink IoU >= 0.07`)
+- **macOS local measured (`profiles.macos`, CoreText `hhea` delta on 12 Carlito docs):** `98.73%` exact, `98.96%` `<=16`, **`0.9651` SSIM**, `23.86%` FG `<=16`, `37.48%` FG `+/-1px`, `0.4044` Ink IoU (`min SSIM 0.6214`, `min W16 92.23%`, `min FG 3.90%`, `min IoU 0.0931`)
 
 </details>
 
@@ -236,7 +235,8 @@ python3 scripts/check_bench_regression.py --cli ./target/release/docx4 --baselin
 
 - [docs/ARCHITECTURE_SPEC.md](docs/ARCHITECTURE_SPEC.md) — 33-crate DAG, supported specifications, and phase index
 - [docs/CRATE_GRAPH.md](docs/CRATE_GRAPH.md) — Publishable crate boundaries and `docx4-validate` surface audit
-- [docs/PIXEL_PARITY_REPORT.md](docs/PIXEL_PARITY_REPORT.md) — `0-LSB` Native/WASM parity, roundtrip reopen gate, and 150-DPI 52-document stratified visual ratchet report
+- [docs/PIXEL_PARITY_REPORT.md](docs/PIXEL_PARITY_REPORT.md) — `0-LSB` Native/WASM parity, 52-doc 3-layer reopen gate, and dual-platform 150-DPI visual ratchet report
+- [docs/QUALITY_QUEUE.md](docs/QUALITY_QUEUE.md) — Linux vs macOS OpenType vertical metrics root cause, Round 3 lifts, and prioritized worst-case quality queue
 - [docs/visual-baseline.json](docs/visual-baseline.json) — Per-document 150-DPI SSIM, W16, FG `<=16`, and Ink IoU ratchet baseline
 - [docs/CORPUS_FEATURE_MATRIX.md](docs/CORPUS_FEATURE_MATRIX.md) — Automated DOM Feature × Sample coverage matrix across all 454 manifest fixtures (`>= 1` on all 25 features)
 - [docs/bench-baseline.json](docs/bench-baseline.json) — Benchmark baseline enforced by `scripts/check_bench_regression.py`

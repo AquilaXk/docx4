@@ -20,7 +20,7 @@ pub fn validate_package_omml_math(
 ) -> OmmlAuditSummary {
     let mut summary = OmmlAuditSummary::default();
     for (part_name, payload) in &pkg.entries {
-        if !is_story_xml_part(part_name) {
+        if !crate::is_story_xml_part(part_name) {
             continue;
         }
         let doc = match parse_xml_bytes(payload.bytes(), limits) {
@@ -32,15 +32,6 @@ pub fn validate_package_omml_math(
         walk_for_math_zones(part_name, &doc.root, false, &mut summary, rep);
     }
     summary
-}
-
-fn is_story_xml_part(name: &str) -> bool {
-    name == "word/document.xml"
-        || name == "word/footnotes.xml"
-        || name == "word/endnotes.xml"
-        || name == "word/comments.xml"
-        || (name.starts_with("word/header") && name.ends_with(".xml"))
-        || (name.starts_with("word/footer") && name.ends_with(".xml"))
 }
 
 fn walk_for_math_zones(

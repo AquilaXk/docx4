@@ -1,7 +1,7 @@
 {
   "name": "docx4-web",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Local pure-Rust ECMA-376 WordprocessingML (.docx) and CFBF binary (.doc) WebAssembly studio, zero-copy Canvas2D/WebGPU renderers, framework adapters, and host office shell embed protocol.",
   "author": "AquilaXk",
   "license": "MIT OR Apache-2.0",

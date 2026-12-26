@@ -54,7 +54,7 @@ jobs:
       - name: Build Release Binaries (docx4 & docx4-corpus)
         run: cargo build --release -p docx4-cli --bin docx4 -p docx4 --bin docx4-corpus --locked
 
-      - name: Run Full Corpus, Roundtrip Reopen & 52-Doc Stratified Visual Parity Ratchet
+      - name: Run Full Corpus, 52-Doc 3-Layer Reopen & Stratified Visual Parity Ratchet
         env:
           DOCX4_FONT_DIR: ${{ github.workspace }}/assets/fonts
         run: |
@@ -77,12 +77,12 @@ jobs:
             --max-iou-drop 0.02 \
             --min-ssim 0.95 \
             --min-w16 98.5 \
-            --min-fg-w16 19.5 \
-            --min-ink-iou 0.34 \
+            --min-fg-w16 28.0 \
+            --min-ink-iou 0.46 \
             --min-doc-ssim 0.60 \
             --min-doc-w16 91.0 \
-            --min-doc-fg-w16 2.0 \
-            --min-doc-ink-iou 0.05
+            --min-doc-fg-w16 2.2 \
+            --min-doc-ink-iou 0.07
 
       - name: Upload Visual Regression Report
         if: always()

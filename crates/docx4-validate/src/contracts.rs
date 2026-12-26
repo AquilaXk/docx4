@@ -374,7 +374,7 @@ fn collect_metrics_rec(el: &XmlElement, text: &mut String, paras: &mut usize, tb
             *paras += 1;
         }
         "tbl" => *tbls += 1,
-        "t" => text.push_str(&collect_el_text(el)),
+        "t" => text.push_str(&crate::collect_el_text(el)),
         _ => {}
     }
     for ch in el.child_elements() {
@@ -792,13 +792,7 @@ fn render_sarif_finding(s: &mut String, f: &ValidationFinding, level: &str, arti
 }
 
 fn tier_label(t: WordConformanceTier) -> &'static str {
-    match t {
-        WordConformanceTier::Clean => "Clean",
-        WordConformanceTier::Warning => "Warning",
-        WordConformanceTier::ContentLoss => "ContentLoss",
-        WordConformanceTier::EditRefusedCorrupt => "EditRefusedCorrupt",
-        WordConformanceTier::OpenRefusedFatal => "OpenRefusedFatal",
-    }
+    crate::differential_corpus_grader::tier_label(t)
 }
 
 fn escape_json(raw: &str) -> String {
@@ -815,15 +809,4 @@ fn escape_json(raw: &str) -> String {
         }
     }
     out
-}
-
-fn collect_el_text(el: &XmlElement) -> String {
-    let mut s = String::new();
-    for ch in &el.children {
-        match ch {
-            docx4_xml::XmlNode::Text(t) => s.push_str(t),
-            docx4_xml::XmlNode::Element(sub) => s.push_str(&collect_el_text(sub)),
-        }
-    }
-    s
 }

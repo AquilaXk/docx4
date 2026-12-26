@@ -314,7 +314,7 @@ pub fn parse_and_validate_flat_opc(
                 }
                 "binaryData" => {
                     is_binary = true;
-                    let b64 = collect_el_text(body_el);
+                    let b64 = crate::collect_el_text(body_el);
                     match decode_base64_clean(&b64) {
                         Ok(bytes) => extracted_payload = bytes,
                         Err(msg) => {
@@ -395,15 +395,4 @@ fn b64_val(b: u8) -> Option<u8> {
         b'/' => Some(63),
         _ => None,
     }
-}
-
-fn collect_el_text(el: &XmlElement) -> String {
-    let mut s = String::new();
-    for ch in &el.children {
-        match ch {
-            docx4_xml::XmlNode::Text(t) => s.push_str(t),
-            docx4_xml::XmlNode::Element(sub) => s.push_str(&collect_el_text(sub)),
-        }
-    }
-    s
 }

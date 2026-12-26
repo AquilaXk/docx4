@@ -26,7 +26,7 @@ pub fn validate_hyperlinks_bookmarks_and_crossrefs(
     let mut lower_bookmarks = BTreeSet::new();
 
     for (part_name, payload) in &pkg.entries {
-        if !is_story_xml_part(part_name) {
+        if !crate::is_story_xml_part(part_name) {
             continue;
         }
         if let Ok(doc) = docx4_xml::parse_xml_bytes(payload.bytes(), xml_limits) {
@@ -42,7 +42,7 @@ pub fn validate_hyperlinks_bookmarks_and_crossrefs(
     lower_bookmarks.insert("_top".to_string());
 
     for (part_name, payload) in &pkg.entries {
-        if !is_story_xml_part(part_name) {
+        if !crate::is_story_xml_part(part_name) {
             continue;
         }
         let doc = match docx4_xml::parse_xml_bytes(payload.bytes(), xml_limits) {
@@ -64,17 +64,6 @@ pub fn validate_hyperlinks_bookmarks_and_crossrefs(
     }
 
     audit
-}
-
-fn is_story_xml_part(part_name: &str) -> bool {
-    part_name == "word/document.xml"
-        || (part_name.starts_with("word/")
-            && part_name.ends_with(".xml")
-            && (part_name.contains("header")
-                || part_name.contains("footer")
-                || part_name.ends_with("footnotes.xml")
-                || part_name.ends_with("endnotes.xml")
-                || part_name.ends_with("comments.xml")))
 }
 
 fn collect_part_bookmarks(

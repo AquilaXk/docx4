@@ -22,7 +22,11 @@
 
 ## 3. `docx4-validate` Audit & Surface Boundary
 
-`docx4-validate` is the largest leaf-adjacent crate (`38,390` raw LOC across `93` source files, depending only on `docx4-opc` and `docx4-xml`). Its API boundary is intentionally narrow:
+`docx4-validate` is the largest leaf-adjacent crate (`35,421` lines across `89` source files under `src/`, plus `3,320` lines across `13` integration test files under `tests/`, depending only on `docx4-opc` and `docx4-xml`). Its API boundary is intentionally narrow:
 
 - **Documented public API (`61` items in `docs/api/public-api.snapshot.txt`)**: `validate_docx_bytes`, `validate_docx_with_profile`, `full_audit_docx_bytes`, `auto_repair_docx_bytes`, `compare_roundtrip_docx`, `recognize_document_bytes`, `ValidationReport`, `ValidationFinding`, `WordConformanceTier`, `ValidationProfile`, and rich/SARIF/JSON report formatters.
-- **Internal rule modules (`78` `#[doc(hidden)]` modules)**: Fine-grained ECMA-376 / ISO-29500 / media-probe / grammar / ID-space / repair subsystems invoked internally by `validate_docx_bytes` and `deep_suite_orchestrator`, kept `#[doc(hidden)]` so external consumers rely exclusively on the stable 61-item facade while integration tests under `crates/docx4-validate/tests/` exercise each validator directly. Only `uri_resolution` is reused by sibling crates (`docx4-opc` / `docx4`).
+- **Modular internal layout (`78` `#[doc(hidden)]` rule modules + `10` private orchestration/contract modules, `0` unwired files, `0` `#[allow(dead_code)]`)**:
+  - **Container & OPC integrity**: ZIP64/CFB admission, `[Content_Types].xml`, `.rels` graph, URI resolution (`uri_resolution`, reused by `docx4-opc` / `docx4`), part size/depth budgets, canonical package fingerprinting, and roundtrip fidelity diffing.
+  - **WordprocessingML / DrawingML / OMML / ChartML grammars**: streaming FSM story validation, element contracts, enum domains, `mc:AlternateContent`, ID-space uniqueness, styles/numbering/header-footer/footnote/bookmark/hyperlink cross-references, field switch syntax, and math font/Unicode checks.
+  - **Media, fonts, security & accessibility**: image/EXIF/ICC/DPI probes, `.odttf` font obfuscation & PANOSE/Unicode range checks, macro/VBA/signature checks, WCAG heading/alt-text/link audits, and deterministic auto-repair planning.
+- **Deduplication & dead-code audit**: verified all 88 non-root source modules are wired into `lib.rs` and invoked by `validate_docx_bytes` / `deep_suite_orchestrator` or dedicated `tests/` suites; consolidated duplicated internal helpers (`collect_el_text`, `is_story_xml_part`, `tier_label`) in `lib.rs` / `differential_corpus_grader.rs` without altering the 61-item public facade.

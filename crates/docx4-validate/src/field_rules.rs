@@ -346,7 +346,7 @@ pub fn audit_story_fields(
                 _ => {}
             },
             "instrText" | "delInstrText" => {
-                let txt = collect_el_text(el);
+                let txt = crate::collect_el_text(el);
                 match frames.last_mut() {
                     Some(top) => {
                         if top.seen_separate {
@@ -488,15 +488,4 @@ fn inspect_completed_instruction(
     }
 
     audit.instructions.push(parsed);
-}
-
-fn collect_el_text(el: &XmlElement) -> String {
-    let mut s = String::new();
-    for ch in &el.children {
-        match ch {
-            docx4_xml::XmlNode::Text(t) => s.push_str(t),
-            docx4_xml::XmlNode::Element(sub) => s.push_str(&collect_el_text(sub)),
-        }
-    }
-    s
 }

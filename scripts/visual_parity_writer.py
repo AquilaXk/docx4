@@ -626,7 +626,23 @@ def main() -> int:
         choices=["auto", "macos", "linux"],
         help="Platform baseline profile to select from schema v2 visual-baseline.json (default: auto)",
     )
-    parser.add_argument("--update-baseline", action="store_true", help="Write measured per-document metrics to --baseline (or docs/visual-baseline.json)")
+    parser.add_argument(
+        "--write-baseline",
+        "--update-baseline",
+        dest="write_baseline",
+        action="store_true",
+        help="Write measured per-document metrics to --baseline (or docs/visual-baseline.json) with monotonic guard",
+    )
+    parser.add_argument(
+        "--allow-regression",
+        action="store_true",
+        help="Allow --write-baseline to lower existing per-doc baselines or drop entries (requires --reason)",
+    )
+    parser.add_argument(
+        "--reason",
+        default="",
+        help="Mandatory non-empty justification when passing --allow-regression with --write-baseline",
+    )
     parser.add_argument("--max-ssim-drop", type=float, default=0.015, help="Max allowed per-doc SSIM drop below baseline (default: 0.015)")
     parser.add_argument("--max-w16-drop", type=float, default=0.5, help="Max allowed per-doc Whole <=16pp drop below baseline (default: 0.5)")
     parser.add_argument("--max-fg-drop", type=float, default=1.5, help="Max allowed per-doc FG <=16pp drop below baseline (default: 1.5)")
@@ -802,10 +818,11 @@ def main() -> int:
     if active_profile == "auto":
         active_profile = "linux" if sys.platform.startswith("linux") else "macos"
 
-    if args.update_baseline:
+    if args.write_baseline:
         base_target = (root / (args.baseline or "docs/visual-baseline.json")).resolve()
         base_target.parent.mkdir(parents=True, exist_ok=True)
         existing_profiles: Dict[str, object] = {}
+        old_data: Dict[str, object] = {}
         if base_target.is_file():
             try:
                 old_data = json.loads(base_target.read_text(encoding="utf-8"))
@@ -813,6 +830,7 @@ def main() -> int:
                     existing_profiles = dict(old_data["profiles"])
             except Exception:
                 existing_profiles = {}
+                old_data = {}
         cur_docs_map = {
             ds["document"]: {
                 "pages": ds["pages_reference"],
@@ -824,20 +842,62 @@ def main() -> int:
             }
             for ds in doc_summaries
         }
+
+        # Monotonic baseline guard: refuse to lower existing per-doc baselines or drop entries
+        # unless `--allow-regression --reason "..."` is explicitly provided.
+        old_profile_docs: Dict[str, Dict[str, object]] = {}
+        if active_profile in existing_profiles and isinstance(existing_profiles[active_profile], dict):
+            old_profile_docs = existing_profiles[active_profile].get("documents", {}) or {}
+        elif isinstance(old_data.get("documents"), dict) and not existing_profiles:
+            old_profile_docs = old_data.get("documents", {}) or {}
+
+        mono_violations: List[str] = []
+        for old_doc, old_vals in sorted(old_profile_docs.items()):
+            if old_doc not in cur_docs_map:
+                mono_violations.append(
+                    f"dropped baseline document `{old_doc}` (profile={active_profile})"
+                )
+                continue
+            cur_vals = cur_docs_map[old_doc]
+            if int(cur_vals["pages"]) != int(old_vals["pages"]):
+                mono_violations.append(
+                    f"pages drift on `{old_doc}`: {cur_vals['pages']} != {old_vals['pages']}"
+                )
+            for metric_key in ("ssim", "within16_pct", "fg_within16_pct", "ink_iou"):
+                old_v = float(old_vals[metric_key])
+                cur_v = float(cur_vals[metric_key])
+                if cur_v + 1e-6 < old_v:
+                    mono_violations.append(
+                        f"lowered `{old_doc}` {metric_key}: {cur_v} < existing baseline {old_v}"
+                    )
+
+        if mono_violations:
+            if not args.allow_regression or not args.reason.strip():
+                print(
+                    f"FAIL: MONOTONIC_BASELINE_GUARD=BLOCKED profile={active_profile} violations={len(mono_violations)}",
+                    file=sys.stderr,
+                )
+                for v in mono_violations:
+                    print(f"  - {v}", file=sys.stderr)
+                print(
+                    'Refusing to lower or drop existing baseline entries. Pass --allow-regression --reason "<justification>" to override.',
+                    file=sys.stderr,
+                )
+                return 1
+            print(
+                f"MONOTONIC_BASELINE_GUARD=OVERRIDE profile={active_profile} "
+                f"violations={len(mono_violations)} reason={args.reason.strip()!r}",
+                file=sys.stderr,
+            )
+
         existing_profiles[active_profile] = {
             "aggregates": summary["aggregates"],
             "documents": cur_docs_map,
         }
-        top_agg = (
-            existing_profiles["macos"]["aggregates"]
-            if "macos" in existing_profiles
-            else summary["aggregates"]
-        )
-        top_docs = (
-            existing_profiles["macos"]["documents"]
-            if "macos" in existing_profiles
-            else cur_docs_map
-        )
+        # Prefer CI-enforced `linux` profile at top-level when available.
+        primary_key = "linux" if "linux" in existing_profiles else active_profile
+        top_agg = existing_profiles[primary_key]["aggregates"]
+        top_docs = existing_profiles[primary_key]["documents"]
         baseline_payload = {
             "schema_version": 2,
             "dpi": args.dpi,
@@ -853,11 +913,17 @@ def main() -> int:
             "documents": top_docs,
             "profiles": existing_profiles,
         }
+        if mono_violations and args.allow_regression and args.reason.strip():
+            baseline_payload["last_regression_override"] = {
+                "profile": active_profile,
+                "reason": args.reason.strip(),
+                "violations_count": len(mono_violations),
+            }
         base_target.write_text(json.dumps(baseline_payload, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"VISUAL_BASELINE=UPDATED profile={active_profile} path={base_target} docs={len(doc_summaries)}")
 
     failures: List[str] = []
-    if args.baseline and not args.update_baseline:
+    if args.baseline and not args.write_baseline:
         base_path = (root / args.baseline).resolve()
         if not base_path.is_file():
             failures.append(f"missing visual baseline file: {base_path}")

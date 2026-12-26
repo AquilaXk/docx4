@@ -1240,6 +1240,26 @@ pub fn compare_packages_canonical_delta(
     package_determinism_canonical_audit::diff_packages_semantically(left_zip, right_zip)
 }
 
+pub(crate) fn collect_el_text(el: &XmlElement) -> String {
+    let mut s = String::new();
+    for ch in &el.children {
+        match ch {
+            docx4_xml::XmlNode::Text(t) => s.push_str(t),
+            docx4_xml::XmlNode::Element(sub) => s.push_str(&collect_el_text(sub)),
+        }
+    }
+    s
+}
+
+pub(crate) fn is_story_xml_part(name: &str) -> bool {
+    name == "word/document.xml"
+        || name == "word/footnotes.xml"
+        || name == "word/endnotes.xml"
+        || name == "word/comments.xml"
+        || (name.starts_with("word/header") && name.ends_with(".xml"))
+        || (name.starts_with("word/footer") && name.ends_with(".xml"))
+}
+
 pub fn enforce_roundtrip_conservation_gate(
     before_docx: &[u8],
     after_docx: &[u8],
