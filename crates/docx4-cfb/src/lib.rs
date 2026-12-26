@@ -31,11 +31,31 @@ pub enum CfbError {
     InvalidMagic,
     TruncatedContainer,
     UnsupportedSectorShift(u16),
-    FatChainCycle { start_sector: u32, steps: usize },
-    SectorOutOfBounds { sector: u32, max_sectors: usize },
-    StreamTooLarge { bytes: u64, limit: usize },
-    DirectoryBomb { entries: usize, limit: usize },
+    FatChainCycle {
+        start_sector: u32,
+        steps: usize,
+    },
+    SectorOutOfBounds {
+        sector: u32,
+        max_sectors: usize,
+    },
+    StreamTooLarge {
+        bytes: u64,
+        limit: usize,
+    },
+    DirectoryBomb {
+        entries: usize,
+        limit: usize,
+    },
     StreamNotFound(String),
+    /// A sector (or mini sector when `mini` is set) is claimed by more than
+    /// one owner: two streams, a stream and container metadata (FAT, DIFAT,
+    /// directory, MiniFAT, mini stream), or a stream chain looping back onto
+    /// itself. Aliased sectors let one byte range decode as two streams.
+    SectorClaimedTwice {
+        sector: u32,
+        mini: bool,
+    },
 }
 
 impl std::fmt::Display for CfbError {
@@ -67,6 +87,12 @@ impl std::fmt::Display for CfbError {
                 write!(f, "CFB directory count {} exceeds limit {}", entries, limit)
             }
             Self::StreamNotFound(name) => write!(f, "CFB stream not found: {}", name),
+            Self::SectorClaimedTwice { sector, mini } => write!(
+                f,
+                "CFB {}sector {} is claimed by more than one stream or metadata chain",
+                if *mini { "mini " } else { "" },
+                sector
+            ),
         }
     }
 }
@@ -90,6 +116,36 @@ impl Default for CfbLimits {
             max_directory_entries: 16_384,
             max_chain_steps: 262_144,
         }
+    }
+}
+
+impl CfbLimits {
+    /// Caps the whole container size in bytes.
+    #[must_use]
+    pub const fn with_max_container_bytes(mut self, bytes: usize) -> Self {
+        self.max_container_bytes = bytes;
+        self
+    }
+
+    /// Caps any single decoded stream in bytes.
+    #[must_use]
+    pub const fn with_max_stream_bytes(mut self, bytes: usize) -> Self {
+        self.max_stream_bytes = bytes;
+        self
+    }
+
+    /// Caps the number of 128-byte directory entries (hosts commonly use `4_096`).
+    #[must_use]
+    pub const fn with_max_directory_entries(mut self, entries: usize) -> Self {
+        self.max_directory_entries = entries;
+        self
+    }
+
+    /// Caps the number of steps walked along any FAT, DIFAT, or MiniFAT chain.
+    #[must_use]
+    pub const fn with_max_chain_steps(mut self, steps: usize) -> Self {
+        self.max_chain_steps = steps;
+        self
     }
 }
 
@@ -383,6 +439,123 @@ fn read_fat_chain(
     Ok(out)
 }
 
+/// Claims `idx` in a container-wide sector ownership bitset, failing if any
+/// earlier chain (metadata or another stream) already owns it.
+fn claim_sector(owned: &mut [u64], idx: usize, mini: bool) -> Result<(), CfbError> {
+    let (w, mask) = (idx / 64, 1u64 << (idx % 64));
+    match owned.get_mut(w) {
+        Some(word) if (*word & mask) != 0 => Err(CfbError::SectorClaimedTwice {
+            sector: idx as u32,
+            mini,
+        }),
+        Some(word) => {
+            *word |= mask;
+            Ok(())
+        }
+        None => Ok(()),
+    }
+}
+
+/// Sector geometry needed to walk every stream chain once at open time.
+struct StreamOwnershipScan<'a> {
+    fat: &'a [u32],
+    minifat: &'a [u32],
+    sector_size: usize,
+    max_sectors: usize,
+    mini_sector_size: usize,
+    max_mini_sectors: usize,
+    mini_cutoff: u64,
+    uses_mini_stream: bool,
+    max_chain_steps: usize,
+}
+
+impl StreamOwnershipScan<'_> {
+    /// Walks the sectors each stream actually occupies (`ceil(size / sector)`)
+    /// and claims them in one container-wide bitset per allocation table, so a
+    /// sector shared by two streams, or by a stream and FAT/DIFAT/directory/
+    /// MiniFAT/mini-stream metadata already in `meta_owned`, is rejected.
+    /// Every claimed sector is unique, so the total walk is bounded by the
+    /// sector count. Truncated or out-of-range chains stop the walk; reading
+    /// such a stream still fails closed in `read_entry_bytes`.
+    fn run(&self, entries: &[CfbDirEntry], meta_owned: &mut [u64]) -> Result<(), CfbError> {
+        let mut mini_owned = vec![0u64; self.max_mini_sectors.div_ceil(64).max(1)];
+        let mut chain = Vec::new();
+        for e in entries {
+            if e.obj_type != 2
+                || e.stream_size == 0
+                || e.start_sector == ENDOFCHAIN
+                || e.start_sector == FREESECT
+            {
+                continue;
+            }
+            if e.stream_size < self.mini_cutoff && self.uses_mini_stream {
+                let need = e.stream_size.div_ceil(self.mini_sector_size as u64);
+                self.walk(
+                    e.start_sector,
+                    need,
+                    (self.minifat, self.max_mini_sectors),
+                    &mut mini_owned,
+                    &mut chain,
+                    true,
+                )?;
+            } else {
+                let need = e.stream_size.div_ceil(self.sector_size as u64);
+                self.walk(
+                    e.start_sector,
+                    need,
+                    (self.fat, self.max_sectors),
+                    meta_owned,
+                    &mut chain,
+                    false,
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Claims up to `need` sectors of one chain. `chain` is a reused scratch
+    /// buffer holding this chain's sectors, consulted only on a collision to
+    /// tell a chain looping onto itself (`FatChainCycle`) from aliasing.
+    fn walk(
+        &self,
+        start: u32,
+        need: u64,
+        (table, max): (&[u32], usize),
+        owned: &mut [u64],
+        chain: &mut Vec<u32>,
+        mini: bool,
+    ) -> Result<(), CfbError> {
+        chain.clear();
+        let mut cur = start;
+        let mut walked = 0u64;
+        while walked < need && (cur as usize) < max {
+            if walked as usize >= self.max_chain_steps {
+                return Err(CfbError::FatChainCycle {
+                    start_sector: start,
+                    steps: walked as usize,
+                });
+            }
+            if let Err(err) = claim_sector(owned, cur as usize, mini) {
+                return Err(if chain.contains(&cur) {
+                    CfbError::FatChainCycle {
+                        start_sector: start,
+                        steps: chain.len() + 1,
+                    }
+                } else {
+                    err
+                });
+            }
+            chain.push(cur);
+            walked += 1;
+            cur = match table.get(cur as usize) {
+                Some(&next) if next != FATSECT && next != DIFSECT => next,
+                _ => break,
+            };
+        }
+        Ok(())
+    }
+}
+
 fn parse_directory_entries(
     dir_bytes: &[u8],
     major_ver: u16,
@@ -521,6 +694,19 @@ impl CfbContainer {
         } else {
             Vec::new()
         };
+
+        StreamOwnershipScan {
+            fat: &fat,
+            minifat: &minifat,
+            sector_size: hdr.sector_size,
+            max_sectors,
+            mini_sector_size: hdr.mini_sector_size,
+            max_mini_sectors: mini_stream.len() / hdr.mini_sector_size,
+            mini_cutoff: hdr.mini_cutoff,
+            uses_mini_stream: !mini_stream.is_empty(),
+            max_chain_steps: limits.max_chain_steps,
+        }
+        .run(&entries, &mut meta_visited)?;
 
         Ok(Self {
             raw: bytes,

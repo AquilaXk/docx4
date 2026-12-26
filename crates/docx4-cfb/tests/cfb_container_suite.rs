@@ -177,9 +177,10 @@ fn fail_closed_on_fat_chain_self_loop_cycle() {
     // Sector 0 belongs to LoopStream: point FAT[0] -> 0 to create a direct cycle!
     raw[fat_off..fat_off + 4].copy_from_slice(&0u32.to_le_bytes());
 
-    let cfb = CfbContainer::open(raw, CfbLimits::default()).expect("open container");
+    // The container-wide sector ownership scan catches the loop at open time,
+    // before any stream is read.
     assert!(matches!(
-        cfb.read_stream("LoopStream").unwrap_err(),
+        CfbContainer::open(raw, CfbLimits::default()).unwrap_err(),
         CfbError::FatChainCycle { .. }
     ));
 }

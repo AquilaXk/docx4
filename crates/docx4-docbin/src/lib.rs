@@ -219,6 +219,16 @@ pub fn convert_doc_to_docx_bytes(
     doc.to_docx_bytes()
 }
 
+/// Converts a `[MS-DOC]` binary file into `.docx` ZIP bytes under host-supplied
+/// CFB limits (for example `CfbLimits::default().with_max_directory_entries(4_096)`).
+pub fn convert_doc_to_docx_bytes_with_limits(
+    bytes: &[u8],
+    password: Option<&str>,
+    limits: CfbLimits,
+) -> Result<Vec<u8>, DocBinError> {
+    open_doc_bytes_with_password(bytes, password, limits)?.to_docx_bytes()
+}
+
 fn decrypt_doc_streams(
     fib: &WordFib,
     password: Option<&str>,
