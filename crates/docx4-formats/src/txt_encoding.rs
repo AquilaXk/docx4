@@ -212,6 +212,72 @@ pub fn decode_plain_text_bytes(bytes: &[u8]) -> (TextEncoding, String) {
     (enc, text)
 }
 
+/// Strictly decodes raw plain-text bytes with Fail-Closed validation:
+/// UTF-8 BOM -> UTF-16LE/BE BOM (rejecting odd lengths and lone surrogates) ->
+/// valid BOM-less UTF-8 -> strict CP949 (rejecting truncated/unmapped sequences).
+pub fn decode_plain_text_strict(
+    bytes: &[u8],
+) -> Result<(TextEncoding, String), crate::FormatError> {
+    if let Some(rest) = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
+        let s = std::str::from_utf8(rest)
+            .map_err(|e| crate::FormatError::from(format!("Invalid UTF-8(BOM) text: {e}")))?;
+        return Ok((TextEncoding::Utf8Bom, s.to_string()));
+    }
+    if let Some(rest) = bytes.strip_prefix(&[0xFF, 0xFE]) {
+        let s = decode_utf16_strict(rest, false)?;
+        return Ok((TextEncoding::Utf16Le, s));
+    }
+    if let Some(rest) = bytes.strip_prefix(&[0xFE, 0xFF]) {
+        let s = decode_utf16_strict(rest, true)?;
+        return Ok((TextEncoding::Utf16Be, s));
+    }
+    if let Ok(s) = std::str::from_utf8(bytes) {
+        return Ok((TextEncoding::Utf8, s.to_string()));
+    }
+    let decoded = decode_codepage_bytes(bytes, 949);
+    if !decoded.contains('\u{FFFD}') {
+        return Ok((TextEncoding::Cp949, decoded));
+    }
+    Err(crate::FormatError::from(
+        "Plain text is not valid UTF-8, UTF-16(BOM), or CP949",
+    ))
+}
+
+fn decode_utf16_strict(body: &[u8], big_endian: bool) -> Result<String, crate::FormatError> {
+    if !body.len().is_multiple_of(2) {
+        return Err(crate::FormatError::from(
+            "UTF-16 stream has odd byte length",
+        ));
+    }
+    let units = body.as_chunks::<2>().0.iter().map(|c| {
+        if big_endian {
+            u16::from_be_bytes([c[0], c[1]])
+        } else {
+            u16::from_le_bytes([c[0], c[1]])
+        }
+    });
+    let mut out = String::with_capacity(body.len() / 2);
+    for res in char::decode_utf16(units) {
+        let ch =
+            res.map_err(|_| crate::FormatError::from("UTF-16 stream contains lone surrogate"))?;
+        out.push(ch);
+    }
+    Ok(out)
+}
+
+pub(crate) fn sanitize_xml_text(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            '\0' => out.push('\u{FFFD}'),
+            '\t' | '\n' | '\r' => out.push(ch),
+            c if (c as u32) < 0x20 => {}
+            c => out.push(c),
+        }
+    }
+    out
+}
+
 /// Decodes raw bytes using an explicit `TextEncoding`.
 pub fn decode_with_encoding(bytes: &[u8], enc: TextEncoding) -> String {
     match enc {
@@ -506,8 +572,9 @@ fn import_txt_bytes_with_limits_inner(
             limits.max_input_bytes
         ));
     }
-    let (_, text) = decode_plain_text_bytes(txt_bytes);
-    let lines: Vec<&str> = text.lines().collect();
+    let (_, raw_text) = decode_plain_text_bytes(txt_bytes);
+    let text = sanitize_xml_text(&raw_text.replace("\r\n", "\n").replace('\r', "\n"));
+    let lines: Vec<&str> = text.split('\n').collect();
     if lines.len() > limits.max_lines {
         return Err(format!(
             "PlainText line count {} exceeds limit {}",

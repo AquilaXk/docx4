@@ -301,11 +301,11 @@ fn extract_para_spans(
                         text: txt,
                         bold: r.props.bold == Some(true),
                         italic: r.props.italic == Some(true),
-                        underline: r
-                            .props
-                            .residual_children
-                            .iter()
-                            .any(|e| e.local_name() == "u" && e.attr("w:val") != Some("none")),
+                        underline: r.props.underline.as_ref().is_some_and(|u| u.is_active())
+                            || r.props
+                                .residual_children
+                                .iter()
+                                .any(|e| e.local_name() == "u" && e.attr("w:val") != Some("none")),
                         strike: r.props.strike == Some(true),
                         code: is_mono,
                         color_hex: r.props.color_hex.clone(),

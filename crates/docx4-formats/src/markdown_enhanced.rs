@@ -688,6 +688,20 @@ fn consume_blockquote(
     Ok(i)
 }
 
+fn parse_setext_underline(t: &str) -> Option<u8> {
+    let trimmed = t.trim();
+    if trimmed.len() < 2 {
+        return None;
+    }
+    if trimmed.bytes().all(|b| b == b'=') {
+        Some(1)
+    } else if trimmed.bytes().all(|b| b == b'-') {
+        Some(2)
+    } else {
+        None
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn consume_paragraph(
     lines: &[&str],
@@ -701,8 +715,14 @@ fn consume_paragraph(
     let start_line = start_idx + 1;
     let mut buf = lines[start_idx].trim().to_string();
     let mut i = start_idx + 1;
+    let mut heading_level: Option<u8> = None;
     while i < lines.len() {
         let nt = lines[i].trim();
+        if let Some(hl) = parse_setext_underline(nt) {
+            heading_level = Some(hl);
+            i += 1;
+            break;
+        }
         if nt.is_empty()
             || nt.starts_with('#')
             || parse_fence_open(nt).is_some()
@@ -727,7 +747,7 @@ fn consume_paragraph(
     }
     let spans = parse_gfm_inlines(&buf, fn_defs, ref_links, image_refs, 0, limits)?;
     ir.blocks.push(IrBlock::Paragraph {
-        heading_level: None,
+        heading_level,
         list_ordered: None,
         list_level: 0,
         blockquote: false,
@@ -935,6 +955,24 @@ fn try_consume_formatted_span(
             return Ok(Some(next_i));
         }
     }
+    if s[i..].starts_with("<u>") {
+        if let Some(end) = s[i + 3..].find("</u>") {
+            flush_plain_span(out, plain);
+            let mut subs = parse_gfm_inlines(
+                &s[i + 3..i + 3 + end],
+                fn_defs,
+                ref_links,
+                image_refs,
+                depth + 1,
+                limits,
+            )?;
+            for sp in &mut subs {
+                sp.underline = true;
+            }
+            out.extend(subs);
+            return Ok(Some(i + 3 + end + 4));
+        }
+    }
     for (delim, set_b, set_i, set_s) in [
         ("***", true, true, false),
         ("**", true, false, false),
@@ -1050,6 +1088,20 @@ pub fn render_gfm_with_alignments(
     table_alignments: &[Vec<GfmColumnAlign>],
 ) -> String {
     let mut out = String::new();
+    if ir.title.is_some() || ir.author.is_some() {
+        out.push_str("---\n");
+        if let Some(t) = &ir.title {
+            out.push_str("title: ");
+            out.push_str(t);
+            out.push('\n');
+        }
+        if let Some(a) = &ir.author {
+            out.push_str("author: ");
+            out.push_str(a);
+            out.push('\n');
+        }
+        out.push_str("---\n\n");
+    }
     let mut footnotes = Vec::new();
     let mut tbl_idx = 0usize;
     for blk in &ir.blocks {
@@ -1143,7 +1195,8 @@ fn import_markdown_with_limits_inner(
         }
         .to_string());
     }
-    let src = String::from_utf8_lossy(md_bytes);
+    let (_, decoded) = crate::txt_encoding::decode_plain_text_bytes(md_bytes);
+    let src = crate::txt_encoding::sanitize_xml_text(&decoded);
     let parsed = parse_gfm_enhanced(&src, limits).map_err(|e| e.to_string())?;
     ir_to_docx_bytes(&parsed.ir).map_err(String::from)
 }

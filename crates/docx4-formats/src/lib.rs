@@ -140,10 +140,11 @@ pub use sheet_datasource::{
     write_ods_single_sheet, write_xlsx_single_sheet, TabularSheet,
 };
 pub use txt_encoding::{
-    decode_plain_text_bytes, export_docx_to_txt_bytes, export_docx_to_txt_with_options,
-    import_txt_bytes_to_docx, import_txt_bytes_with_limits, sniff_text_encoding,
-    sniff_text_encoding_detailed, wrap_plain_text_unicode, EncodingSniffResult,
-    PlainTextExportOptions, PlainTextLimits, PlainTextTableStyle, TextEncoding,
+    decode_plain_text_bytes, decode_plain_text_strict, decode_with_encoding, encode_with_encoding,
+    export_docx_to_txt_bytes, export_docx_to_txt_with_options, import_txt_bytes_to_docx,
+    import_txt_bytes_with_limits, sniff_text_encoding, sniff_text_encoding_detailed,
+    str_display_width, wrap_plain_text_unicode, EncodingSniffResult, PlainTextExportOptions,
+    PlainTextLimits, PlainTextTableStyle, TextEncoding,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

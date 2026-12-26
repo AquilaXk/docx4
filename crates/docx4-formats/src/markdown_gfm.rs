@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::ir::{docx_bytes_to_ir, ir_to_docx_bytes, IntermediateDoc, IrBlock, IrCell, RichSpan};
+use crate::ir::{docx_bytes_to_ir, IntermediateDoc, IrBlock, IrCell, RichSpan};
 use docx4_model::Justification;
 use docx4_omml::{format_omml_to_latex, parse_latex_math_to_omml};
 use std::collections::BTreeMap;
@@ -15,13 +15,10 @@ fn export_docx_to_markdown_bytes_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, Str
 }
 
 pub fn import_markdown_bytes_to_docx(md_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
-    import_markdown_bytes_to_docx_inner(md_bytes).map_err(crate::FormatError::from)
-}
-
-fn import_markdown_bytes_to_docx_inner(md_bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let src = String::from_utf8_lossy(md_bytes);
-    let ir = parse_markdown_with_source_lines(&src);
-    ir_to_docx_bytes(&ir).map_err(String::from)
+    crate::markdown_enhanced::import_markdown_with_limits(
+        md_bytes,
+        crate::markdown_enhanced::MarkdownLimits::default(),
+    )
 }
 
 pub fn render_ir_to_markdown(ir: &IntermediateDoc) -> String {
@@ -179,6 +176,9 @@ fn render_spans_md(out: &mut String, spans: &[RichSpan], footnotes: &mut Vec<Str
             inner.push_str(&sp.text);
             inner.push('`');
         } else {
+            if sp.underline && sp.link_url.is_none() {
+                inner.push_str("<u>");
+            }
             if sp.bold {
                 inner.push_str("**");
             }
@@ -197,6 +197,9 @@ fn render_spans_md(out: &mut String, spans: &[RichSpan], footnotes: &mut Vec<Str
             }
             if sp.bold {
                 inner.push_str("**");
+            }
+            if sp.underline && sp.link_url.is_none() {
+                inner.push_str("</u>");
             }
         }
         if let Some(url) = &sp.link_url {
