@@ -69,11 +69,11 @@ cargo build --release --locked -p docx4-cli --bin docx4
 ./target/release/docx4 bench       sample.docx --iterations 5 --dpi 150 --json
 ```
 
-### Rust 크레이트 (`crates.io`, 미배포 사전 준비 `0.8`)
+### Rust 크레이트 (`crates.io`, 미배포 사전 준비 `0.9`)
 
 ```toml
 [dependencies]
-docx4 = "0.8"
+docx4 = "0.9"
 ```
 
 ### 로컬 WebAssembly 스튜디오 (`web/`)
@@ -218,8 +218,8 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 DOCX4_FONT_DIR=assets/fonts cargo test --workspace --all-targets --locked
 DOCX4_FONT_DIR=assets/fonts cargo test --workspace --doc --locked
 
-# 150 DPI 외부 시각 패리티 래칫 (계층화 실제 코퍼스 52문서 + 문서별 기준선)
-DOCX4_FONT_DIR=assets/fonts python3 scripts/visual_parity_writer.py --cli ./target/release/docx4 --dpi 150 --workers 4 --strict-pages --baseline docs/visual-baseline.json --max-ssim-drop 0.015 --max-w16-drop 0.5 --max-fg-drop 1.5 --max-iou-drop 0.02 --min-ssim 0.95 --min-w16 98.5 --min-fg-w16 30.0 --min-ink-iou 0.50 --min-doc-ssim 0.60 --min-doc-w16 91.0 --min-doc-fg-w16 2.0 --min-doc-ink-iou 0.05
+# 150 DPI 외부 시각 패리티 래칫 (계층화 실제 코퍼스 52문서 + 문서별 기준선, Linux CI 하한)
+DOCX4_FONT_DIR=assets/fonts python3 scripts/visual_parity_writer.py --cli ./target/release/docx4 --dpi 150 --workers 4 --strict-pages --baseline docs/visual-baseline.json --baseline-profile linux --max-ssim-drop 0.015 --max-w16-drop 0.5 --max-fg-drop 1.5 --max-iou-drop 0.02 --min-ssim 0.95 --min-w16 98.5 --min-fg-w16 28.0 --min-ink-iou 0.46 --min-doc-ssim 0.60 --min-doc-w16 91.0 --min-doc-fg-w16 2.2 --min-doc-ink-iou 0.07
 
 # 외부 헤드리스 라운드트립 재오픈, 코퍼스 기능 매트릭스 및 벤치마크 회귀 게이트 (<= 2.0x)
 DOCX4_FONT_DIR=assets/fonts python3 scripts/corpus_roundtrip_reopen.py --cli ./target/release/docx4 --workers 4
@@ -227,7 +227,7 @@ python3 scripts/corpus_feature_matrix.py --check
 python3 scripts/check_bench_regression.py --cli ./target/release/docx4 --baseline docs/bench-baseline.json --iterations 5 --samples 5 --warmup 1 --max-ratio 2.0
 ```
 
-- **구조 위생 및 공개 API 게이트.** `python3 scripts/audit_genuine_loc.py --strict`는 `Cargo.lock` 외부 의존성 0개, `#![forbid(unsafe_code)]`, 프로덕션 `.unwrap()`·`.expect()`·`todo!()` 부재, 실제 모듈 연결, 454개 코퍼스 SHA-256 일치, README 브랜드 정제를 검사합니다. `scripts/public_api_snapshot.py --check`로 31개 배포 크레이트의 공개 API(`4,703`개 항목)를 고정하며, `scripts/run_semver_checks.sh`가 `docs/api/semver-baseline.txt`의 `CHANGELOG.md`·`Cargo.toml` 버전 경계를 검증합니다.
+- **구조 위생 및 공개 API 게이트.** `python3 scripts/audit_genuine_loc.py --strict`는 `Cargo.lock` 외부 의존성 0개, `#![forbid(unsafe_code)]`, 프로덕션 `.unwrap()`·`.expect()`·`todo!()` 부재, 실제 모듈 연결, 454개 코퍼스 SHA-256 일치, README 브랜드 정제를 검사합니다. `scripts/public_api_snapshot.py --check`로 31개 배포 크레이트의 공개 API(`4,708`개 항목)를 고정하며, `scripts/run_semver_checks.sh`가 `docs/api/semver-baseline.txt`의 우회 불가 `CHANGELOG.md`·`Cargo.toml` SemVer 가드를 검증합니다.
 - **정적 분석, 커버리지 하한, 퍼징, 보안 스캔.** CI에서 무조건 실행되는 `cargo-llvm-cov` 커버리지 하한(`--fail-under-lines 55 --fail-under-regions 50`, SonarCloud 업로드와 독립), `cargo-deny`(`deny.toml`), 격리된 `fuzz/` libFuzzer 스모크 타깃, Trivy 취약점·시크릿·설정 스캔(`trivy.yaml`), 버전 고정 Semgrep SAST(Rust·JavaScript·시크릿·GitHub Actions, `.github/workflows/security.yml`)를 실행하며 모든 워크플로 액션은 40자리 커밋 SHA로 고정합니다.
 - **릴리스.** `v*` 태그를 올리면 4개 타깃 네이티브 바이너리, 결정적 `docx4_wasm.wasm` 및 `PROVENANCE.json`, CycloneDX SBOM, `SHA256SUMS.txt`를 생성해 GitHub Release에 첨부합니다(`.github/workflows/release.yml`).
 

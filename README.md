@@ -69,11 +69,11 @@ cargo build --release --locked -p docx4-cli --bin docx4
 ./target/release/docx4 bench       sample.docx --iterations 5 --dpi 150 --json
 ```
 
-### Rust crate (`crates.io`, pre-publish `0.8`)
+### Rust crate (`crates.io`, pre-publish `0.9`)
 
 ```toml
 [dependencies]
-docx4 = "0.8"
+docx4 = "0.9"
 ```
 
 ### Local WebAssembly Studio (`web/`)
@@ -218,8 +218,8 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 DOCX4_FONT_DIR=assets/fonts cargo test --workspace --all-targets --locked
 DOCX4_FONT_DIR=assets/fonts cargo test --workspace --doc --locked
 
-# External 150-DPI visual parity ratchet (52 stratified real corpus docs + per-doc baseline)
-DOCX4_FONT_DIR=assets/fonts python3 scripts/visual_parity_writer.py --cli ./target/release/docx4 --dpi 150 --workers 4 --strict-pages --baseline docs/visual-baseline.json --max-ssim-drop 0.015 --max-w16-drop 0.5 --max-fg-drop 1.5 --max-iou-drop 0.02 --min-ssim 0.95 --min-w16 98.5 --min-fg-w16 30.0 --min-ink-iou 0.50 --min-doc-ssim 0.60 --min-doc-w16 91.0 --min-doc-fg-w16 2.0 --min-doc-ink-iou 0.05
+# External 150-DPI visual parity ratchet (52 stratified real corpus docs + per-doc baseline, Linux CI floors)
+DOCX4_FONT_DIR=assets/fonts python3 scripts/visual_parity_writer.py --cli ./target/release/docx4 --dpi 150 --workers 4 --strict-pages --baseline docs/visual-baseline.json --baseline-profile linux --max-ssim-drop 0.015 --max-w16-drop 0.5 --max-fg-drop 1.5 --max-iou-drop 0.02 --min-ssim 0.95 --min-w16 98.5 --min-fg-w16 28.0 --min-ink-iou 0.46 --min-doc-ssim 0.60 --min-doc-w16 91.0 --min-doc-fg-w16 2.2 --min-doc-ink-iou 0.07
 
 # External headless roundtrip reopen, feature matrix & benchmark regression gates (<= 2.0x)
 DOCX4_FONT_DIR=assets/fonts python3 scripts/corpus_roundtrip_reopen.py --cli ./target/release/docx4 --workers 4
@@ -227,7 +227,7 @@ python3 scripts/corpus_feature_matrix.py --check
 python3 scripts/check_bench_regression.py --cli ./target/release/docx4 --baseline docs/bench-baseline.json --iterations 5 --samples 5 --warmup 1 --max-ratio 2.0
 ```
 
-- **Structural hygiene & API surface gates.** `python3 scripts/audit_genuine_loc.py --strict` enforces zero external `Cargo.lock` dependencies, `#![forbid(unsafe_code)]`, zero production `.unwrap()`/`.expect()`/`todo!()`, genuine module wiring, SHA-256 verification of all 454 corpus fixtures, and README brand sanitization. `scripts/public_api_snapshot.py --check` pins the public API snapshot (`4,703` items across 31 publishable crates), and `scripts/run_semver_checks.sh` enforces a `CHANGELOG.md` + `Cargo.toml` version-boundary guard on `docs/api/semver-baseline.txt`.
+- **Structural hygiene & API surface gates.** `python3 scripts/audit_genuine_loc.py --strict` enforces zero external `Cargo.lock` dependencies, `#![forbid(unsafe_code)]`, zero production `.unwrap()`/`.expect()`/`todo!()`, genuine module wiring, SHA-256 verification of all 454 corpus fixtures, and README brand sanitization. `scripts/public_api_snapshot.py --check` pins the public API snapshot (`4,708` items across 31 publishable crates), and `scripts/run_semver_checks.sh` enforces a non-bypass `CHANGELOG.md` + `Cargo.toml` SemVer guard on `docs/api/semver-baseline.txt`.
 - **Static analysis, coverage floor, fuzzing, and security scanning.** CI runs an unconditional `cargo-llvm-cov` coverage floor (`--fail-under-lines 55 --fail-under-regions 50`, independent of optional SonarCloud upload), `cargo-deny` (`deny.toml`), isolated `cargo-fuzz` libFuzzer smoke targets under `fuzz/`, Trivy vulnerability/secret/misconfiguration scans (`trivy.yaml`), and pinned Semgrep SAST over Rust, JavaScript, secrets, and GitHub Actions (`.github/workflows/security.yml`) with every workflow action pinned to a 40-character commit SHA.
 - **Releases.** Tagged releases (`v*`) build 4 native targets, deterministic `docx4_wasm.wasm` + `PROVENANCE.json`, CycloneDX SBOM, and `SHA256SUMS.txt` attached to GitHub Releases (`.github/workflows/release.yml`).
 
