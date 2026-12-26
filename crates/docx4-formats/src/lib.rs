@@ -16,6 +16,7 @@ pub mod markdown_enhanced;
 mod markdown_gfm;
 mod odf;
 pub mod odf_enhanced;
+pub mod odf_rich;
 mod odf_style_bridge;
 pub mod rtf;
 mod rtf_control_registry;
@@ -123,6 +124,10 @@ pub use odf::{
 pub use odf_enhanced::{
     export_docx_to_odt_enhanced, import_odt_with_limits, parse_odf_meta_xml, parse_odt_enhanced,
     OdfError, OdfLimits, OdfMetadata, ParsedOdfPackage,
+};
+pub use odf_rich::{
+    export_docx_to_odt_rich, format_odf_draw_transform, import_odt_rich_to_docx,
+    parse_odf_draw_transform,
 };
 pub use rtf::{export_docx_to_rtf_bytes, import_rtf_bytes_to_docx};
 pub use rtf_enhanced::{
