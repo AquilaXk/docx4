@@ -485,9 +485,19 @@ fn ir_to_docx_bytes_inner(ir: &IntermediateDoc) -> Result<Vec<u8>, String> {
                             .map(|ci| grid_cols[ci].0)
                             .sum();
                         col_cur += span;
+                        let mut tc_pr = XmlElement::new("w:tcPr");
+                        let mut tc_w = XmlElement::new("w:tcW");
+                        tc_w.set_attr("w:w", w_sum.max(400).to_string());
+                        tc_w.set_attr("w:type", "dxa");
+                        tc_pr.children.push(XmlNode::Element(tc_w));
+                        if span > 1 {
+                            let mut gs = XmlElement::new("w:gridSpan");
+                            gs.set_attr("w:val", span.to_string());
+                            tc_pr.children.push(XmlNode::Element(gs));
+                        }
                         let mut tc = TableCell {
                             attrs: Vec::new(),
-                            tc_pr: None,
+                            tc_pr: Some(tc_pr),
                             width_twip: Some(Twip(w_sum.max(400))),
                             shading_fill_hex: None,
                             grid_span: span as u32,

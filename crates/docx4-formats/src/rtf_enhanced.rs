@@ -7,8 +7,34 @@
 use crate::ir::{docx_bytes_to_ir, ir_to_docx_bytes, IntermediateDoc, IrBlock, IrCell, RichSpan};
 use docx4_docbin::codepage_cjk::decode_codepage_bytes;
 use docx4_docbin::codepage_sbcs::decode_sbcs_bytes;
-use docx4_model::Justification;
+use docx4_model::{
+    serialize_document_xml, Block, FontSlots, InlineNode, Justification, OpcPackageModelExt,
+    Paragraph, Run, RunItem, WordDocument,
+};
+use docx4_opc::{build_zip_from_named_parts, OpcPackage, PackageLimits};
+use docx4_xml::{parse_xml_bytes, XmlElement, XmlLimits, XmlNode};
 use std::collections::BTreeMap;
+
+const MAX_RTF_ANNOTATIONS: usize = 10_000;
+
+/// Comment/annotation parsed from RTF `{\*\atnid ...}{\*\atnauthor ...}{\*\annotation ...}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RtfAnnotation {
+    pub id: String,
+    pub author: String,
+    pub text: String,
+    pub block_index: usize,
+}
+
+/// Complete parsed RTF document including IR blocks, annotations, and font table.
+#[derive(Debug, Clone)]
+pub struct ParsedRtfDocument {
+    pub ir: IntermediateDoc,
+    pub annotations: Vec<RtfAnnotation>,
+    pub font_table: BTreeMap<i32, RtfFontDef>,
+    pub span_fonts: BTreeMap<(usize, usize), String>,
+    pub image_dims_twip: Vec<(i32, i32)>,
+}
 
 /// Fail-Closed security bounds for RTF parsing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -125,6 +151,9 @@ enum RtfDest {
     FieldInstr,
     FieldResult,
     ListTable,
+    Annotation,
+    AtnAuthor,
+    AtnId,
 }
 
 #[derive(Debug, Clone)]
@@ -185,6 +214,8 @@ struct RtfPictAcc {
     ext: &'static str,
     hex_chars: String,
     bin_data: Vec<u8>,
+    width_twip: i32,
+    height_twip: i32,
 }
 
 struct RtfParseCtx {
@@ -220,6 +251,16 @@ struct RtfParseCtx {
     info_buf: String,
     cur_list_nfc: Option<i32>,
     cur_list_id: Option<i32>,
+    cur_override_ls: Option<i32>,
+    list_id_ordered: BTreeMap<i32, bool>,
+    annotations: Vec<RtfAnnotation>,
+    atn_author_buf: String,
+    atn_id_buf: String,
+    atn_text_buf: String,
+    pending_atn_author: String,
+    pending_atn_id: String,
+    span_fonts: BTreeMap<(usize, usize), String>,
+    image_dims_twip: Vec<(i32, i32)>,
 }
 
 impl RtfParseCtx {
@@ -257,6 +298,16 @@ impl RtfParseCtx {
             info_buf: String::new(),
             cur_list_nfc: None,
             cur_list_id: None,
+            cur_override_ls: None,
+            list_id_ordered: BTreeMap::new(),
+            annotations: Vec::new(),
+            atn_author_buf: String::new(),
+            atn_id_buf: String::new(),
+            atn_text_buf: String::new(),
+            pending_atn_author: String::new(),
+            pending_atn_id: String::new(),
+            span_fonts: BTreeMap::new(),
+            image_dims_twip: Vec::new(),
         }
     }
 
@@ -283,13 +334,29 @@ impl RtfParseCtx {
     }
 
     fn push_decoded_text(&mut self, s: &str) {
+        let filtered: String;
+        let clean = if s
+            .chars()
+            .any(|c| (c as u32) < 0x20 && !matches!(c, '\t' | '\n' | '\r'))
+        {
+            filtered = s
+                .chars()
+                .filter(|&c| (c as u32) >= 0x20 || matches!(c, '\t' | '\n' | '\r'))
+                .collect();
+            filtered.as_str()
+        } else {
+            s
+        };
         match self.cur.dest {
-            RtfDest::Body | RtfDest::FieldResult => self.cur_text.push_str(s),
-            RtfDest::Footnote => self.fn_buf.push_str(s),
-            RtfDest::FieldInstr => self.field_instr_buf.push_str(s),
-            RtfDest::InfoTitle | RtfDest::InfoAuthor => self.info_buf.push_str(s),
-            RtfDest::FontTable => self.font_name_buf.push_str(s),
-            RtfDest::Picture => self.pict.hex_chars.push_str(s),
+            RtfDest::Body | RtfDest::FieldResult => self.cur_text.push_str(clean),
+            RtfDest::Footnote => self.fn_buf.push_str(clean),
+            RtfDest::Annotation => self.atn_text_buf.push_str(clean),
+            RtfDest::AtnAuthor => self.atn_author_buf.push_str(clean),
+            RtfDest::AtnId => self.atn_id_buf.push_str(clean),
+            RtfDest::FieldInstr => self.field_instr_buf.push_str(clean),
+            RtfDest::InfoTitle | RtfDest::InfoAuthor => self.info_buf.push_str(clean),
+            RtfDest::FontTable => self.font_name_buf.push_str(clean),
+            RtfDest::Picture => self.pict.hex_chars.push_str(clean),
             _ => {}
         }
     }
@@ -305,6 +372,16 @@ impl RtfParseCtx {
                 .get(&self.cur.font_id)
                 .map(|f| f.is_monospace)
                 .unwrap_or(false);
+        if !self.cur.in_table {
+            if let Some(fdef) = self.fonts.get(&self.cur.font_id) {
+                if !fdef.name.is_empty() {
+                    let blk_idx = self.ir.blocks.len();
+                    let span_idx = self.cur_spans.len();
+                    self.span_fonts
+                        .insert((blk_idx, span_idx), fdef.name.clone());
+                }
+            }
+        }
         self.cur_spans.push(RichSpan {
             text: std::mem::take(&mut self.cur_text),
             bold: self.cur.bold,
@@ -410,11 +487,22 @@ impl RtfParseCtx {
                 self.pict.mime
             };
             let idx = self.ir.media.len() + 1;
+            let w_tw = if self.pict.width_twip > 0 {
+                self.pict.width_twip
+            } else {
+                2880
+            };
+            let h_tw = if self.pict.height_twip > 0 {
+                self.pict.height_twip
+            } else {
+                2160
+            };
             self.ir.media.push((
                 format!("word/media/rtf_img_{}.{}", idx, ext),
                 mime.to_string(),
                 data,
             ));
+            self.image_dims_twip.push((w_tw, h_tw));
         }
         self.pict = RtfPictAcc::default();
     }
@@ -441,6 +529,15 @@ fn decode_hex_bytes(hex: &str) -> Vec<u8> {
 
 /// Parses an RTF byte stream into an `IntermediateDoc` enforcing Fail-Closed `RtfLimits`.
 pub fn parse_rtf_to_ir(rtf_bytes: &[u8], limits: RtfLimits) -> Result<IntermediateDoc, RtfError> {
+    Ok(parse_rtf_document(rtf_bytes, limits)?.ir)
+}
+
+/// Parses an RTF byte stream into a [`ParsedRtfDocument`] preserving IR blocks,
+/// annotations (`\annotation`/`\atnauthor`/`\atnid`), and `\fonttbl`.
+pub fn parse_rtf_document(
+    rtf_bytes: &[u8],
+    limits: RtfLimits,
+) -> Result<ParsedRtfDocument, RtfError> {
     if rtf_bytes.len() > limits.max_input_bytes {
         return Err(RtfError::InputTooLarge {
             bytes: rtf_bytes.len(),
@@ -497,7 +594,13 @@ pub fn parse_rtf_to_ir(rtf_bytes: &[u8], limits: RtfLimits) -> Result<Intermedia
             source_lines: None,
         })?;
     }
-    Ok(ctx.ir)
+    Ok(ParsedRtfDocument {
+        ir: ctx.ir,
+        annotations: ctx.annotations,
+        font_table: ctx.fonts,
+        span_fonts: ctx.span_fonts,
+        image_dims_twip: ctx.image_dims_twip,
+    })
 }
 
 fn handle_open_group(ctx: &mut RtfParseCtx, bytes: &[u8], pos: usize) -> Result<usize, RtfError> {
@@ -510,18 +613,34 @@ fn handle_open_group(ctx: &mut RtfParseCtx, bytes: &[u8], pos: usize) -> Result<
     if matches!(ctx.cur.dest, RtfDest::Body | RtfDest::FieldResult) {
         ctx.flush_hex();
         ctx.flush_span();
-    } else if ctx.cur.dest == RtfDest::Footnote {
+    } else if matches!(
+        ctx.cur.dest,
+        RtfDest::Footnote | RtfDest::Annotation | RtfDest::AtnAuthor | RtfDest::AtnId
+    ) {
         ctx.flush_hex();
     }
     ctx.stack.push(ctx.cur.clone());
     let mut next = pos + 1;
     if next + 1 < bytes.len() && bytes[next] == b'\\' && bytes[next + 1] == b'*' {
-        if !matches!(ctx.cur.dest, RtfDest::Body | RtfDest::FieldResult) {
+        let rest = &bytes[next + 2..];
+        if !matches!(
+            ctx.cur.dest,
+            RtfDest::Body | RtfDest::FieldResult | RtfDest::Annotation
+        ) {
             ctx.cur.dest = RtfDest::Skip;
-        } else if bytes[next + 2..].starts_with(b"\\fldinst") {
+        } else if rest.starts_with(b"\\fldinst") {
             ctx.cur.dest = RtfDest::FieldInstr;
-        } else if bytes[next + 2..].starts_with(b"\\listtable") {
+        } else if rest.starts_with(b"\\listtable") || rest.starts_with(b"\\listoverridetable") {
             ctx.cur.dest = RtfDest::ListTable;
+        } else if rest.starts_with(b"\\annotation") {
+            ctx.atn_text_buf.clear();
+            ctx.cur.dest = RtfDest::Annotation;
+        } else if rest.starts_with(b"\\atnauthor") {
+            ctx.atn_author_buf.clear();
+            ctx.cur.dest = RtfDest::AtnAuthor;
+        } else if rest.starts_with(b"\\atnid") {
+            ctx.atn_id_buf.clear();
+            ctx.cur.dest = RtfDest::AtnId;
         } else {
             ctx.cur.dest = RtfDest::Skip;
         }
@@ -535,7 +654,10 @@ fn handle_close_group(ctx: &mut RtfParseCtx) -> Result<(), RtfError> {
     if matches!(leaving, RtfDest::Body | RtfDest::FieldResult) {
         ctx.flush_hex();
         ctx.flush_span();
-    } else if leaving == RtfDest::Footnote {
+    } else if matches!(
+        leaving,
+        RtfDest::Footnote | RtfDest::Annotation | RtfDest::AtnAuthor | RtfDest::AtnId
+    ) {
         ctx.flush_hex();
     }
     let prev = ctx.stack.pop().ok_or(RtfError::UnbalancedGroups)?;
@@ -570,9 +692,48 @@ fn handle_close_group(ctx: &mut RtfParseCtx) -> Result<(), RtfError> {
                 });
             }
         }
+        RtfDest::AtnAuthor => {
+            let a = std::mem::take(&mut ctx.atn_author_buf).trim().to_string();
+            if !a.is_empty() {
+                ctx.pending_atn_author = a;
+            }
+        }
+        RtfDest::AtnId => {
+            let id = std::mem::take(&mut ctx.atn_id_buf).trim().to_string();
+            if !id.is_empty() {
+                ctx.pending_atn_id = id;
+            }
+        }
+        RtfDest::Annotation if prev.dest != RtfDest::Annotation => {
+            let txt = std::mem::take(&mut ctx.atn_text_buf).trim().to_string();
+            if !txt.is_empty() && ctx.annotations.len() < MAX_RTF_ANNOTATIONS {
+                let author = if ctx.pending_atn_author.is_empty() {
+                    "Author".to_string()
+                } else {
+                    std::mem::take(&mut ctx.pending_atn_author)
+                };
+                let id = if ctx.pending_atn_id.is_empty() {
+                    (ctx.annotations.len() + 1).to_string()
+                } else {
+                    std::mem::take(&mut ctx.pending_atn_id)
+                };
+                ctx.annotations.push(RtfAnnotation {
+                    id,
+                    author,
+                    text: txt,
+                    block_index: ctx.ir.blocks.len(),
+                });
+            }
+        }
         RtfDest::ListTable => {
-            if let Some(lid) = ctx.cur_list_id.take() {
+            if let Some(ls) = ctx.cur_override_ls.take() {
+                if let Some(lid) = ctx.cur_list_id.take() {
+                    let is_ord = ctx.list_id_ordered.get(&lid).copied().unwrap_or(true);
+                    ctx.ordered_lists.insert(ls, is_ord);
+                }
+            } else if let Some(lid) = ctx.cur_list_id.take() {
                 let is_ord = ctx.cur_list_nfc.take().map(|n| n != 23).unwrap_or(true);
+                ctx.list_id_ordered.insert(lid, is_ord);
                 ctx.ordered_lists.insert(lid, is_ord);
             }
         }
@@ -624,6 +785,9 @@ fn handle_plain_byte(ctx: &mut RtfParseCtx, b: u8) {
         RtfDest::Body
         | RtfDest::FieldResult
         | RtfDest::Footnote
+        | RtfDest::Annotation
+        | RtfDest::AtnAuthor
+        | RtfDest::AtnId
         | RtfDest::FieldInstr
         | RtfDest::InfoTitle
         | RtfDest::InfoAuthor => {
@@ -649,7 +813,11 @@ fn handle_control_sequence(
             if let Ok(hv) = u8::from_str_radix(h_str, 16) {
                 if !matches!(
                     ctx.cur.dest,
-                    RtfDest::Skip | RtfDest::ColorTable | RtfDest::Picture
+                    RtfDest::Skip
+                        | RtfDest::ColorTable
+                        | RtfDest::Picture
+                        | RtfDest::ListTable
+                        | RtfDest::Info
                 ) {
                     ctx.pending_hex.push(hv);
                 }
@@ -790,6 +958,16 @@ fn dispatch_control_word(
                 ctx.pict.mime = "image/x-wmf";
                 ctx.pict.ext = "wmf";
             }
+            "picwgoal" => {
+                if let Some(w) = param.filter(|&v| v > 0) {
+                    ctx.pict.width_twip = w.clamp(120, 20_000);
+                }
+            }
+            "pichgoal" => {
+                if let Some(h) = param.filter(|&v| v > 0) {
+                    ctx.pict.height_twip = h.clamp(120, 20_000);
+                }
+            }
             _ => {}
         }
         return Ok(());
@@ -797,6 +975,8 @@ fn dispatch_control_word(
     if ctx.cur.dest == RtfDest::ListTable {
         if kw == "listid" {
             ctx.cur_list_id = param;
+        } else if kw == "ls" {
+            ctx.cur_override_ls = param.filter(|&v| v > 0);
         } else if kw == "levelnfc" || kw == "levelnfcn" {
             ctx.cur_list_nfc = param;
         }
@@ -838,6 +1018,20 @@ fn handle_destination_switch(ctx: &mut RtfParseCtx, kw: &str, _param: Option<i32
             ctx.flush_span();
             ctx.cur.dest = RtfDest::Footnote;
         }
+        "annotation" => {
+            ctx.flush_span();
+            ctx.atn_text_buf.clear();
+            ctx.cur.dest = RtfDest::Annotation;
+        }
+        "atnauthor" => {
+            ctx.atn_author_buf.clear();
+            ctx.cur.dest = RtfDest::AtnAuthor;
+        }
+        "atnid" => {
+            ctx.atn_id_buf.clear();
+            ctx.cur.dest = RtfDest::AtnId;
+        }
+        "chatn" => {}
         "listtable" | "listoverridetable" => ctx.cur.dest = RtfDest::ListTable,
         "stylesheet" | "header" | "footer" | "headerl" | "headerr" | "footerl" | "footerr" => {
             ctx.cur.dest = RtfDest::Skip;
@@ -1004,6 +1198,10 @@ fn handle_par_break(ctx: &mut RtfParseCtx) -> Result<(), RtfError> {
         ctx.fn_buf.push('\n');
         return Ok(());
     }
+    if ctx.cur.dest == RtfDest::Annotation {
+        ctx.atn_text_buf.push('\n');
+        return Ok(());
+    }
     if ctx.cur.in_table {
         ctx.flush_span();
         ctx.cur_cell_paras.push(std::mem::take(&mut ctx.cur_spans));
@@ -1076,21 +1274,431 @@ pub fn import_rtf_with_limits(
 }
 
 fn import_rtf_with_limits_inner(rtf_bytes: &[u8], limits: RtfLimits) -> Result<Vec<u8>, String> {
-    let ir = parse_rtf_to_ir(rtf_bytes, limits).map_err(|e| e.to_string())?;
-    ir_to_docx_bytes(&ir).map_err(String::from)
+    let parsed = parse_rtf_document(rtf_bytes, limits).map_err(|e| e.to_string())?;
+    let base_docx = ir_to_docx_bytes(&parsed.ir).map_err(String::from)?;
+    if parsed.annotations.is_empty() && parsed.ir.media.is_empty() && parsed.span_fonts.is_empty() {
+        return Ok(base_docx);
+    }
+    patch_docx_with_rtf_extras(&base_docx, &parsed)
+}
+
+fn patch_docx_with_rtf_extras(
+    base_docx: &[u8],
+    parsed: &ParsedRtfDocument,
+) -> Result<Vec<u8>, String> {
+    let lim = PackageLimits::word_reader_compatible();
+    let pkg = OpcPackage::open(base_docx, &lim).map_err(|e| e.to_string())?;
+    let mut wdoc = pkg
+        .load_main_document(&lim.xml_limits)
+        .map_err(|e| e.to_string())?;
+
+    // Apply parsed `\fonttbl` font families onto paragraph runs.
+    for (&(blk_idx, span_idx), font_name) in &parsed.span_fonts {
+        if let Some(Block::Paragraph(p)) = wdoc.body.blocks.get_mut(blk_idx) {
+            let mut run_idx = 0usize;
+            for inl in &mut p.inlines {
+                if let InlineNode::Run(r) = inl {
+                    if run_idx == span_idx {
+                        r.props.present = true;
+                        r.props.fonts = Some(FontSlots {
+                            ascii: Some(font_name.clone()),
+                            h_ansi: Some(font_name.clone()),
+                            east_asia: Some(font_name.clone()),
+                            cs: Some(font_name.clone()),
+                            ..FontSlots::default()
+                        });
+                        break;
+                    }
+                    run_idx += 1;
+                }
+            }
+            p.recompute_summary_mask();
+        }
+    }
+
+    // Wire decoded `\pict` media blobs into inline `<w:drawing>` paragraphs referencing `rIdImgN`.
+    for (idx, _) in parsed.ir.media.iter().enumerate() {
+        let (w_tw, h_tw) = parsed
+            .image_dims_twip
+            .get(idx)
+            .copied()
+            .unwrap_or((2880, 2160));
+        let cx = (w_tw.max(120) as u64).saturating_mul(635);
+        let cy = (h_tw.max(120) as u64).saturating_mul(635);
+        let docpr_id = idx + 1;
+        let rid = format!("rIdImg{}", idx + 1);
+        let drawing_xml = format!(
+            "<w:drawing xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">\
+             <wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\">\
+             <wp:extent cx=\"{cx}\" cy=\"{cy}\"/>\
+             <wp:docPr id=\"{docpr_id}\" name=\"Picture {docpr_id}\"/>\
+             <a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">\
+             <a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">\
+             <pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">\
+             <pic:nvPicPr><pic:cNvPr id=\"{docpr_id}\" name=\"Picture {docpr_id}\"/><pic:cNvPicPr/></pic:nvPicPr>\
+             <pic:blipFill><a:blip r:embed=\"{rid}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>\
+             <pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm>\
+             <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>\
+             </pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>"
+        );
+        if let Ok(xml_doc) = parse_xml_bytes(drawing_xml.as_bytes(), &XmlLimits::default()) {
+            let mut p = Paragraph::default();
+            p.inlines.push(InlineNode::Run(Run {
+                attrs: Vec::new(),
+                props: Default::default(),
+                items: vec![RunItem::Opaque(xml_doc.root)],
+            }));
+            p.recompute_summary_mask();
+            wdoc.body.blocks.push(Block::Paragraph(p));
+        }
+    }
+
+    // Wire parsed RTF annotations into `word/comments.xml` + comment range anchors.
+    let mut comments_xml_bytes: Option<Vec<u8>> = None;
+    if !parsed.annotations.is_empty() {
+        let mut cm_root = XmlElement::new("w:comments");
+        cm_root.attrs.push((
+            "xmlns:w".to_string(),
+            "http://schemas.openxmlformats.org/wordprocessingml/2006/main".to_string(),
+        ));
+        for (ann_idx, ann) in parsed.annotations.iter().enumerate() {
+            let cid = ann_idx.to_string();
+            let mut cm = XmlElement::new("w:comment");
+            cm.attrs.push(("w:id".to_string(), cid.clone()));
+            cm.attrs.push(("w:author".to_string(), ann.author.clone()));
+            let mut cp = XmlElement::new("w:p");
+            let mut cr = XmlElement::new("w:r");
+            let mut ct = XmlElement::new("w:t");
+            ct.attrs
+                .push(("xml:space".to_string(), "preserve".to_string()));
+            ct.children.push(XmlNode::Text(ann.text.clone()));
+            cr.children.push(XmlNode::Element(ct));
+            cp.children.push(XmlNode::Element(cr));
+            cm.children.push(XmlNode::Element(cp));
+            cm_root.children.push(XmlNode::Element(cm));
+
+            let target_idx = ann
+                .block_index
+                .min(wdoc.body.blocks.len().saturating_sub(1));
+            let target_para = match wdoc.body.blocks.get_mut(target_idx) {
+                Some(Block::Paragraph(p)) => Some(p),
+                _ => wdoc.body.blocks.iter_mut().rev().find_map(|b| match b {
+                    Block::Paragraph(p) => Some(p),
+                    _ => None,
+                }),
+            };
+            if let Some(p) = target_para {
+                p.inlines.insert(
+                    0,
+                    InlineNode::CommentRangeStart {
+                        id: cid.clone(),
+                        extra_attrs: Vec::new(),
+                    },
+                );
+                p.inlines.push(InlineNode::CommentRangeEnd {
+                    id: cid.clone(),
+                    extra_attrs: Vec::new(),
+                });
+                p.inlines.push(InlineNode::Run(Run {
+                    attrs: Vec::new(),
+                    props: Default::default(),
+                    items: vec![RunItem::CommentReference {
+                        id: cid,
+                        extra_attrs: Vec::new(),
+                    }],
+                }));
+                p.recompute_summary_mask();
+            }
+        }
+        let mut s = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n");
+        docx4_xml::serialize_element(&cm_root, &mut s);
+        comments_xml_bytes = Some(s.into_bytes());
+    }
+
+    let new_doc_xml = serialize_document_xml(&wdoc);
+    let mut parts: Vec<(String, Vec<u8>, bool)> = Vec::with_capacity(pkg.entries.len() + 1);
+    for (name, payload) in &pkg.entries {
+        if name == "word/document.xml" {
+            parts.push((name.clone(), new_doc_xml.clone(), true));
+        } else if name == "word/_rels/document.xml.rels" && comments_xml_bytes.is_some() {
+            let mut rels_str = String::from_utf8_lossy(payload.bytes()).into_owned();
+            if !rels_str.contains("comments.xml") {
+                if let Some(pos) = rels_str.rfind("</Relationships>") {
+                    rels_str.insert_str(
+                        pos,
+                        "<Relationship Id=\"rIdComments\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments\" Target=\"comments.xml\"/>",
+                    );
+                }
+            }
+            parts.push((name.clone(), rels_str.into_bytes(), true));
+        } else if name == "[Content_Types].xml" && comments_xml_bytes.is_some() {
+            let mut ct_str = String::from_utf8_lossy(payload.bytes()).into_owned();
+            if !ct_str.contains("/word/comments.xml") {
+                if let Some(pos) = ct_str.rfind("</Types>") {
+                    ct_str.insert_str(
+                        pos,
+                        "<Override PartName=\"/word/comments.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml\"/>",
+                    );
+                }
+            }
+            parts.push((name.clone(), ct_str.into_bytes(), true));
+        } else {
+            let compress = !name.starts_with("word/media/");
+            parts.push((name.clone(), payload.bytes().to_vec(), compress));
+        }
+    }
+    if let Some(cbytes) = comments_xml_bytes {
+        parts.push(("word/comments.xml".to_string(), cbytes, true));
+    }
+    Ok(build_zip_from_named_parts(&parts))
+}
+
+#[derive(Default)]
+struct RtfExportExtras {
+    fonts: Vec<(String, u8, bool)>,
+    span_font_ids: BTreeMap<(usize, usize), usize>,
+    annotations_by_block: BTreeMap<usize, Vec<RtfAnnotation>>,
+    trailing_annotations: Vec<RtfAnnotation>,
 }
 
 /// Exports an `IntermediateDoc` into rich RTF 1.9 bytes (colors, hyperlinks, lists, tables, images, metadata).
 pub fn export_ir_to_rtf_enhanced(ir: &IntermediateDoc) -> Vec<u8> {
+    export_ir_to_rtf_with_extras(ir, &RtfExportExtras::default())
+}
+
+/// Exports `.docx` bytes directly into enhanced RTF 1.9 bytes (preserving fonts, colors,
+/// CP949/Unicode, lists, tables, footnotes, images, and comments/annotations).
+pub fn export_docx_to_rtf_enhanced(docx_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
+    export_docx_to_rtf_enhanced_inner(docx_bytes).map_err(crate::FormatError::from)
+}
+
+fn export_docx_to_rtf_enhanced_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
+    let ir = docx_bytes_to_ir(docx_bytes)?;
+    let lim = PackageLimits::word_reader_compatible();
+    let extras = if let Ok(pkg) = OpcPackage::open(docx_bytes, &lim) {
+        if let Ok(wdoc) = pkg.load_main_document(&lim.xml_limits) {
+            extract_rtf_export_extras(&pkg, &wdoc, &lim.xml_limits)
+        } else {
+            RtfExportExtras::default()
+        }
+    } else {
+        RtfExportExtras::default()
+    };
+    Ok(export_ir_to_rtf_with_extras(&ir, &extras))
+}
+
+fn extract_rtf_export_extras(
+    pkg: &OpcPackage,
+    wdoc: &WordDocument,
+    xml_lim: &XmlLimits,
+) -> RtfExportExtras {
+    let mut extras = RtfExportExtras::default();
+    let mut font_index: BTreeMap<String, usize> = BTreeMap::new();
+    let mut intern_font = |name: &str| -> usize {
+        if let Some(&idx) = font_index.get(name) {
+            return idx;
+        }
+        let low = name.to_ascii_lowercase();
+        let is_mono = low.contains("courier") || low.contains("mono") || low.contains("consolas");
+        let charset = infer_font_charset(name);
+        let idx = extras.fonts.len() + 2; // f0 = Carlito, f1 = Courier New
+        extras.fonts.push((name.to_string(), charset, is_mono));
+        font_index.insert(name.to_string(), idx);
+        idx
+    };
+
+    let comments = pkg.load_comments(xml_lim).ok().flatten();
+    let mut emitted_comment_ids: std::collections::BTreeSet<String> =
+        std::collections::BTreeSet::new();
+
+    for (blk_idx, blk) in wdoc.body.blocks.iter().enumerate() {
+        if let Block::Paragraph(p) = blk {
+            let mut span_idx = 0usize;
+            for inl in &p.inlines {
+                if let InlineNode::Run(r) = inl {
+                    let has_text = r.items.iter().any(|it| {
+                        matches!(it, RunItem::Text(t) if !t.is_empty())
+                            || matches!(it, RunItem::Tab | RunItem::Break(_))
+                    });
+                    if has_text {
+                        if let Some(fs) = &r.props.fonts {
+                            let fname = fs
+                                .east_asia
+                                .as_deref()
+                                .or(fs.ascii.as_deref())
+                                .or(fs.h_ansi.as_deref())
+                                .filter(|s| !s.is_empty());
+                            if let Some(name) = fname {
+                                let low = name.to_ascii_lowercase();
+                                if low != "carlito" && low != "courier new" {
+                                    let fid = intern_font(name);
+                                    extras.span_font_ids.insert((blk_idx, span_idx), fid);
+                                }
+                            }
+                        }
+                        span_idx += 1;
+                    }
+                    for it in &r.items {
+                        if let RunItem::CommentReference { id, .. } = it {
+                            if let Some(cm) = comments.as_ref().and_then(|c| c.comments.get(id)) {
+                                if emitted_comment_ids.insert(id.clone()) {
+                                    let text = extract_comment_plain_text(&cm.blocks);
+                                    if !text.is_empty() {
+                                        extras
+                                            .annotations_by_block
+                                            .entry(blk_idx)
+                                            .or_default()
+                                            .push(RtfAnnotation {
+                                                id: id.clone(),
+                                                author: cm.author.clone(),
+                                                text,
+                                                block_index: blk_idx,
+                                            });
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if let Some(story) = &comments {
+        for (id, cm) in &story.comments {
+            if emitted_comment_ids.insert(id.clone()) {
+                let text = extract_comment_plain_text(&cm.blocks);
+                if !text.is_empty() {
+                    extras.trailing_annotations.push(RtfAnnotation {
+                        id: id.clone(),
+                        author: cm.author.clone(),
+                        text,
+                        block_index: wdoc.body.blocks.len(),
+                    });
+                }
+            }
+        }
+    }
+    extras
+}
+
+fn extract_comment_plain_text(blocks: &[Block]) -> String {
+    let mut out = String::new();
+    for blk in blocks {
+        if let Block::Paragraph(p) = blk {
+            if !out.is_empty() {
+                out.push('\n');
+            }
+            for inl in &p.inlines {
+                if let InlineNode::Run(r) = inl {
+                    for it in &r.items {
+                        if let RunItem::Text(t) = it {
+                            out.push_str(t);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out.trim().to_string()
+}
+
+fn infer_font_charset(name: &str) -> u8 {
+    let low = name.to_ascii_lowercase();
+    if low.contains("gothic")
+        || low.contains("gulim")
+        || low.contains("batang")
+        || low.contains("dotum")
+        || low.contains("nanum")
+        || low.contains("malgun")
+        || low.contains("pretendard")
+        || low.contains("korean")
+        || name.chars().any(is_hangul_char)
+    {
+        129
+    } else if low.contains("mincho") || low.contains("meiryo") || low.contains("yu ") {
+        128
+    } else if low.contains("simsun") || low.contains("simhei") || low.contains("yahei") {
+        134
+    } else {
+        0
+    }
+}
+
+fn is_hangul_char(ch: char) -> bool {
+    matches!(ch as u32, 0x1100..=0x11FF | 0x3130..=0x318F | 0xAC00..=0xD7A3)
+}
+
+fn ir_contains_hangul(ir: &IntermediateDoc, extras: &RtfExportExtras) -> bool {
+    let span_has = |spans: &[RichSpan]| {
+        spans.iter().any(|sp| {
+            sp.text.chars().any(is_hangul_char)
+                || sp
+                    .footnote_text
+                    .as_deref()
+                    .is_some_and(|f| f.chars().any(is_hangul_char))
+        })
+    };
+    if ir.blocks.iter().any(|b| match b {
+        IrBlock::Paragraph { spans, .. } => span_has(spans),
+        IrBlock::Table { rows, .. } => rows
+            .iter()
+            .any(|r| r.iter().any(|c| c.paragraphs.iter().any(|p| span_has(p)))),
+        IrBlock::DisplayMath { .. } => false,
+    }) {
+        return true;
+    }
+    extras
+        .annotations_by_block
+        .values()
+        .flatten()
+        .chain(extras.trailing_annotations.iter())
+        .any(|a| a.text.chars().any(is_hangul_char) || a.author.chars().any(is_hangul_char))
+}
+
+fn export_ir_to_rtf_with_extras(ir: &IntermediateDoc, extras: &RtfExportExtras) -> Vec<u8> {
     let palette = collect_ir_color_palette(ir);
-    let mut rtf = String::from(
-        "{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0{\\fonttbl{\\f0\\fswiss Carlito;}{\\f1\\fmodern Courier New;}}{\\colortbl ;",
+    let cpg = if ir_contains_hangul(ir, extras) {
+        949
+    } else {
+        1252
+    };
+    let mut rtf = format!(
+        "{{\\rtf1\\ansi\\ansicpg{cpg}\\uc1\\deff0{{\\fonttbl{{\\f0\\fswiss Carlito;}}{{\\f1\\fmodern Courier New;}}"
     );
+    for (idx, (fname, charset, is_mono)) in extras.fonts.iter().enumerate() {
+        let fam = if *is_mono { "\\fmodern" } else { "\\fnil" };
+        let cs = if *charset > 0 {
+            format!("\\fcharset{charset}")
+        } else {
+            String::new()
+        };
+        rtf.push_str(&format!("{{\\f{}{fam}{cs} ", idx + 2));
+        rtf_escape_text(&mut rtf, fname);
+        rtf.push_str(";}");
+    }
+    rtf.push_str("}{\\colortbl ;");
     for hex in &palette {
         let (r, g, b) = hex_to_rgb(hex);
         rtf.push_str(&format!("\\red{}\\green{}\\blue{};", r, g, b));
     }
     rtf.push_str("}\n");
+
+    let has_lists = ir.blocks.iter().any(|b| {
+        matches!(
+            b,
+            IrBlock::Paragraph {
+                list_ordered: Some(_),
+                ..
+            }
+        )
+    });
+    if has_lists {
+        rtf.push_str(
+            "{\\*\\listtable{\\list\\listtemplateid1{\\listlevel\\levelnfc0\\levelnfcn0\\leveljc0\\levelstartat1{\\leveltext\\'02\\'00.;}{\\levelnumbers\\'01;}}\\listid1}{\\list\\listtemplateid2{\\listlevel\\levelnfc23\\levelnfcn23\\leveljc0\\levelstartat1{\\leveltext\\'01\\u-3913 ?;}{\\levelnumbers;}}\\listid2}}{\\*\\listoverridetable{\\listoverride\\listid1\\listoverridecount0\\ls1}{\\listoverride\\listid2\\listoverridecount0\\ls2}}\n",
+        );
+    }
+
     if ir.title.is_some() || ir.author.is_some() {
         rtf.push_str("{\\info");
         if let Some(t) = &ir.title {
@@ -1106,8 +1714,18 @@ pub fn export_ir_to_rtf_enhanced(ir: &IntermediateDoc) -> Vec<u8> {
         rtf.push_str("}\n");
     }
 
-    for blk in &ir.blocks {
-        emit_ir_block_rtf(&mut rtf, blk, &palette);
+    for (blk_idx, blk) in ir.blocks.iter().enumerate() {
+        let anns = extras
+            .annotations_by_block
+            .get(&blk_idx)
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        emit_ir_block_rtf(&mut rtf, blk_idx, blk, &palette, extras, anns);
+    }
+    if !extras.trailing_annotations.is_empty() {
+        rtf.push_str("\\pard ");
+        emit_annotations_rtf(&mut rtf, &extras.trailing_annotations);
+        rtf.push_str("\\par\n");
     }
     for (_, mime, bytes) in &ir.media {
         emit_media_pict_rtf(&mut rtf, mime, bytes);
@@ -1116,14 +1734,16 @@ pub fn export_ir_to_rtf_enhanced(ir: &IntermediateDoc) -> Vec<u8> {
     rtf.into_bytes()
 }
 
-/// Exports `.docx` bytes directly into enhanced RTF 1.9 bytes.
-pub fn export_docx_to_rtf_enhanced(docx_bytes: &[u8]) -> Result<Vec<u8>, crate::FormatError> {
-    export_docx_to_rtf_enhanced_inner(docx_bytes).map_err(crate::FormatError::from)
-}
-
-fn export_docx_to_rtf_enhanced_inner(docx_bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let ir = docx_bytes_to_ir(docx_bytes)?;
-    Ok(export_ir_to_rtf_enhanced(&ir))
+fn emit_annotations_rtf(rtf: &mut String, anns: &[RtfAnnotation]) {
+    for ann in anns {
+        rtf.push_str("{\\*\\atnid ");
+        rtf_escape_text(rtf, &ann.id);
+        rtf.push_str("}{\\*\\atnauthor ");
+        rtf_escape_text(rtf, &ann.author);
+        rtf.push_str("}\\chatn{\\*\\annotation\\pard\\plain\\fs18 ");
+        rtf_escape_text(rtf, &ann.text);
+        rtf.push('}');
+    }
 }
 
 fn collect_ir_color_palette(ir: &IntermediateDoc) -> Vec<String> {
@@ -1172,7 +1792,14 @@ fn hex_to_rgb(hex: &str) -> (u8, u8, u8) {
     (r, g, b)
 }
 
-fn emit_ir_block_rtf(rtf: &mut String, blk: &IrBlock, palette: &[String]) {
+fn emit_ir_block_rtf(
+    rtf: &mut String,
+    blk_idx: usize,
+    blk: &IrBlock,
+    palette: &[String],
+    extras: &RtfExportExtras,
+    anns: &[RtfAnnotation],
+) {
     match blk {
         IrBlock::Paragraph {
             heading_level,
@@ -1212,10 +1839,18 @@ fn emit_ir_block_rtf(rtf: &mut String, blk: &IrBlock, palette: &[String]) {
             } else {
                 rtf.push_str("\\sa160\\fs22 ");
             }
-            emit_spans_rtf(rtf, spans, heading_level.is_some(), palette);
+            emit_spans_rtf(
+                rtf,
+                Some(blk_idx),
+                spans,
+                heading_level.is_some(),
+                palette,
+                extras,
+            );
             if heading_level.is_some() {
                 rtf.push_str("\\b0");
             }
+            emit_annotations_rtf(rtf, anns);
             rtf.push_str("\\par\n");
         }
         IrBlock::Table {
@@ -1223,7 +1858,7 @@ fn emit_ir_block_rtf(rtf: &mut String, blk: &IrBlock, palette: &[String]) {
             rows,
             header_rows,
             ..
-        } => emit_table_rtf(rtf, col_widths_twip, rows, *header_rows, palette),
+        } => emit_table_rtf(rtf, col_widths_twip, rows, *header_rows, palette, extras),
         IrBlock::DisplayMath { expr, .. } => {
             let tex = docx4_omml::format_omml_to_latex(expr);
             rtf.push_str("\\pard\\qc\\i ");
@@ -1239,6 +1874,7 @@ fn emit_table_rtf(
     rows: &[Vec<IrCell>],
     header_rows: usize,
     palette: &[String],
+    extras: &RtfExportExtras,
 ) {
     for (ri, r) in rows.iter().enumerate() {
         rtf.push_str("\\trowd\\trgaph108");
@@ -1268,7 +1904,7 @@ fn emit_table_rtf(
                 if pi > 0 {
                     rtf.push_str("\\line ");
                 }
-                emit_spans_rtf(rtf, cp, c.is_header, palette);
+                emit_spans_rtf(rtf, None, cp, c.is_header, palette, extras);
             }
             rtf.push_str("\\cell\n");
         }
@@ -1276,8 +1912,15 @@ fn emit_table_rtf(
     }
 }
 
-fn emit_spans_rtf(rtf: &mut String, spans: &[RichSpan], force_bold: bool, palette: &[String]) {
-    for sp in spans {
+fn emit_spans_rtf(
+    rtf: &mut String,
+    blk_idx: Option<usize>,
+    spans: &[RichSpan],
+    force_bold: bool,
+    palette: &[String],
+    extras: &RtfExportExtras,
+) {
+    for (span_idx, sp) in spans.iter().enumerate() {
         if let Some(url) = &sp.link_url {
             rtf.push_str("{\\field{\\*\\fldinst HYPERLINK \"");
             rtf_escape_text(rtf, url);
@@ -1299,7 +1942,9 @@ fn emit_spans_rtf(rtf: &mut String, spans: &[RichSpan], force_bold: bool, palett
         if sp.strike {
             rtf.push_str("\\strike");
         }
-        if sp.code {
+        if let Some(fid) = blk_idx.and_then(|bi| extras.span_font_ids.get(&(bi, span_idx))) {
+            rtf.push_str(&format!("\\f{}", fid));
+        } else if sp.code {
             rtf.push_str("\\f1");
         }
         if let Some(sz) = sp.size_hps {

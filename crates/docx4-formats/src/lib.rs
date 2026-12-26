@@ -131,8 +131,9 @@ pub use odf_rich::{
 };
 pub use rtf::{export_docx_to_rtf_bytes, import_rtf_bytes_to_docx};
 pub use rtf_enhanced::{
-    export_docx_to_rtf_enhanced, export_ir_to_rtf_enhanced, import_rtf_with_limits,
-    parse_rtf_to_ir, RtfError, RtfLimits,
+    export_docx_to_rtf_enhanced, export_ir_to_rtf_enhanced, fcharset_to_codepage,
+    import_rtf_with_limits, parse_rtf_document, parse_rtf_to_ir, ParsedRtfDocument, RtfAnnotation,
+    RtfBoxStyle, RtfError, RtfFontDef, RtfLimits,
 };
 pub use sheet_datasource::{
     parse_delimited_sheet, read_ods_sheets, read_xlsx_sheets, serialize_delimited_sheet,
