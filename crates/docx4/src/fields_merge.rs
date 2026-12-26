@@ -162,22 +162,6 @@ impl Docx {
         }
         Ok(updated)
     }
-
-    /// Executes a tabular mail merge (`MERGEFIELD`, `IF`, `NEXT`, `NEXTIF`,
-    /// `SKIPIF`) over host-supplied `rows`, capped at `max_records`.
-    pub fn execute_tabular_mail_merge(
-        &self,
-        rows: &[BTreeMap<String, String>],
-        max_records: usize,
-    ) -> Result<TabularMailMergeResult, DocxDiagnostic> {
-        execute_tabular_mail_merge_doc(&self.document, rows, max_records).map_err(|msg| {
-            DocxDiagnostic::new(
-                "E_MAIL_MERGE_LIMIT",
-                msg,
-                "Reduce input row count or increase max_records.",
-            )
-        })
-    }
 }
 
 fn update_bib_fields_in_block(

@@ -1370,6 +1370,24 @@ impl Docx {
         Ok(laid_out.pages.iter().map(render_page_to_svg).collect())
     }
 
+    /// Executes a tabular mail merge (`MERGEFIELD`, `IF`, `NEXT`, `NEXTIF`,
+    /// `SKIPIF`) over host-supplied `rows`, capped at `max_records`.
+    pub fn execute_tabular_mail_merge(
+        &self,
+        rows: &[std::collections::BTreeMap<String, String>],
+        max_records: usize,
+    ) -> Result<TabularMailMergeResult, DocxDiagnostic> {
+        fields_merge::execute_tabular_mail_merge_doc(&self.document, rows, max_records).map_err(
+            |msg| {
+                DocxDiagnostic::new(
+                    "E_MAIL_MERGE_LIMIT",
+                    msg,
+                    "Reduce input row count or increase max_records.",
+                )
+            },
+        )
+    }
+
     /// Synchronizes all dirty or newly added WordprocessingML parts (`document`, `styles`,
     /// `settings`, `numbering`, `headers`, `footers`, `footnotes`, `endnotes`, `comments`)
     /// into the underlying `OpcPackage` with strict `[Content_Types].xml` and `.rels` integrity.

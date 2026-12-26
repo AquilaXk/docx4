@@ -25,7 +25,7 @@ fn doc_from_md(md: &str) -> docx4_model::WordDocument {
 #[test]
 fn mail_merge_rules_envelopes_and_labels() {
     let tpl = doc_from_md(
-        "{{ SKIPIF Quota < \"100\" }}Hello {{ MERGEFIELD Name \\* TitleCap }} ({{ IF City = \"Seoul\" \"KR-HQ\" \"Branch\" }}) #{{ MERGESEQ }}",
+        "{{ SKIPIF Quota < \"100\" }}Hello {{ MERGEFIELD Name \\\\* TitleCap }} ({{ IF City = \"Seoul\" \"KR-HQ\" \"Branch\" }}) #{{ MERGESEQ }}",
     );
     let sheet = TabularSheet {
         name: "Data".to_string(),
