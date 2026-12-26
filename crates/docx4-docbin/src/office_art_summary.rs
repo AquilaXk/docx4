@@ -2,7 +2,7 @@
 //! `[MS-ODRAW]` Escher OfficeArt BLIP media extractor (`EMF`, `WMF`, `PICT`, `JPEG`, `PNG`, `DIB`),
 //! inline `Data`-stream `PICF` picture extraction, and `[MS-OLEPS]` `\x05SummaryInformation` parser.
 
-use crate::bookmarks_fields_shapes::filetime_to_iso8601;
+use crate::bookmarks_fields_shapes::{filetime_to_iso8601, parse_picf_metrics};
 use crate::codepage_cjk::decode_codepage_bytes;
 use docx4_opc::zlib_ffi;
 
@@ -15,6 +15,7 @@ pub struct ExtractedBlipMedia {
     pub extension: &'static str,
     pub content_type: &'static str,
     pub bytes: Vec<u8>,
+    pub picf_extents_emu: Option<(u64, u64)>,
 }
 
 /// Metadata properties decoded from the `\x05SummaryInformation` OLE property set stream.
@@ -68,9 +69,37 @@ pub(crate) fn extract_office_art_blips(
         }
         if out.is_empty() {
             scan_inline_picf_blips(ds, &mut out);
+        } else if out.iter().any(|b| b.picf_extents_emu.is_none()) {
+            let picf_extents = collect_inline_picf_extents(ds);
+            for (i, blip) in out.iter_mut().enumerate() {
+                if blip.picf_extents_emu.is_none() {
+                    if let Some(&ext) = picf_extents.get(i) {
+                        blip.picf_extents_emu = Some(ext);
+                    }
+                }
+            }
         }
     }
     out
+}
+
+fn collect_inline_picf_extents(ds: &[u8]) -> Vec<(u64, u64)> {
+    let mut extents = Vec::new();
+    let mut pos = 0usize;
+    while pos + 68 <= ds.len() && extents.len() < MAX_EXTRACTED_BLIPS {
+        let lcb = r_u32(ds, pos).unwrap_or(0) as usize;
+        let cb_hdr = r_u16(ds, pos + 4).unwrap_or(0) as usize;
+        if cb_hdr == 0x0044 && lcb > cb_hdr && pos + lcb <= ds.len() {
+            if let Some(m) = parse_picf_metrics(ds, pos as u32) {
+                let (cx, cy) = m.scaled_emu();
+                extents.push((cx as u64, cy as u64));
+            }
+            pos += lcb;
+        } else {
+            pos += 4;
+        }
+    }
+    extents
 }
 
 fn scan_inline_picf_blips(ds: &[u8], out: &mut Vec<ExtractedBlipMedia>) {
@@ -79,8 +108,20 @@ fn scan_inline_picf_blips(ds: &[u8], out: &mut Vec<ExtractedBlipMedia>) {
         let lcb = r_u32(ds, pos).unwrap_or(0) as usize;
         let cb_hdr = r_u16(ds, pos + 4).unwrap_or(0) as usize;
         if cb_hdr == 0x0044 && lcb > cb_hdr && pos + lcb <= ds.len() {
+            let picf_ext = parse_picf_metrics(ds, pos as u32).map(|m| {
+                let (cx, cy) = m.scaled_emu();
+                (cx as u64, cy as u64)
+            });
+            let before = out.len();
             let sub = &ds[pos + cb_hdr..pos + lcb];
             scan_escher_records(sub, None, out, 0);
+            if let Some(ext) = picf_ext {
+                for b in &mut out[before..] {
+                    if b.picf_extents_emu.is_none() {
+                        b.picf_extents_emu = Some(ext);
+                    }
+                }
+            }
             pos += lcb;
         } else {
             pos += 4;
@@ -182,6 +223,7 @@ fn decode_blip_record(
                     extension: "jpeg",
                     content_type: "image/jpeg",
                     bytes: body[off..].to_vec(),
+                    picf_extents_emu: None,
                 })
             } else {
                 None
@@ -195,6 +237,7 @@ fn decode_blip_record(
                     extension: "png",
                     content_type: "image/png",
                     bytes: body[off..].to_vec(),
+                    picf_extents_emu: None,
                 })
             } else {
                 None
@@ -225,6 +268,7 @@ fn decode_dib_blip(rec_inst: u16, body: &[u8], index: usize) -> Option<Extracted
         extension: "bmp",
         content_type: "image/bmp",
         bytes: bmp,
+        picf_extents_emu: None,
     })
 }
 
@@ -260,6 +304,7 @@ fn decode_metafile_blip(
         extension: ext,
         content_type: mime,
         bytes: raw,
+        picf_extents_emu: None,
     })
 }
 

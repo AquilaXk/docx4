@@ -127,7 +127,7 @@ impl OpenTypeVerticalMetrics {
             (self.us_win_ascent as i64, self.us_win_descent as i64, 0i64)
         };
         let total_h = (((asc_u + desc_u + gap_u) * size_twip) + upem / 2) / upem;
-        let baseline_asc_u = if self.s_typo_ascender > 0 {
+        let baseline_asc_u = if self.use_typo_metrics && self.s_typo_ascender > 0 {
             self.s_typo_ascender as i64
         } else {
             asc_u
@@ -910,5 +910,56 @@ mod tests {
         assert_eq!(ch_hit.series_name, "APAC");
         assert_eq!(ch_hit.label, "Q2");
         assert_eq!(ch_hit.y_value, 180.0);
+    }
+
+    #[test]
+    fn opentype_vertical_metrics_uses_win_ascent_when_use_typo_false_and_typo_when_true() {
+        let carlito = OpenTypeVerticalMetrics::default_calibri_like();
+        let (asc_win, _desc_win, total_win) = carlito.scaled_vertical_twips(HalfPt(22));
+        // When use_typo_metrics == false, baseline uses us_win_ascent (1950), not s_typo_ascender (1536).
+        // (1950 * 220 + 1024) / 2048 = 209; (2500 * 220 + 1024) / 2048 = 269.
+        assert_eq!(asc_win, Twip(209));
+        assert_eq!(total_win, Twip(269));
+
+        let mut typo = carlito;
+        typo.use_typo_metrics = true;
+        let (asc_typo, _desc_typo, _total_typo) = typo.scaled_vertical_twips(HalfPt(22));
+        assert!(asc_typo < asc_win);
+    }
+
+    #[test]
+    fn empty_paragraph_uses_ppr_rpr_size_and_floating_table_honors_tblp_pr() {
+        let doc_xml = br#"<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+  <w:p><w:pPr><w:rPr><w:sz w:val="16"/></w:rPr></w:pPr></w:p>
+  <w:p><w:r><w:t>Before</w:t><w:br w:clear="all"/><w:t>After</w:t></w:r></w:p>
+  <w:tbl>
+    <w:tblPr><w:tblpPr w:horzAnchor="margin" w:vertAnchor="margin" w:tblpX="120" w:tblpY="1000"/></w:tblPr>
+    <w:tblGrid><w:gridCol w:w="1440"/></w:tblGrid>
+    <w:tr><w:tc><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr>
+  </w:tbl>
+  <w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:bottom="1440" w:left="1440" w:right="1440"/></w:sectPr>
+</w:body></w:document>"#;
+        let doc = docx4_model::parse_document_xml(doc_xml, &XmlLimits::default()).unwrap();
+        let mut eng = LayoutEngine::default();
+        let res = eng.layout_document_with_stories(
+            &doc,
+            &StyleSheet::default(),
+            &DeterministicFontOracle,
+            &MultiStoryContext::default(),
+        );
+        let p0 = &res.pages[0];
+        // Empty paragraph with sz=16 (8pt) is strictly shorter than default 11pt (~269 twips).
+        assert!(p0.placed_lines[0].line.height_twip.0 < 230);
+        // <w:br w:clear="all"/> broke "Before" and "After" onto 2 separate lines.
+        assert!(p0.placed_lines.len() >= 3);
+        // Floating table honors tblpY=1000 relative to top margin 1440 -> y >= 2440.
+        let cell_y = p0.commands.iter().find_map(|c| match c {
+            DrawCmd::DrawGlyphCluster {
+                text, baseline_y, ..
+            } if text.contains("Cell") => Some(baseline_y.0),
+            _ => None,
+        });
+        assert!(cell_y.unwrap_or(0) >= 2440);
     }
 }

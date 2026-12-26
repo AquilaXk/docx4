@@ -433,9 +433,10 @@ impl LayoutEngine {
                         }
                         continue;
                     }
-                    let list_marker = match (&stories.numbering, p.props.num_id) {
+                    let (eff_num_id, eff_num_ilvl) = styles.resolve_paragraph_num_pr(&p.props);
+                    let list_marker = match (&stories.numbering, eff_num_id) {
                         (Some(ns), Some(nid)) if nid > 0 => {
-                            num_eval.next_marker(ns, nid, p.props.num_ilvl.unwrap_or(0))
+                            num_eval.next_marker(ns, nid, eff_num_ilvl.unwrap_or(0))
                         }
                         _ => None,
                     };
@@ -900,6 +901,32 @@ impl LayoutEngine {
                     if cur_y > col_top_anchor && prev_after.0 > 0 {
                         cur_y += prev_after;
                     }
+                    let mut tbl_x_origin = cols[col_idx].0;
+                    if let Some(tbl_pr) = &t.tbl_pr {
+                        if let Some(tblp) = tbl_pr.find_child("w:tblpPr") {
+                            if let Some(y_val) =
+                                tblp.attr("w:tblpY").and_then(|v| v.parse::<i32>().ok())
+                            {
+                                let target_y = match tblp.attr("w:vertAnchor") {
+                                    Some("page") => Twip(y_val),
+                                    Some("text") => Twip(cur_y.0 + y_val),
+                                    _ => Twip(col_top_anchor.0 + y_val),
+                                };
+                                if target_y > cur_y {
+                                    cur_y = target_y;
+                                }
+                            }
+                            if let Some(x_val) =
+                                tblp.attr("w:tblpX").and_then(|v| v.parse::<i32>().ok())
+                            {
+                                let target_x = match tblp.attr("w:horzAnchor") {
+                                    Some("page") => Twip(x_val),
+                                    _ => Twip(cols[col_idx].0 .0 + x_val),
+                                };
+                                tbl_x_origin = target_x.max(Twip::ZERO);
+                            }
+                        }
+                    }
                     let tbl_pitch = if stories.adjust_line_height_in_table {
                         sections[active_sect_idx as usize].line_pitch
                     } else {
@@ -984,7 +1011,7 @@ impl LayoutEngine {
                                     emit_merged_table_row(
                                         &mut cur_page,
                                         b_idx,
-                                        cols[col_idx].0,
+                                        tbl_x_origin,
                                         cur_y,
                                         &shaped_tbl,
                                         h_i,
@@ -996,7 +1023,7 @@ impl LayoutEngine {
                         emit_merged_table_row(
                             &mut cur_page,
                             b_idx,
-                            cols[col_idx].0,
+                            tbl_x_origin,
                             cur_y,
                             &shaped_tbl,
                             r_idx,

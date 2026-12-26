@@ -374,15 +374,15 @@ fn parse_cp_span_into_blocks(
         }
 
         let inlines = decode_paragraph_inlines(stream, i, p_end, &base_chp, ctx);
-        let para_mark_chp = if inlines.is_empty() {
-            lookup_chp_for_fc(ctx.chps, term_fc).map(|cr| {
-                let mut mchp = base_chp.clone();
-                mchp.apply_grpprl(&cr.grpprl);
-                mchp
-            })
-        } else {
-            None
-        };
+        let para_mark_chp = lookup_chp_for_fc(ctx.chps, term_fc).and_then(|cr| {
+            let mut mchp = base_chp.clone();
+            mchp.apply_grpprl(&cr.grpprl);
+            if inlines.is_empty() || mchp != base_chp {
+                Some(mchp)
+            } else {
+                None
+            }
+        });
         raw_paras.push(RawParaRecord {
             style_id,
             pap,

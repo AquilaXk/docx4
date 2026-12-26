@@ -1181,13 +1181,13 @@ pub(crate) fn emit_footnotes_on_page_with_split(
     };
     page.commands.push(DrawCmd::DrawLine {
         x0: body_left,
-        y0: fy + Twip(60),
+        y0: fy + Twip(95),
         x1: body_left + sep_w,
-        y1: fy + Twip(60),
-        stroke_twip: Twip(10),
-        rgba_hex: "555555".to_string(),
+        y1: fy + Twip(95),
+        stroke_twip: Twip(14),
+        rgba_hex: "000000".to_string(),
     });
-    fy += Twip(140);
+    fy += Twip(180);
 
     let mut queue: Vec<(i32, usize)> = carry_in.to_vec();
     for &id in fn_ids {

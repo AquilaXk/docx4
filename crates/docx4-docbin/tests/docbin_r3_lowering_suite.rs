@@ -103,16 +103,16 @@ fn doc_lists_extracts_all_multilevel_bullets_numbers_and_contextual_spacing() {
 }
 
 #[test]
-fn doc_bug44603_uses_natural_20x20_jpeg_dimensions_instead_of_hardcoded_2inch_box() {
+fn doc_bug44603_uses_picf_scaled_emu_extents_instead_of_hardcoded_2inch_box() {
     let bytes = fs::read(poi_doc_path("Bug44603.doc")).expect("read Bug44603.doc");
     let doc = open_doc_bytes(&bytes).expect("parse Bug44603.doc");
     let docx = doc.to_docx_bytes().expect("convert Bug44603.doc");
     let pkg = OpcPackage::open(&docx, &PackageLimits::default()).expect("open docx");
     let doc_xml = std::str::from_utf8(pkg.entries["word/document.xml"].bytes()).unwrap();
-    // 20 px * 9525 EMU/px = 190500 EMU (not hardcoded 1828800 x 1371600)
+    // [MS-DOC] PICF dxaGoal=400 twips, dyaGoal=400 twips, mx=1000, my=1000 => 400 * 635 = 254000 EMU
     assert!(
-        doc_xml.contains("cx=\"190500\" cy=\"190500\""),
-        "expected natural 20x20 EMU extent in Bug44603.doc: {}",
+        doc_xml.contains("cx=\"254000\" cy=\"254000\""),
+        "expected [MS-DOC] PICF 254000x254000 EMU extent in Bug44603.doc: {}",
         doc_xml
     );
 }

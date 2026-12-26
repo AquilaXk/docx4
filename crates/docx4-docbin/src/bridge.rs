@@ -27,6 +27,7 @@ struct ZipOutEntry {
 
 struct BridgeEmitCtx<'a> {
     fonts: &'a [String],
+    styles: &'a [DocStyleEntry],
     bookmarks: &'a [DocBookmark],
     shapes: &'a [DocShapeMetadata],
     blips: &'a [ExtractedBlipMedia],
@@ -103,6 +104,7 @@ fn build_docx_bytes_from_docbin_inner(doc: &DocBinDocument) -> Result<Vec<u8>, S
 
     let mut ctx = BridgeEmitCtx {
         fonts: &doc.fonts,
+        styles: &doc.styles,
         bookmarks: &doc.bookmarks,
         shapes: &doc.shapes,
         blips: &doc.blips,
@@ -676,6 +678,7 @@ fn emit_notes_xml(
     );
     let mut ctx = BridgeEmitCtx {
         fonts,
+        styles: &[],
         bookmarks: &[],
         shapes: &[],
         blips: &[],
@@ -698,6 +701,7 @@ fn emit_comments_xml(comments: &[DocNoteItem], fonts: &[String]) -> String {
     );
     let mut ctx = BridgeEmitCtx {
         fonts,
+        styles: &[],
         bookmarks: &[],
         shapes: &[],
         blips: &[],
@@ -726,6 +730,7 @@ fn emit_hdr_ftr_xml(tag: &str, blocks: &[DocBlock], fonts: &[String]) -> String 
     );
     let mut ctx = BridgeEmitCtx {
         fonts,
+        styles: &[],
         bookmarks: &[],
         shapes: &[],
         blips: &[],
@@ -954,7 +959,7 @@ fn emit_table_xml(out: &mut String, table: &DocTable, ctx: &mut BridgeEmitCtx<'_
 
 fn emit_paragraph_xml(out: &mut String, p: &DocParagraph, ctx: &mut BridgeEmitCtx<'_>) {
     out.push_str("    <w:p>");
-    let ppr = build_paragraph_ppr_xml(p, ctx.fonts);
+    let ppr = build_paragraph_ppr_xml(p, ctx.fonts, ctx.styles);
     if !ppr.is_empty() {
         out.push_str("<w:pPr>");
         out.push_str(&ppr);
@@ -975,7 +980,17 @@ fn emit_paragraph_xml(out: &mut String, p: &DocParagraph, ctx: &mut BridgeEmitCt
         ));
     }
 
+    let tab_inherit_mark_sz =
+        p.para_mark_chp.is_some() && p.inlines.iter().all(|inl| matches!(inl, DocInline::Tab(_)));
     for inl in &p.inlines {
+        if tab_inherit_mark_sz {
+            if let DocInline::Tab(chp) = inl {
+                let mut stripped = chp.clone();
+                stripped.font_size_half_pt = 0;
+                emit_inline_xml(out, &DocInline::Tab(stripped), ctx);
+                continue;
+            }
+        }
         emit_inline_xml(out, inl, ctx);
     }
 
@@ -985,7 +1000,7 @@ fn emit_paragraph_xml(out: &mut String, p: &DocParagraph, ctx: &mut BridgeEmitCt
     out.push_str("</w:p>\n");
 }
 
-fn build_paragraph_ppr_xml(p: &DocParagraph, fonts: &[String]) -> String {
+fn build_paragraph_ppr_xml(p: &DocParagraph, fonts: &[String], styles: &[DocStyleEntry]) -> String {
     let mut ppr = String::new();
     if let Some(st) = &p.style_id {
         if st != "Normal" {
@@ -1026,7 +1041,7 @@ fn build_paragraph_ppr_xml(p: &DocParagraph, fonts: &[String]) -> String {
     if p.pap.bidi {
         ppr.push_str("<w:bidi/>");
     }
-    append_spacing_and_indent_ppr(&mut ppr, p);
+    append_spacing_and_indent_ppr(&mut ppr, p, styles);
     if p.pap.jc != 0 {
         let jc = match p.pap.jc {
             1 => "center",
@@ -1053,7 +1068,7 @@ fn build_paragraph_ppr_xml(p: &DocParagraph, fonts: &[String]) -> String {
     ppr
 }
 
-fn append_spacing_and_indent_ppr(ppr: &mut String, p: &DocParagraph) {
+fn append_spacing_and_indent_ppr(ppr: &mut String, p: &DocParagraph, styles: &[DocStyleEntry]) {
     if p.pap.dya_before > 0
         || p.pap.dya_after > 0
         || p.pap.dya_before_set
@@ -1083,25 +1098,44 @@ fn append_spacing_and_indent_ppr(ppr: &mut String, p: &DocParagraph) {
         }
         ppr.push_str("/>");
     }
+    let style_pap = p
+        .style_id
+        .as_deref()
+        .filter(|s| *s != "Normal")
+        .and_then(|sid| styles.iter().find(|st| st.wml_style_id == sid))
+        .map(|st| crate::fkp_styles_lists::resolve_style_pap_chp(styles, st.istd).1);
+    let need_reset_left =
+        p.pap.dxa_left == 0 && style_pap.as_ref().is_some_and(|sp| sp.dxa_left != 0);
+    let need_reset_right =
+        p.pap.dxa_right == 0 && style_pap.as_ref().is_some_and(|sp| sp.dxa_right != 0);
+    let need_reset_first =
+        p.pap.dxa_first_line == 0 && style_pap.as_ref().is_some_and(|sp| sp.dxa_first_line != 0);
     let skip_list_style_indent = p.pap.ilfo > 0
         && p.style_id.as_deref() == Some("ListParagraph")
         && p.pap.dxa_first_line == 0
         && p.pap.dxa_left == 720
         && p.pap.dxa_right == 0;
     if !skip_list_style_indent
-        && (p.pap.dxa_left != 0 || p.pap.dxa_right != 0 || p.pap.dxa_first_line != 0)
+        && (p.pap.dxa_left != 0
+            || p.pap.dxa_right != 0
+            || p.pap.dxa_first_line != 0
+            || need_reset_left
+            || need_reset_right
+            || need_reset_first)
     {
         ppr.push_str("<w:ind");
-        if p.pap.dxa_left != 0 {
+        if p.pap.dxa_left != 0 || need_reset_left {
             ppr.push_str(&format!(" w:left=\"{}\"", p.pap.dxa_left));
         }
-        if p.pap.dxa_right != 0 {
+        if p.pap.dxa_right != 0 || need_reset_right {
             ppr.push_str(&format!(" w:right=\"{}\"", p.pap.dxa_right));
         }
         if p.pap.dxa_first_line > 0 {
             ppr.push_str(&format!(" w:firstLine=\"{}\"", p.pap.dxa_first_line));
         } else if p.pap.dxa_first_line < 0 {
             ppr.push_str(&format!(" w:hanging=\"{}\"", -p.pap.dxa_first_line));
+        } else if need_reset_first {
+            ppr.push_str(" w:firstLine=\"0\"");
         }
         ppr.push_str("/>");
     }
@@ -1220,16 +1254,19 @@ fn emit_picture_drawing_xml(
     let (cx, cy) = blips
         .iter()
         .find(|b| b.index == idx)
-        .and_then(|b| probe_image_dimensions_px(&b.bytes))
-        .map(|(w_px, h_px)| {
-            let mut cx = (w_px as u64).saturating_mul(9525);
-            let mut cy = (h_px as u64).saturating_mul(9525);
-            let max_cx = 5_486_400u64;
-            if cx > max_cx {
-                cy = cy.saturating_mul(max_cx) / cx.max(1);
-                cx = max_cx;
-            }
-            (cx.max(9525), cy.max(9525))
+        .and_then(|b| {
+            b.picf_extents_emu.or_else(|| {
+                probe_image_dimensions_px(&b.bytes).map(|(w_px, h_px)| {
+                    let mut cx = (w_px as u64).saturating_mul(9525);
+                    let mut cy = (h_px as u64).saturating_mul(9525);
+                    let max_cx = 5_486_400u64;
+                    if cx > max_cx {
+                        cy = cy.saturating_mul(max_cx) / cx.max(1);
+                        cx = max_cx;
+                    }
+                    (cx.max(9525), cy.max(9525))
+                })
+            })
         })
         .unwrap_or((1_828_800, 1_371_600));
     out.push_str(&format!(

@@ -551,6 +551,36 @@ pub(crate) fn layout_paragraph_full(
                     });
                     *byte_cursor += 1;
                 }
+                RunItem::Opaque(el) if el.qname == "w:br" => {
+                    let ff = styles.font_for_char(&rs, ' ');
+                    let (asc, desc, sh) = fonts
+                        .vertical_metrics(&ff, rs.bold)
+                        .scaled_vertical_twips(rs.size_hps);
+                    let bk = match el.attr("w:type") {
+                        Some("column") => LineAfterBreak::Column,
+                        Some("page") => LineAfterBreak::Page,
+                        _ => LineAfterBreak::None,
+                    };
+                    atoms.push(Atom {
+                        utf8_start: *byte_cursor,
+                        utf8_end: *byte_cursor + 1,
+                        ch: '\n',
+                        font_family: ff,
+                        r_style: rs.clone(),
+                        rev_decoration: rev_dec,
+                        footnote_ref: None,
+                        endnote_ref: None,
+                        comment_ref: None,
+                        baseline_shift: Twip::ZERO,
+                        advance: Twip::ZERO,
+                        asc,
+                        desc,
+                        single_h: sh,
+                        visual: InlineVisualPayload::None,
+                        break_after: bk,
+                    });
+                    *byte_cursor += 1;
+                }
                 RunItem::Opaque(el) if el.qname == "w:ptab" => {
                     let ff = styles.font_for_char(&rs, ' ');
                     let (asc, desc, sh) = fonts
@@ -1129,10 +1159,17 @@ pub(crate) fn layout_paragraph_full(
     };
 
     if atoms.is_empty() {
-        let ff = styles.font_for_char(&def_r, 'A');
+        let empty_r = para
+            .props
+            .residual_children
+            .iter()
+            .find(|c| c.qname == "w:rPr")
+            .map(|rpr_el| styles.resolve_run(&para.props, &docx4_model::parse_r_pr(rpr_el), None))
+            .unwrap_or_else(|| def_r.clone());
+        let ff = styles.font_for_char(&empty_r, 'A');
         let (asc, _desc, sh) = fonts
-            .vertical_metrics(&ff, def_r.bold)
-            .scaled_vertical_twips(def_r.size_hps);
+            .vertical_metrics(&ff, empty_r.bold)
+            .scaled_vertical_twips(empty_r.size_hps);
         let (line_h, base_off) = compute_word_line_box(&p_style, asc, sh, sh, doc_grid_pitch);
         let mcmd = build_marker_cmd_at(base_off, None);
         let mut pre = Vec::new();

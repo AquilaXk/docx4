@@ -82,15 +82,59 @@ pub fn windows_font_search_dirs_from_env(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn external_font_search_dirs() -> Vec<PathBuf> {
+fn push_unique_dir(dirs: &mut Vec<PathBuf>, p: PathBuf) {
+    if !dirs.contains(&p) {
+        dirs.push(p);
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn push_ancestor_asset_font_dirs(dirs: &mut Vec<PathBuf>, start: &Path, max_levels: usize) {
+    let mut cur = Some(start);
+    let mut depth = 0usize;
+    while let Some(dir) = cur {
+        if depth > max_levels {
+            break;
+        }
+        let cand = dir.join("assets").join("fonts");
+        if cand.is_dir() {
+            push_unique_dir(dirs, cand);
+        }
+        cur = dir.parent();
+        depth += 1;
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn external_font_search_dirs_resolved(
+    env_font_dir: Option<&OsStr>,
+    current_exe: Option<&Path>,
+    manifest_dir: Option<&Path>,
+    current_dir: Option<&Path>,
+) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
-    if let Ok(val) = std::env::var("DOCX4_FONT_DIR") {
-        if !val.trim().is_empty() {
-            dirs.push(PathBuf::from(val));
+    if let Some(val) = env_font_dir {
+        if let Some(s) = val.to_str() {
+            if !s.trim().is_empty() {
+                push_unique_dir(&mut dirs, PathBuf::from(s));
+            }
+        } else if !val.is_empty() {
+            push_unique_dir(&mut dirs, PathBuf::from(val));
         }
     }
-    dirs.push(PathBuf::from("assets/fonts"));
-    dirs.push(PathBuf::from("../../assets/fonts"));
+    if let Some(exe) = current_exe {
+        if let Some(exe_dir) = exe.parent() {
+            push_ancestor_asset_font_dirs(&mut dirs, exe_dir, 5);
+        }
+    }
+    if let Some(mdir) = manifest_dir {
+        push_ancestor_asset_font_dirs(&mut dirs, mdir, 4);
+    }
+    if let Some(cwd) = current_dir {
+        push_ancestor_asset_font_dirs(&mut dirs, cwd, 4);
+    }
+    push_unique_dir(&mut dirs, PathBuf::from("assets/fonts"));
+    push_unique_dir(&mut dirs, PathBuf::from("../../assets/fonts"));
     let win_dirs = windows_font_search_dirs_from_env(
         std::env::var_os("WINDIR").as_deref(),
         std::env::var_os("SYSTEMROOT").as_deref(),
@@ -98,16 +142,38 @@ pub(crate) fn external_font_search_dirs() -> Vec<PathBuf> {
         cfg!(windows),
     );
     for wd in win_dirs {
-        if !dirs.contains(&wd) {
-            dirs.push(wd);
-        }
+        push_unique_dir(&mut dirs, wd);
     }
-    dirs.push(PathBuf::from("/usr/share/fonts/truetype/crosextra"));
-    dirs.push(PathBuf::from("/usr/share/fonts/truetype/liberation2"));
-    dirs.push(PathBuf::from("/usr/share/fonts/truetype/liberation"));
-    dirs.push(PathBuf::from("/usr/share/fonts/opentype/noto"));
-    dirs.push(PathBuf::from("/usr/share/fonts/truetype/noto"));
+    push_unique_dir(&mut dirs, PathBuf::from("/usr/local/share/fonts/docx4"));
+    push_unique_dir(
+        &mut dirs,
+        PathBuf::from("/usr/share/fonts/truetype/crosextra"),
+    );
+    push_unique_dir(
+        &mut dirs,
+        PathBuf::from("/usr/share/fonts/truetype/liberation2"),
+    );
+    push_unique_dir(
+        &mut dirs,
+        PathBuf::from("/usr/share/fonts/truetype/liberation"),
+    );
+    push_unique_dir(&mut dirs, PathBuf::from("/usr/share/fonts/opentype/noto"));
+    push_unique_dir(&mut dirs, PathBuf::from("/usr/share/fonts/truetype/noto"));
     dirs
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn external_font_search_dirs() -> Vec<PathBuf> {
+    let env_dir = std::env::var_os("DOCX4_FONT_DIR");
+    let exe_path = std::env::current_exe().ok();
+    let manifest_path = option_env!("CARGO_MANIFEST_DIR").map(Path::new);
+    let cwd_path = std::env::current_dir().ok();
+    external_font_search_dirs_resolved(
+        env_dir.as_deref(),
+        exe_path.as_deref(),
+        manifest_path,
+        cwd_path.as_deref(),
+    )
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -561,6 +627,9 @@ impl TrueTypeFontRegistry {
             Some("__cambria")
         } else if low.contains("times")
             || low.contains("serif")
+            || low.contains("thorndale")
+            || low.contains("nimbus roman")
+            || low.contains("linux libertine")
             || low.contains("georgia")
             || low.contains("garamond")
             || low.contains("palatino")
@@ -569,12 +638,15 @@ impl TrueTypeFontRegistry {
             Some("__serif")
         } else if low.contains("courier")
             || low.contains("consolas")
+            || low.contains("cumberland")
             || low.contains("mono")
             || low.contains("menlo")
         {
             Some("__mono")
         } else if low.contains("arial")
             || low.contains("helvetica")
+            || low.contains("albany")
+            || low.contains("nimbus sans")
             || low.contains("liberation sans")
         {
             Some("__sans")
@@ -630,17 +702,10 @@ impl FontMetricsProvider for TrueTypeFontRegistry {
             || font_family.contains("굴림");
         let probe_ch = if is_ea { '가' } else { 'A' };
         if let Some(f) = self.select_font(font_family, bold, probe_ch) {
-            let eff_asc = if f.use_typo_metrics {
-                f.s_typo_ascender
-            } else if f.hhea_ascender > 0 {
-                f.hhea_ascender
-            } else {
-                f.s_typo_ascender
-            };
             OpenTypeVerticalMetrics {
                 units_per_em: f.units_per_em,
                 use_typo_metrics: f.use_typo_metrics,
-                s_typo_ascender: eff_asc,
+                s_typo_ascender: f.s_typo_ascender,
                 s_typo_descender: f.s_typo_descender,
                 s_typo_line_gap: f.s_typo_line_gap,
                 us_win_ascent: f.us_win_ascent,

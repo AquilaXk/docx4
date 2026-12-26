@@ -33,18 +33,30 @@ fn load_carlito_required() -> TrueTypeFont {
 }
 
 fn load_cff_cjk_or_synthesized() -> (TrueTypeFont, Vec<char>) {
-    let os_cands: [(&str, usize); 5] = [
-        ("/System/Library/Fonts/AppleSDGothicNeo.ttc", 0),
-        ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 1),
-        ("../../assets/fonts/NotoSansCJK-Regular.ttc", 1),
-        ("assets/fonts/NotoSansCJK-Regular.ttc", 1),
-        ("/System/Library/Fonts/Hiragino Sans GB.ttc", 0),
-    ];
+    let mut os_cands: Vec<(std::path::PathBuf, usize)> = Vec::new();
+    if let Ok(dir) = std::env::var("DOCX4_FONT_DIR") {
+        os_cands.push((Path::new(&dir).join("NotoSansCJK-Regular.ttc"), 1));
+    }
+    os_cands.push((
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts/NotoSansCJK-Regular.ttc"),
+        1,
+    ));
+    os_cands.push((
+        Path::new("/System/Library/Fonts/AppleSDGothicNeo.ttc").to_path_buf(),
+        0,
+    ));
+    os_cands.push((
+        Path::new("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc").to_path_buf(),
+        1,
+    ));
+    os_cands.push((
+        Path::new("/System/Library/Fonts/Hiragino Sans GB.ttc").to_path_buf(),
+        0,
+    ));
     let kr_chars = vec!['한', '글', '문', '서', '엔', '진', '검', '증', 'A', '1'];
-    for (cand, idx) in os_cands {
-        let p = Path::new(cand);
+    for (p, idx) in os_cands {
         if p.exists() {
-            if let Ok(bytes) = std::fs::read(p) {
+            if let Ok(bytes) = std::fs::read(&p) {
                 if let Ok(ttf) = TrueTypeFont::parse(bytes, idx) {
                     if ttf.is_cff_font() && kr_chars.iter().all(|&c| ttf.glyph_id(c) != 0) {
                         return (ttf, kr_chars);

@@ -892,6 +892,32 @@ impl StyleSheet {
         (finalize_resolved_paragraph(acc.into_props()), cost)
     }
 
+    pub fn resolve_paragraph_num_pr(&self, direct: &ParagraphProps) -> (Option<i32>, Option<u8>) {
+        let mut num_id = direct.num_id;
+        let mut num_ilvl = direct.num_ilvl;
+        if num_id.is_some() && num_ilvl.is_some() {
+            return (num_id, num_ilvl);
+        }
+        let target = direct
+            .style_id
+            .as_deref()
+            .or(self.default_paragraph_style.as_deref());
+        if let Some(ps_id) = target {
+            for s in self.collect_based_on_chain(ps_id).into_iter().rev() {
+                if num_id.is_none() {
+                    num_id = s.p_pr.num_id;
+                }
+                if num_ilvl.is_none() {
+                    num_ilvl = s.p_pr.num_ilvl;
+                }
+                if num_id.is_some() && num_ilvl.is_some() {
+                    break;
+                }
+            }
+        }
+        (num_id, num_ilvl)
+    }
+
     fn apply_para_style_chain(
         &self,
         acc: &mut MaskedParagraphAccumulator,
@@ -2008,5 +2034,38 @@ mod tests {
             Some(("single", 4))
         );
         assert_eq!(derived.indent_left, Some(Twip::ZERO));
+    }
+
+    #[test]
+    fn resolve_paragraph_num_pr_inherits_from_style_chain_and_honors_direct_override() {
+        let styles_xml = br#"<?xml version="1.0" encoding="UTF-8"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:style w:type="paragraph" w:styleId="ListBase">
+    <w:pPr><w:numPr><w:ilvl w:val="1"/><w:numId w:val="6"/></w:numPr></w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="ListChild">
+    <w:basedOn w:val="ListBase"/>
+  </w:style>
+</w:styles>"#;
+        let sheet = StyleSheet::parse_styles_xml(styles_xml, &XmlLimits::default()).unwrap();
+        let inherited = ParagraphProps {
+            style_id: Some("ListChild".to_string()),
+            ..ParagraphProps::default()
+        };
+        assert_eq!(
+            sheet.resolve_paragraph_num_pr(&inherited),
+            (Some(6), Some(1))
+        );
+
+        let overridden = ParagraphProps {
+            style_id: Some("ListChild".to_string()),
+            num_id: Some(9),
+            num_ilvl: Some(0),
+            ..ParagraphProps::default()
+        };
+        assert_eq!(
+            sheet.resolve_paragraph_num_pr(&overridden),
+            (Some(9), Some(0))
+        );
     }
 }
