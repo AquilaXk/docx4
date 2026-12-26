@@ -15,6 +15,9 @@ description = "Ergonomic DX-friendly unified facade, fluent builder, cost-based 
 [lints]
 workspace = true
 
+[package.metadata.docs.rs]
+all-features = true
+
 [[bin]]
 name = "docx4-corpus"
 path = "src/bin/docx4-corpus.rs"
@@ -23,6 +26,45 @@ doc = false
 [[bench]]
 name = "docx4_bench"
 harness = false
+
+[[test]]
+name = "corpus_suite"
+required-features = ["crypto"]
+
+[[test]]
+name = "pr03_containers_crypto_math_suite"
+required-features = ["crypto"]
+
+[[test]]
+name = "proptest_and_fuzz"
+required-features = ["crypto"]
+
+[[test]]
+name = "dx_sdk_and_edit_session_suite"
+required-features = ["engine"]
+
+[[example]]
+name = "phase3_verify_and_bench"
+required-features = ["session"]
+
+[[example]]
+name = "roundtrip_edit"
+required-features = ["session"]
+
+# Optional subsystems. The minimal `default-features = false` build covers
+# open -> layout -> PNG/SVG/PDF export and validation, links no `std::net`
+# code, and carries no encryption, collaboration, or converter crates.
+# `mcp` and `zotero` open TCP sockets and are never part of `default`.
+[features]
+default = ["crypto", "collab", "session", "formats", "engine"]
+crypto = ["dep:docx4-crypto"]
+collab = ["dep:docx4-collab"]
+session = ["collab", "dep:docx4-session"]
+formats = ["dep:docx4-formats"]
+engine = ["crypto", "formats", "session", "dep:docx4-engine"]
+mcp = ["engine", "dep:docx4-mcp"]
+zotero = ["engine", "dep:docx4-zotero"]
+full = ["default", "mcp", "zotero"]
 
 [dependencies]
 docx4-units = { workspace = true }
@@ -42,14 +84,14 @@ docx4-query = { workspace = true }
 docx4-layout = { workspace = true }
 docx4-render = { workspace = true }
 docx4-pdf = { workspace = true }
-docx4-collab = { workspace = true }
-docx4-session = { workspace = true }
-docx4-crypto = { workspace = true }
+docx4-collab = { workspace = true, optional = true }
+docx4-session = { workspace = true, optional = true }
+docx4-crypto = { workspace = true, optional = true }
 docx4-docbin = { workspace = true }
 docx4-metafile = { workspace = true }
 docx4-shaping = { workspace = true }
 docx4-proof = { workspace = true }
-docx4-engine = { workspace = true }
-docx4-formats = { workspace = true }
-docx4-mcp = { workspace = true }
-docx4-zotero = { workspace = true }
+docx4-engine = { workspace = true, optional = true }
+docx4-formats = { workspace = true, optional = true }
+docx4-mcp = { workspace = true, optional = true }
+docx4-zotero = { workspace = true, optional = true }

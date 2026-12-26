@@ -51,19 +51,25 @@
 mod containers_and_crypto;
 pub mod dx_sdk;
 
+#[cfg(feature = "engine")]
 pub use docx4_engine::accessibility_ua;
+#[cfg(feature = "engine")]
 pub use docx4_engine::diff_merge;
+#[cfg(feature = "engine")]
 pub use docx4_engine::doc_template as template_engine;
 
+#[cfg(feature = "engine")]
 pub use docx4_engine::accessibility_ua::{
     audit_document_accessibility, relative_luminance, wcag_contrast_ratio, A11yIssue, A11ySeverity,
     AccessibilityReport, StructureTreeNode,
 };
+#[cfg(feature = "engine")]
 pub use docx4_engine::diff_merge::{
     block_fingerprint, block_plain_text, diff_documents, diff_words, paragraph_plain_text,
     three_way_merge, BlockDiffOp, ConflictPolicy, DocumentDiffReport, MergeConflict,
     ThreeWayMergeResult, WordDiffOp,
 };
+#[cfg(feature = "engine")]
 pub use docx4_engine::doc_template::{
     render_document_template, render_inline_template, TemplateContext, TemplateRenderStats,
     TemplateValue,
@@ -73,13 +79,17 @@ pub use dx_sdk::{
     TableBuilder,
 };
 
+#[cfg(feature = "engine")]
 pub use docx4_engine as engine;
+#[cfg(feature = "formats")]
 pub use docx4_formats as formats;
+#[cfg(feature = "mcp")]
 pub use docx4_mcp as mcp;
 pub use docx4_metafile::{decode_metafile, sniff_metafile_format, MetafileFormat, MetafilePicture};
 pub use docx4_model::OpcPackageModelExt;
 pub use docx4_proof::{ProofDiagnostic, ProofDiagnosticKind, ProofEngine};
 pub use docx4_shaping::bidi_uax9::{resolve_paragraph_bidi, ParagraphDirection};
+#[cfg(feature = "zotero")]
 pub use docx4_zotero as zotero;
 
 use std::collections::BTreeMap;
@@ -92,6 +102,7 @@ pub use docx4_chart::{
     solve_linear_ols, ChartDataHitBox, ChartPlotKind, ChartPointHit, ChartPrimitive, ChartSeries,
     ChartSpaceModel, ChartTextAlign, CompiledChart, LegendPos, MarkerSymbol, OFFICE_ACCENT_HEX,
 };
+#[cfg(feature = "collab")]
 pub use docx4_collab::{
     transform_doc_pos, transform_pair, CollabClientState, CollabOp, CollabServerHub, DocPos, OpId,
     RemotePeerPresence, ServerBroadcast, UndoNode, UndoNodeId, UndoTree, WireCollabMsg,
@@ -144,6 +155,7 @@ pub use docx4_render::{
     compare_png_bytes, render_page_to_svg, HitProbeOverlay, ImePreeditOverlay, PageEditorOverlay,
     PagePixelRenderer, RemoteCursorOverlay, RenderDiffMetrics, RgbaPixmap, SelectionOverlayRect,
 };
+#[cfg(feature = "session")]
 pub use docx4_session::{
     map_2beolsik_ascii, CaretPos, EditMode, EditorSession, Hangul2BeolsikAutomaton,
     HangulFeedOutcome, HangulSyllableBits, ImeState, Selection,
@@ -164,15 +176,23 @@ pub use docx4_xml::{XmlError, XmlLimits};
 pub mod prelude {
     pub use crate::{
         validate_docx_bytes, AabbTwip, AccessPathKind, Affine2D, ArrowHeadKind, BitChunk64,
-        CellVAlign, ChartPlotKind, ChartSpaceModel, CollabClientState, CollabOp, CollabServerHub,
-        CompiledChart, DashPatternBits, DocPos, DocumentQuery, Docx, DocxBuilder, DocxDiagnostic,
-        DocxError, DocxErrorSpan, DrawingScene, EditMode, EditSession, EditorSession,
-        Hangul2BeolsikAutomaton, HitContainerTag, IncrementalLayoutResult, LaidOutMath, LegendPos,
-        MarkerSymbol, MarkupViewMode, MathAtomRole, NumFmt, PageEditorOverlay, PageHitIndex,
-        ParagraphBuilder, PdfExportOptions, PlacedChartHit, PlacedChartRef, PlacedShapeHit,
-        PointTwip, PresetGeomKind, RenderConfig, RenderOptions, TableBuilder, Twip, UndoTree,
-        VMergeState, ViewportHitIndex, WordConformanceTier, STORY_ALL,
+        CellVAlign, ChartPlotKind, ChartSpaceModel, CompiledChart, DashPatternBits, DocumentQuery,
+        Docx, DocxBuilder, DocxDiagnostic, DocxError, DocxErrorSpan, DrawingScene, EditSession,
+        HitContainerTag, IncrementalLayoutResult, LaidOutMath, LegendPos, MarkerSymbol,
+        MarkupViewMode, MathAtomRole, NumFmt, PageEditorOverlay, PageHitIndex, ParagraphBuilder,
+        PdfExportOptions, PlacedChartHit, PlacedChartRef, PlacedShapeHit, PointTwip,
+        PresetGeomKind, RenderConfig, RenderOptions, TableBuilder, Twip, VMergeState,
+        ViewportHitIndex, WordConformanceTier, STORY_ALL,
     };
+    #[cfg(feature = "collab")]
+    pub use crate::{CollabClientState, CollabOp, CollabServerHub, DocPos, UndoTree};
+    #[cfg(feature = "session")]
+    pub use crate::{EditMode, EditorSession, Hangul2BeolsikAutomaton};
+}
+
+/// SHA-256 fingerprint of a serialized part, used for dirty-part tracking on save.
+fn part_digest(bytes: &[u8]) -> [u8; 32] {
+    docx4_xml::c14n_digest::sha256_digest_bytes(bytes)
 }
 
 /// DX-friendly structured diagnostic carrying error code, offending OPC part, and actionable fix hint.
@@ -615,31 +635,23 @@ impl Docx {
         let styles_base = find_related_part_path(&package, &main_part, "/styles")
             .unwrap_or_else(|| "word/styles.xml".to_string());
         let styles_hash =
-            docx4_crypto::sha256_digest(&styles.serialize_styles_xml_with_base(
+            part_digest(&styles.serialize_styles_xml_with_base(
                 package.part_bytes(&styles_base),
                 &limits.xml_limits,
             ));
-        let settings_hash = docx4_crypto::sha256_digest(&settings.serialize_settings_xml());
-        let numbering_hash = numbering
-            .as_ref()
-            .map(|n| docx4_crypto::sha256_digest(&n.serialize_xml()));
+        let settings_hash = part_digest(&settings.serialize_settings_xml());
+        let numbering_hash = numbering.as_ref().map(|n| part_digest(&n.serialize_xml()));
         let headers_hash = headers
             .iter()
-            .map(|(k, v)| (k.clone(), docx4_crypto::sha256_digest(&v.serialize_xml())))
+            .map(|(k, v)| (k.clone(), part_digest(&v.serialize_xml())))
             .collect();
         let footers_hash = footers
             .iter()
-            .map(|(k, v)| (k.clone(), docx4_crypto::sha256_digest(&v.serialize_xml())))
+            .map(|(k, v)| (k.clone(), part_digest(&v.serialize_xml())))
             .collect();
-        let footnotes_hash = footnotes
-            .as_ref()
-            .map(|n| docx4_crypto::sha256_digest(&n.serialize_xml()));
-        let endnotes_hash = endnotes
-            .as_ref()
-            .map(|n| docx4_crypto::sha256_digest(&n.serialize_xml()));
-        let comments_hash = comments
-            .as_ref()
-            .map(|c| docx4_crypto::sha256_digest(&c.serialize_xml()));
+        let footnotes_hash = footnotes.as_ref().map(|n| part_digest(&n.serialize_xml()));
+        let endnotes_hash = endnotes.as_ref().map(|n| part_digest(&n.serialize_xml()));
+        let comments_hash = comments.as_ref().map(|c| part_digest(&c.serialize_xml()));
 
         let part_state = MultiPartSaveState {
             styles_hash,
@@ -869,6 +881,7 @@ impl Docx {
         out
     }
 
+    #[cfg(feature = "session")]
     pub fn into_editor_session(self, author: impl Into<String>) -> EditorSession {
         EditorSession::new(self.document, self.styles, author)
     }
@@ -1305,7 +1318,7 @@ impl Docx {
         let styles_xml = self
             .styles
             .serialize_styles_xml_with_base(self.package.part_bytes(&styles_part), &lim);
-        let styles_hash = docx4_crypto::sha256_digest(&styles_xml);
+        let styles_hash = part_digest(&styles_xml);
         if styles_hash != self.part_state.styles_hash {
             self.package
                 .add_or_update_override_part(&styles_part, CT_STYLES, styles_xml)?;
@@ -1319,7 +1332,7 @@ impl Docx {
         let settings_part = find_related_part_path(&self.package, &main_part, "/settings")
             .unwrap_or_else(|| "word/settings.xml".to_string());
         let settings_xml = self.settings.serialize_settings_xml();
-        let settings_hash = docx4_crypto::sha256_digest(&settings_xml);
+        let settings_hash = part_digest(&settings_xml);
         if settings_hash != self.part_state.settings_hash {
             self.package
                 .add_or_update_override_part(&settings_part, CT_SETTINGS, settings_xml)?;
@@ -1335,7 +1348,7 @@ impl Docx {
         match &self.numbering {
             Some(ns) => {
                 let num_xml = ns.serialize_xml();
-                let num_hash = docx4_crypto::sha256_digest(&num_xml);
+                let num_hash = part_digest(&num_xml);
                 if self.part_state.numbering_hash != Some(num_hash) {
                     self.package.add_or_update_override_part(
                         &numbering_part,
@@ -1373,7 +1386,7 @@ impl Docx {
         }
         for (rid, story) in &self.headers {
             let hdr_xml = story.serialize_xml();
-            let hdr_hash = docx4_crypto::sha256_digest(&hdr_xml);
+            let hdr_hash = part_digest(&hdr_xml);
             if self.part_state.headers_hash.get(rid) != Some(&hdr_hash) {
                 let part_path = self
                     .part_state
@@ -1407,7 +1420,7 @@ impl Docx {
         }
         for (rid, story) in &self.footers {
             let ftr_xml = story.serialize_xml();
-            let ftr_hash = docx4_crypto::sha256_digest(&ftr_xml);
+            let ftr_hash = part_digest(&ftr_xml);
             if self.part_state.footers_hash.get(rid) != Some(&ftr_hash) {
                 let part_path = self
                     .part_state
@@ -1431,7 +1444,7 @@ impl Docx {
         match &self.footnotes {
             Some(fn_story) => {
                 let fn_xml = fn_story.serialize_xml();
-                let fn_hash = docx4_crypto::sha256_digest(&fn_xml);
+                let fn_hash = part_digest(&fn_xml);
                 if self.part_state.footnotes_hash != Some(fn_hash) {
                     self.package.add_or_update_override_part(
                         &footnotes_part,
@@ -1459,7 +1472,7 @@ impl Docx {
         match &self.endnotes {
             Some(en_story) => {
                 let en_xml = en_story.serialize_xml();
-                let en_hash = docx4_crypto::sha256_digest(&en_xml);
+                let en_hash = part_digest(&en_xml);
                 if self.part_state.endnotes_hash != Some(en_hash) {
                     self.package.add_or_update_override_part(
                         &endnotes_part,
@@ -1486,7 +1499,7 @@ impl Docx {
         match &self.comments {
             Some(cm_story) => {
                 let cm_xml = cm_story.serialize_xml();
-                let cm_hash = docx4_crypto::sha256_digest(&cm_xml);
+                let cm_hash = part_digest(&cm_xml);
                 if self.part_state.comments_hash != Some(cm_hash) {
                     self.package.add_or_update_override_part(
                         &comments_part,
@@ -1531,6 +1544,7 @@ impl Docx {
         Self::open_any_bytes(raw, None)
     }
 
+    #[cfg(feature = "crypto")]
     pub fn open_with_password(raw: &[u8], password: &str) -> Result<Self, DocxDiagnostic> {
         Self::open_encrypted_with_password(raw, password)
     }
@@ -1539,6 +1553,13 @@ impl Docx {
         self.save_strict_bytes()
     }
 
+    pub fn build_cost_optimizer(&self, cost_model: CostModel) -> DocQueryOptimizer {
+        DocQueryOptimizer::build(&self.document, cost_model)
+    }
+}
+
+#[cfg(feature = "engine")]
+impl Docx {
     pub fn diff_against(&self, other: &Self) -> DocumentDiffReport {
         diff_documents(&self.document, &other.document)
     }
@@ -1549,10 +1570,6 @@ impl Docx {
 
     pub fn render_template(&mut self, ctx: &TemplateContext) -> TemplateRenderStats {
         render_document_template(&mut self.document, ctx)
-    }
-
-    pub fn build_cost_optimizer(&self, cost_model: CostModel) -> DocQueryOptimizer {
-        DocQueryOptimizer::build(&self.document, cost_model)
     }
 }
 

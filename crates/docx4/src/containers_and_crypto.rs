@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use crate::{Docx, DocxDiagnostic};
+#[cfg(feature = "crypto")]
 use docx4_crypto::{
     decrypt_office_package, encrypt_agile_package, encrypt_standard_package_random,
     is_encrypted_office_package, AgileEncryptParams,
@@ -20,16 +21,33 @@ use docx4_opc::{
 use docx4_xml::{parse_xml_bytes, serialize_element, XmlLimits};
 use std::collections::BTreeMap;
 
+/// Reports whether `bytes` is an `[MS-OFFCRYPTO]` encrypted OOXML package.
+#[cfg(feature = "crypto")]
+fn is_encrypted_package(bytes: &[u8]) -> bool {
+    is_encrypted_office_package(bytes)
+}
+
+/// Reports whether `bytes` is an `[MS-OFFCRYPTO]` encrypted OOXML package.
+///
+/// Without the `crypto` feature the container is still recognized, so that it
+/// fails closed with a typed diagnostic instead of being misread as `.doc`.
+#[cfg(not(feature = "crypto"))]
+fn is_encrypted_package(bytes: &[u8]) -> bool {
+    CfbContainer::is_cfb(bytes)
+        && CfbContainer::open(bytes.to_vec(), docx4_docbin::cfb::CfbLimits::default())
+            .is_ok_and(|c| c.has_stream("EncryptedPackage") && c.has_stream("EncryptionInfo"))
+}
+
 impl Docx {
     pub fn open_any_bytes(bytes: &[u8], password: Option<&str>) -> Result<Self, DocxDiagnostic> {
-        if is_encrypted_office_package(bytes) {
+        if is_encrypted_package(bytes) {
             let pw = password.ok_or_else(|| DocxDiagnostic {
                 code: "E_CRYPTO_PASSWORD_REQUIRED",
                 part: Some("EncryptionInfo".to_string()),
                 message: "encrypted Office package requires a password".to_string(),
                 hint: "Supply password to Docx::open_any_bytes or Docx::open_encrypted_with_password.",
             })?;
-            return Self::open_encrypted_with_password(bytes, pw);
+            return Self::open_encrypted_package(bytes, pw);
         }
 
         if CfbContainer::is_cfb(bytes) {
@@ -67,6 +85,22 @@ impl Docx {
         Self::open_bytes_with_limits(bytes, &limits)
     }
 
+    #[cfg(feature = "crypto")]
+    fn open_encrypted_package(bytes: &[u8], password: &str) -> Result<Self, DocxDiagnostic> {
+        Self::open_encrypted_with_password(bytes, password)
+    }
+
+    #[cfg(not(feature = "crypto"))]
+    fn open_encrypted_package(_bytes: &[u8], _password: &str) -> Result<Self, DocxDiagnostic> {
+        Err(DocxDiagnostic {
+            code: "E_CRYPTO_UNAVAILABLE",
+            part: Some("EncryptedPackage".to_string()),
+            message: "encrypted Office package support is not compiled in".to_string(),
+            hint: "Enable the docx4 `crypto` feature or decrypt the package before opening it.",
+        })
+    }
+
+    #[cfg(feature = "crypto")]
     pub fn open_encrypted_with_password(
         ole_bytes: &[u8],
         password: &str,
@@ -82,10 +116,12 @@ impl Docx {
         Self::open_bytes_with_limits(&plain_zip, &limits)
     }
 
+    #[cfg(feature = "crypto")]
     pub fn save_encrypted_agile(&mut self, password: &str) -> Result<Vec<u8>, DocxDiagnostic> {
         self.save_encrypted_agile_with_spins(password, 100_000)
     }
 
+    #[cfg(feature = "crypto")]
     pub fn save_encrypted_agile_with_spins(
         &mut self,
         password: &str,
@@ -108,6 +144,7 @@ impl Docx {
         })
     }
 
+    #[cfg(feature = "crypto")]
     pub fn save_encrypted_standard(&mut self, password: &str) -> Result<Vec<u8>, DocxDiagnostic> {
         let zip_bytes = self.save_bytes()?;
         encrypt_standard_package_random(&zip_bytes, password).map_err(|e| DocxDiagnostic {
@@ -256,7 +293,8 @@ impl Docx {
 }
 
 pub(crate) fn supported_container_kinds() -> &'static [&'static str] {
-    &[
+    #[cfg(feature = "crypto")]
+    let kinds: &'static [&'static str] = &[
         "ooxml-transitional",
         "ooxml-strict",
         "flat-opc-xml",
@@ -264,5 +302,14 @@ pub(crate) fn supported_container_kinds() -> &'static [&'static str] {
         "offcrypto-agile",
         "offcrypto-standard",
         "doc-97-2003",
-    ]
+    ];
+    #[cfg(not(feature = "crypto"))]
+    let kinds: &'static [&'static str] = &[
+        "ooxml-transitional",
+        "ooxml-strict",
+        "flat-opc-xml",
+        "wordml-2003",
+        "doc-97-2003",
+    ];
+    kinds
 }
