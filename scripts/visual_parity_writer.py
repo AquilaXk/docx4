@@ -437,14 +437,19 @@ def compare_rgb_images(
     return {
         "dims_a": [wa, ha],
         "dims_b": [wb, hb],
+        "dim_match": (wa == wb and ha == hb),
         "compared_px": total_px,
         "exact_diff_px": total_px - exact_match,
         "exact_match_pct": round(100.0 * exact_match / max(total_px, 1), 3),
         "within16_pct": round(100.0 * within16_match / max(total_px, 1), 3),
         "mae": round(whole_mae, 4),
         "ssim": round(ssim_sum / max(blocks, 1), 4),
+        "ink_a_px": ink_a,
+        "ink_b_px": ink_b,
         "ink_a_pct": round(100.0 * ink_a / max(total_px, 1), 3),
         "ink_b_pct": round(100.0 * ink_b / max(total_px, 1), 3),
+        "is_blank_a": (ink_a == 0),
+        "is_blank_b": (ink_b == 0),
         "ink_iou": round(ink_iou, 4),
         "fg_union_px": fg_union,
         "fg_exact_pct": round(100.0 * fg_exact / max(fg_union, 1), 3) if fg_union else 100.0,
@@ -619,6 +624,8 @@ def main() -> int:
     parser.add_argument("--docs", nargs="*", help="Optional list of .docx/.doc paths relative to repo root")
     parser.add_argument("--include-self-artifacts", action="store_true", help="Also include self-generated showcase docs under artifacts/ (excluded by default)")
     parser.add_argument("--strict-pages", action="store_true", help="Fail if any document page count differs from headless reference renderer")
+    parser.add_argument("--strict-dims", action="store_true", help="Fail if any compared page pixel dimensions differ from headless reference renderer")
+    parser.add_argument("--max-dim-mismatches", type=int, default=None, help="Fail if compared page dimension mismatches exceed this ceiling")
     parser.add_argument("--baseline", default=None, help="Path to committed visual baseline JSON (e.g. docs/visual-baseline.json) for per-document ratchet gating")
     parser.add_argument(
         "--baseline-profile",
@@ -709,14 +716,28 @@ def main() -> int:
         m for r in results for m in r["docx4_png_vs_reference"]
     ]
     n_pages = max(len(all_pages_ref), 1)
+    exact_dim_matches = sum(1 for m in all_pages_ref if m.get("dim_match", m["dims_a"] == m["dims_b"]))
+    dim_mismatches = len(all_pages_ref) - exact_dim_matches
+    true_zero_lsb_pages = sum(
+        1
+        for m in all_pages_ref
+        if m["exact_diff_px"] == 0 and m.get("dim_match", m["dims_a"] == m["dims_b"])
+    )
+    blank_pages_docx4 = sum(1 for m in all_pages_ref if m.get("is_blank_a", False))
+    blank_pages_reference = sum(1 for m in all_pages_ref if m.get("is_blank_b", False))
+    non_blank_pages = [
+        m for m in all_pages_ref if not (m.get("is_blank_a", False) and m.get("is_blank_b", False))
+    ]
+    n_nb = max(len(non_blank_pages), 1)
     mean_w16 = round(sum(m["within16_pct"] for m in all_pages_ref) / n_pages, 3)
     mean_exact = round(sum(m["exact_match_pct"] for m in all_pages_ref) / n_pages, 3)
+    mean_mae = round(sum(m["mae"] for m in all_pages_ref) / n_pages, 4)
     mean_ssim = round(sum(m["ssim"] for m in all_pages_ref) / n_pages, 4)
-    mean_fg_exact = round(sum(m["fg_exact_pct"] for m in all_pages_ref) / n_pages, 3)
-    mean_fg_w16 = round(sum(m["fg_within16_pct"] for m in all_pages_ref) / n_pages, 3)
-    mean_fg_w16_1px = round(sum(m["fg_within16_1px_pct"] for m in all_pages_ref) / n_pages, 3)
-    mean_fg_ssim = round(sum(m["fg_ssim"] for m in all_pages_ref) / n_pages, 4)
-    mean_ink_iou = round(sum(m["ink_iou"] for m in all_pages_ref) / n_pages, 4)
+    mean_fg_exact = round(sum(m["fg_exact_pct"] for m in non_blank_pages) / n_nb, 3)
+    mean_fg_w16 = round(sum(m["fg_within16_pct"] for m in non_blank_pages) / n_nb, 3)
+    mean_fg_w16_1px = round(sum(m["fg_within16_1px_pct"] for m in non_blank_pages) / n_nb, 3)
+    mean_fg_ssim = round(sum(m["fg_ssim"] for m in non_blank_pages) / n_nb, 4)
+    mean_ink_iou = round(sum(m["ink_iou"] for m in non_blank_pages) / n_nb, 4)
 
     doc_summaries = []
     for r in results:
@@ -730,10 +751,13 @@ def main() -> int:
                 "pages_docx4": r["pages_docx4_png"],
                 "pages_reference": r["pages_reference"],
                 "mean_ssim": round(sum(p["ssim"] for p in pages) / np_doc, 4),
+                "mean_exact_match_pct": round(sum(p["exact_match_pct"] for p in pages) / np_doc, 3),
                 "mean_within16_pct": round(sum(p["within16_pct"] for p in pages) / np_doc, 3),
+                "mean_fg_exact_pct": round(sum(p["fg_exact_pct"] for p in pages) / np_doc, 3),
                 "mean_fg_within16_pct": round(sum(p["fg_within16_pct"] for p in pages) / np_doc, 3),
                 "mean_fg_within16_1px_pct": round(sum(p["fg_within16_1px_pct"] for p in pages) / np_doc, 3),
                 "mean_ink_iou": round(sum(p["ink_iou"] for p in pages) / np_doc, 4),
+                "dim_mismatches": sum(1 for p in pages if not p.get("dim_match", p["dims_a"] == p["dims_b"])),
             }
         )
 
@@ -748,9 +772,16 @@ def main() -> int:
         "pages_compared": len(all_pages_ref),
         "page_count_matches": sum(1 for r in results if r["page_count_match"]),
         "page_count_mismatches": page_mismatches,
+        "exact_dim_matches": exact_dim_matches,
+        "dim_mismatches": dim_mismatches,
+        "true_zero_lsb_pages": true_zero_lsb_pages,
+        "blank_pages_docx4": blank_pages_docx4,
+        "blank_pages_reference": blank_pages_reference,
+        "non_blank_pages_compared": len(non_blank_pages),
         "aggregates": {
             "mean_exact_match_pct": mean_exact,
             "mean_within16_pct": mean_w16,
+            "mean_mae": mean_mae,
             "mean_ssim": mean_ssim,
             "mean_fg_exact_pct": mean_fg_exact,
             "mean_fg_within16_pct": mean_fg_w16,
@@ -795,8 +826,11 @@ def main() -> int:
     lines.append("")
     lines.append(
         f"**Aggregates ({len(results)} docs, {len(all_pages_ref)} pages, "
-        f"page match {summary['page_count_matches']}/{len(results)})**: "
-        f"Whole Exact={mean_exact:.2f}%, Whole <=16={mean_w16:.2f}%, Whole SSIM={mean_ssim:.4f}, "
+        f"page match {summary['page_count_matches']}/{len(results)}, "
+        f"exact dims {exact_dim_matches}/{len(all_pages_ref)}, "
+        f"true 0-LSB pages {true_zero_lsb_pages}/{len(all_pages_ref)}, "
+        f"blank pages d4={blank_pages_docx4}/ref={blank_pages_reference})**: "
+        f"Whole Exact={mean_exact:.2f}%, Whole <=16={mean_w16:.2f}%, Whole MAE={mean_mae:.4f}, Whole SSIM={mean_ssim:.4f}, "
         f"FG Exact={mean_fg_exact:.2f}%, FG <=16={mean_fg_w16:.2f}%, "
         f"FG +/-1px={mean_fg_w16_1px:.2f}%, Ink IoU={mean_ink_iou:.4f}, FG SSIM={mean_fg_ssim:.4f}"
     )
@@ -903,6 +937,9 @@ def main() -> int:
             "dpi": args.dpi,
             "documents_count": len(doc_summaries),
             "pages_compared": len(all_pages_ref),
+            "exact_dim_matches": exact_dim_matches,
+            "dim_mismatches": dim_mismatches,
+            "true_zero_lsb_pages": true_zero_lsb_pages,
             "default_ratchet_epsilons": {
                 "max_ssim_drop": args.max_ssim_drop,
                 "max_w16_drop": args.max_w16_drop,
@@ -965,6 +1002,10 @@ def main() -> int:
                     )
     if args.strict_pages and page_mismatches > 0:
         failures.append(f"page_count_mismatches={page_mismatches} > 0 (--strict-pages)")
+    if args.strict_dims and dim_mismatches > 0:
+        failures.append(f"dim_mismatches={dim_mismatches} > 0 (--strict-dims)")
+    if args.max_dim_mismatches is not None and dim_mismatches > args.max_dim_mismatches:
+        failures.append(f"dim_mismatches={dim_mismatches} > {args.max_dim_mismatches} (--max-dim-mismatches)")
     if args.min_ssim is not None and mean_ssim < args.min_ssim:
         failures.append(f"mean_ssim={mean_ssim:.4f} < {args.min_ssim:.4f} (--min-ssim)")
     if args.min_w16 is not None and mean_w16 < args.min_w16:

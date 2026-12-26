@@ -598,8 +598,8 @@ fn main() {
         let png1 = pix1.encode_png().unwrap();
         let png2 = pix2.encode_png().unwrap();
         e2e_png_ms.push(tr.elapsed().as_secs_f64() * 1000.0);
-        assert_eq!((pix1.width, pix1.height), (1240, 1754));
-        assert_eq!((pix2.width, pix2.height), (1240, 1754));
+        assert_eq!((pix1.width, pix1.height), (1241, 1754));
+        assert_eq!((pix2.width, pix2.height), (1241, 1754));
 
         let tp = Instant::now();
         let pdf_bytes = export_arc_pages_to_pdf(&laid.pages, &fonts, &pdf_opts).unwrap();

@@ -11,8 +11,8 @@ use docx4_drawing::{DrawingScene, TextboxVAnchor};
 use docx4_fields::FieldEvalContext;
 use docx4_image::DecodedImage;
 use docx4_model::{
-    parse_block, Block, CommentsStory, DrawingSpec, HeaderFooterSlot, HeaderFooterStory,
-    InlineNode, ModelBorderEdge, NotesStory, Paragraph, Run, RunItem, SectPr,
+    parse_block, Block, CommentsStory, DrawingSpec, InlineNode, ModelBorderEdge, NotesStory,
+    Paragraph, Run, RunItem, SectPr,
 };
 use docx4_omml::{LaidOutMath, MathMetricsOracle, MathPrimitive};
 use docx4_style::{BorderSpec, ResolvedParagraphStyle, StyleSheet};
@@ -816,35 +816,6 @@ pub(crate) fn detect_heading_outline_level(p: &Paragraph) -> Option<u8> {
         }
     }
     None
-}
-
-pub(crate) fn select_header_or_footer<'a>(
-    sect: &SectPr,
-    page_idx: usize,
-    want_footer: bool,
-    even_and_odd: bool,
-    map: &'a HashMap<String, HeaderFooterStory>,
-) -> Option<&'a HeaderFooterStory> {
-    let target_slot = if page_idx == 0 && sect.title_pg {
-        HeaderFooterSlot::First
-    } else if even_and_odd && (page_idx % 2 == 1) {
-        HeaderFooterSlot::Even
-    } else {
-        HeaderFooterSlot::Default
-    };
-
-    let find_slot = |slot: HeaderFooterSlot| -> Option<&'a HeaderFooterStory> {
-        for r in &sect.header_footer_refs {
-            if r.is_footer == want_footer && r.slot == slot {
-                if let Some(story) = map.get(&r.rel_id) {
-                    return Some(story);
-                }
-            }
-        }
-        None
-    };
-
-    find_slot(target_slot).or_else(|| find_slot(HeaderFooterSlot::Default))
 }
 
 #[allow(clippy::too_many_arguments)]

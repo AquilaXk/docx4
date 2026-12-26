@@ -34,6 +34,7 @@ pub struct SelectionHighlightRect {
 pub(crate) struct PageBoundaryCheckpoint {
     pub(crate) start_block_idx: usize,
     pub(crate) sect_idx: u16,
+    pub(crate) section_local_page_idx: usize,
     pub(crate) num_eval: NumberingEvaluator,
     pub(crate) seq_counters: BTreeMap<String, i32>,
     pub(crate) at_auto_wrap: bool,
@@ -206,6 +207,12 @@ pub(crate) fn partition_document_sections(doc: &WordDocument) -> (Vec<SectPr>, V
             }
         }
         block_sect_idx[idx] = cur_idx;
+    }
+    let num_sects = rev_sects.len();
+    rev_sects.reverse();
+    let max_idx = (num_sects - 1) as u16;
+    for slot in &mut block_sect_idx {
+        *slot = max_idx - *slot;
     }
     (rev_sects, block_sect_idx)
 }
@@ -686,12 +693,15 @@ impl LayoutEngine {
     pub(crate) fn prepare_page_chrome(
         &self,
         page_idx: usize,
-        sect: &SectPr,
+        sections: &[SectPr],
+        sect_idx: usize,
+        section_local_page_idx: usize,
         styles: &StyleSheet,
         fonts: &dyn FontMetricsProvider,
         stories: &MultiStoryContext,
         field_ctx: &mut FieldEvalContext,
     ) -> (PageDisplayList, Twip, Twip, FieldDirtyMask) {
+        let sect = &sections[sect_idx.min(sections.len().saturating_sub(1))];
         field_ctx.current_page_1based = (page_idx + 1) as u32;
         let mut page = new_blank_page(page_idx, sect);
         let gutter_spec = crate::header_footer_layout::parse_section_gutter_spec(sect, false);
@@ -706,9 +716,10 @@ impl LayoutEngine {
         let mut eff_bottom = Twip((sect.page_height.0 - margins.bottom.0).max(eff_top.0 + 720));
         let mut chrome_dirty = FieldDirtyMask::empty();
 
-        if let Some(hdr) = select_header_or_footer(
-            sect,
-            page_idx,
+        if let Some(hdr) = crate::header_footer_layout::resolve_inherited_header_footer(
+            sections,
+            sect_idx,
+            section_local_page_idx,
             false,
             stories.even_and_odd_headers,
             &stories.headers_by_rel,
@@ -757,9 +768,10 @@ impl LayoutEngine {
             }
         }
 
-        if let Some(ftr) = select_header_or_footer(
-            sect,
-            page_idx,
+        if let Some(ftr) = crate::header_footer_layout::resolve_inherited_header_footer(
+            sections,
+            sect_idx,
+            section_local_page_idx,
             true,
             stories.even_and_odd_headers,
             &stories.footers_by_rel,

@@ -90,6 +90,7 @@ fn build_initial_checkpoint(
     Arc::new(PageBoundaryCheckpoint {
         start_block_idx: 0,
         sect_idx,
+        section_local_page_idx: 0,
         num_eval: num_eval.clone(),
         seq_counters: seq_counters.clone(),
         at_auto_wrap: false,
@@ -169,6 +170,7 @@ impl LayoutEngine {
         let mut checkpoints: Vec<Option<Arc<PageBoundaryCheckpoint>>>;
         let start_b_idx: usize;
         let mut active_sect_idx: u16;
+        let mut section_local_page_idx: usize;
         let mut num_eval: NumberingEvaluator;
         #[allow(unused_assignments)]
         let mut at_auto_wrap: bool;
@@ -182,6 +184,7 @@ impl LayoutEngine {
             checkpoints.extend_from_slice(&prev_ckpts[..r_page]);
             start_b_idx = ckpt.start_block_idx;
             active_sect_idx = ckpt.sect_idx;
+            section_local_page_idx = ckpt.section_local_page_idx;
             num_eval = ckpt.num_eval.clone();
             live_fctx.seq_counters = ckpt.seq_counters.clone();
             at_auto_wrap = ckpt.at_auto_wrap;
@@ -192,6 +195,7 @@ impl LayoutEngine {
             checkpoints = Vec::new();
             start_b_idx = 0;
             active_sect_idx = resolve_initial_sect_idx(block_sect_idx);
+            section_local_page_idx = 0;
             num_eval = NumberingEvaluator::new();
             at_auto_wrap = false;
             start_page_idx = 0;
@@ -204,7 +208,9 @@ impl LayoutEngine {
 
         let (mut cur_page, mut body_top, mut body_bottom, hdr_dirty) = self.prepare_page_chrome(
             start_page_idx,
-            &sections[active_sect_idx as usize],
+            sections,
+            active_sect_idx as usize,
+            section_local_page_idx,
             styles,
             fonts,
             stories,
@@ -315,6 +321,7 @@ impl LayoutEngine {
                                         (pck.start_block_idx as isize) + block_delta;
                                     if shifted_start == (ck.start_block_idx as isize)
                                         && pck.sect_idx == ck.sect_idx
+                                        && pck.section_local_page_idx == ck.section_local_page_idx
                                         && pck.num_eval == ck.num_eval
                                         && pck.seq_counters == ck.seq_counters
                                         && pck.at_auto_wrap == ck.at_auto_wrap
@@ -361,6 +368,11 @@ impl LayoutEngine {
 
                 let sect_changed = active_sect_idx != next_sect_i;
                 active_sect_idx = next_sect_i;
+                if sect_changed {
+                    section_local_page_idx = 0;
+                } else {
+                    section_local_page_idx += 1;
+                }
                 if let Some(lnt) = &sections[active_sect_idx as usize].ln_num_type {
                     if lnt.restart == "newPage" || (sect_changed && lnt.restart == "newSection") {
                         page_line_num_counter = lnt.start.max(1) as usize;
@@ -372,7 +384,9 @@ impl LayoutEngine {
                 live_fctx.current_page_1based = (new_p_idx + 1) as u32;
                 let (np, nt, nb, hd) = self.prepare_page_chrome(
                     new_p_idx,
-                    &sections[active_sect_idx as usize],
+                    sections,
+                    active_sect_idx as usize,
+                    section_local_page_idx,
                     styles,
                     fonts,
                     stories,
@@ -521,6 +535,7 @@ impl LayoutEngine {
                                 Some(PageBoundaryCheckpoint {
                                     start_block_idx: b_idx,
                                     sect_idx: active_sect_idx,
+                                    section_local_page_idx: section_local_page_idx + 1,
                                     num_eval: num_eval_before.clone(),
                                     seq_counters: seq_before.clone(),
                                     at_auto_wrap: false,
@@ -621,6 +636,7 @@ impl LayoutEngine {
                                     Some(PageBoundaryCheckpoint {
                                         start_block_idx: b_idx,
                                         sect_idx: active_sect_idx,
+                                        section_local_page_idx: section_local_page_idx + 1,
                                         num_eval: num_eval_before.clone(),
                                         seq_counters: seq_before.clone(),
                                         at_auto_wrap: true,
@@ -686,6 +702,7 @@ impl LayoutEngine {
                                     Some(PageBoundaryCheckpoint {
                                         start_block_idx: b_idx,
                                         sect_idx: active_sect_idx,
+                                        section_local_page_idx: section_local_page_idx + 1,
                                         num_eval: num_eval_before.clone(),
                                         seq_counters: seq_before.clone(),
                                         at_auto_wrap: true,
@@ -832,6 +849,7 @@ impl LayoutEngine {
                                 Some(PageBoundaryCheckpoint {
                                     start_block_idx: b_idx + 1,
                                     sect_idx: active_sect_idx,
+                                    section_local_page_idx: section_local_page_idx + 1,
                                     num_eval: num_eval.clone(),
                                     seq_counters: live_fctx.seq_counters.clone(),
                                     at_auto_wrap: false,
@@ -849,7 +867,9 @@ impl LayoutEngine {
                     prev_contextual = layout.p_style.contextual_spacing;
 
                     if p.props.sect_pr.is_some() {
-                        let next_sect_i = block_sect_idx.get(b_idx + 1).copied().unwrap_or(0);
+                        let last_sect = sections.len().saturating_sub(1) as u16;
+                        let next_sect_i =
+                            block_sect_idx.get(b_idx + 1).copied().unwrap_or(last_sect);
                         let next_sect = &sections[next_sect_i as usize];
                         if next_sect.break_kind == SectionBreakKind::Continuous {
                             let sep_xs =
@@ -882,6 +902,11 @@ impl LayoutEngine {
                             let ck = Some(PageBoundaryCheckpoint {
                                 start_block_idx: b_idx + 1,
                                 sect_idx: next_sect_i,
+                                section_local_page_idx: if next_sect_i != active_sect_idx {
+                                    0
+                                } else {
+                                    section_local_page_idx + 1
+                                },
                                 num_eval: num_eval.clone(),
                                 seq_counters: live_fctx.seq_counters.clone(),
                                 at_auto_wrap: false,
@@ -995,6 +1020,7 @@ impl LayoutEngine {
                                     Some(PageBoundaryCheckpoint {
                                         start_block_idx: b_idx,
                                         sect_idx: active_sect_idx,
+                                        section_local_page_idx: section_local_page_idx + 1,
                                         num_eval: num_eval_before.clone(),
                                         seq_counters: seq_before.clone(),
                                         at_auto_wrap: true,
@@ -1255,7 +1281,7 @@ impl LayoutEngine {
                 body_left,
                 body_width,
                 body_bottom,
-                reserved_footnote_h.max(360),
+                reserved_footnote_h.max(300),
                 self.compat_mode,
             );
             page_footnotes.clear();

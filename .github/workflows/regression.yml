@@ -34,9 +34,36 @@ jobs:
             libreoffice-writer poppler-utils \
             fonts-liberation fonts-dejavu-core fonts-noto-cjk
           # Register pinned repo assets/fonts (Carlito v1.103, Caladea v1.002, LiberationSerif v2.1.5)
-          # ahead of distro fonts so soffice and docx4 share identical metric tables across OSes.
-          sudo mkdir -p /usr/local/share/fonts/docx4
+          # ahead of distro fonts with explicit fontconfig family aliases so soffice and docx4
+          # resolve metric-compatible font families consistently across macOS and Linux.
+          sudo mkdir -p /usr/local/share/fonts/docx4 /etc/fonts/conf.d
           sudo cp assets/fonts/*.ttf /usr/local/share/fonts/docx4/
+          sudo tee /etc/fonts/conf.d/09-docx4-metric-aliases.conf >/dev/null <<'EOF'
+          <?xml version="1.0"?>
+          <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+          <fontconfig>
+            <alias>
+              <family>Calibri</family>
+              <prefer><family>Carlito</family></prefer>
+            </alias>
+            <alias>
+              <family>Cambria</family>
+              <prefer><family>Caladea</family></prefer>
+            </alias>
+            <alias>
+              <family>Times New Roman</family>
+              <prefer><family>Liberation Serif</family></prefer>
+            </alias>
+            <alias>
+              <family>Arial</family>
+              <prefer><family>Liberation Sans</family></prefer>
+            </alias>
+            <alias>
+              <family>Courier New</family>
+              <prefer><family>Liberation Mono</family></prefer>
+            </alias>
+          </fontconfig>
+          EOF
           sudo fc-cache -f
           fc-match -f "%{file}: %{family} %{style}\n" "Calibri" || true
           fc-match -f "%{file}: %{family} %{style}\n" "Cambria" || true
@@ -69,6 +96,7 @@ jobs:
             --workers 4 \
             --out-dir target/visual-regression \
             --strict-pages \
+            --max-dim-mismatches 5 \
             --baseline docs/visual-baseline.json \
             --baseline-profile linux \
             --max-ssim-drop 0.015 \

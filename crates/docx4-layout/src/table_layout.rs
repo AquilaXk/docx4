@@ -7,7 +7,10 @@ use std::collections::{BTreeMap, HashMap};
 use crate::*;
 use docx4_fields::FieldEvalContext;
 use docx4_model::{Block, CellVAlign, ModelBorderEdge, Table, VMergeState};
-use docx4_style::{resolve_tc_border_conflict, BorderSpec, StyleSheet};
+use docx4_style::{
+    resolve_tc_border_conflict, solve_table_cell_regions, BorderSpec, StyleSheet, TableCellContext,
+    TableGridPosition, TblLookMask,
+};
 use docx4_units::{FieldDirtyMask, Twip};
 
 use crate::engine_cache::*;
@@ -63,6 +66,27 @@ pub(crate) struct ShapedTable {
     pub(crate) indent_left: Twip,
     pub(crate) rows: Vec<ShapedMergedRow>,
     pub(crate) dirty_mask: FieldDirtyMask,
+}
+
+fn parse_raw_grid_cols_with_omitted(table: &Table, n_cols: usize) -> Option<Vec<Option<Twip>>> {
+    let raw = table.tbl_grid_raw.as_ref()?;
+    let cols: Vec<Option<Twip>> = raw
+        .child_elements()
+        .filter(|c| c.qname == "w:gridCol" || c.local_name() == "gridCol")
+        .map(|gc| {
+            gc.attr("w:w")
+                .or_else(|| gc.attr("w"))
+                .and_then(|v| v.trim().parse::<i32>().ok())
+                .filter(|&w| w > 0)
+                .map(Twip)
+        })
+        .collect();
+    if cols.len() == n_cols && cols.iter().any(|c| c.is_some()) && cols.iter().any(|c| c.is_none())
+    {
+        Some(cols)
+    } else {
+        None
+    }
 }
 
 pub(crate) fn resolve_cell_edge_candidate(
@@ -170,6 +194,37 @@ pub(crate) fn layout_table_with_merges_depth(
 
     let col_widths = if table.tbl_grid.len() == n_cols {
         table.tbl_grid.clone()
+    } else if let Some(partial_grid) = parse_raw_grid_cols_with_omitted(table, n_cols) {
+        // ECMA-376: when w:tblGrid declares all columns with some omitted w:gridCol/@w:w,
+        // preserve explicit grid widths and size omitted columns minimally from content.
+        let mut out_w = Vec::with_capacity(n_cols);
+        for (c_idx, gw) in partial_grid.into_iter().enumerate() {
+            if let Some(w) = gw {
+                out_w.push(w);
+            } else {
+                let mut content_w = 0i32;
+                for row in &table.rows {
+                    let mut cur = 0usize;
+                    for cell in &row.cells {
+                        let span = (cell.grid_span as usize).max(1);
+                        if span == 1 && cur == c_idx {
+                            for cb in &cell.blocks {
+                                if let Block::Paragraph(cp) = cb {
+                                    let txt = cp.plain_text();
+                                    if !txt.trim().is_empty() {
+                                        content_w =
+                                            content_w.max((txt.chars().count() as i32) * 110 + 216);
+                                    }
+                                }
+                            }
+                        }
+                        cur += span;
+                    }
+                }
+                out_w.push(Twip(content_w.max(20)));
+            }
+        }
+        out_w
     } else {
         let mut af_metrics = Vec::new();
         for row in &table.rows {
@@ -269,6 +324,15 @@ pub(crate) fn layout_table_with_merges_depth(
         .unwrap_or(Twip(108));
 
     let n_rows = table.rows.len();
+    let tbl_look = table
+        .tbl_pr
+        .as_ref()
+        .and_then(|pr| {
+            pr.child_elements()
+                .find(|c| c.qname == "w:tblLook" || c.local_name() == "tblLook")
+        })
+        .map(TblLookMask::parse_xml_element)
+        .unwrap_or(TblLookMask::WORD_DEFAULT);
     let mut dirty = FieldDirtyMask::empty();
     let mut rows_out = Vec::with_capacity(n_rows);
 
@@ -296,6 +360,16 @@ pub(crate) fn layout_table_with_merges_depth(
             let mut items_in_cell = Vec::new();
             let mut text_h = 0i32;
 
+            let active_regions = solve_table_cell_regions(
+                tbl_look,
+                TableGridPosition::new(r_idx, col_cursor, n_rows, n_cols),
+            )
+            .to_ordered_vec();
+            let cell_table_ctx = tp.style_id.as_deref().map(|sid| TableCellContext {
+                table_style_id: Some(sid),
+                active_regions: &active_regions,
+            });
+
             if cell.v_merge != Some(VMergeState::Continue) {
                 let mut prev_cell_after = Twip::ZERO;
                 let mut prev_cell_ctx = false;
@@ -303,7 +377,7 @@ pub(crate) fn layout_table_with_merges_depth(
                 for (cb_idx, cb) in cell.blocks.iter().enumerate() {
                     match cb {
                         Block::Paragraph(cp) => {
-                            let pl = layout_paragraph_full(
+                            let pl = layout_paragraph_full_with_table_ctx(
                                 cp,
                                 styles,
                                 fonts,
@@ -314,6 +388,8 @@ pub(crate) fn layout_table_with_merges_depth(
                                 None,
                                 visual_assets,
                                 field_ctx,
+                                cell_table_ctx,
+                                cell.shading_fill_hex.as_deref(),
                             );
                             if cb_idx > 0 {
                                 let gap = crate::table_split_engine::compute_cell_paragraph_gap(

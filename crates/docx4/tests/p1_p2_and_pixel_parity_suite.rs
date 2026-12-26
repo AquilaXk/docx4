@@ -433,8 +433,12 @@ fn uncached_direct_raster_determinism_check(
     fonts: &TrueTypeFontRegistry,
 ) -> RgbaPixmap {
     use docx4_layout::FontMetricsProvider;
-    let w_px = page.width_twip.to_px_i32(dpi).max(1) as u32;
-    let h_px = page.height_twip.to_px_i32(dpi).max(1) as u32;
+    let w_px = ((page.width_twip.0.max(1) as u64) * (dpi.max(1) as u64))
+        .div_ceil(1440)
+        .max(1) as u32;
+    let h_px = ((page.height_twip.0.max(1) as u64) * (dpi.max(1) as u64))
+        .div_ceil(1440)
+        .max(1) as u32;
     let mut oracle = RgbaPixmap::new_solid(w_px, h_px, [255, 255, 255, 255]);
 
     for cmd in &page.commands {

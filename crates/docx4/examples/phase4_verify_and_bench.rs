@@ -645,7 +645,7 @@ fn main() {
         let tr_cold = Instant::now();
         let pix_cold = renderer.render_page(&laid.pages[0], 150, &fonts);
         render_cold_ms_runs.push(tr_cold.elapsed().as_secs_f64() * 1000.0);
-        assert_eq!((pix_cold.width, pix_cold.height), (1240, 1754));
+        assert_eq!((pix_cold.width, pix_cold.height), (1241, 1754));
 
         let tr_warm = Instant::now();
         let pix_warm = renderer.render_page(&laid.pages[0], 150, &fonts);

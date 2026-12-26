@@ -15,7 +15,7 @@ use docx4_model::{
 };
 use docx4_numbering::ResolvedListMarker;
 use docx4_omml::{layout_math_expr, parse_omath_expr, parse_omath_para, MathJustification};
-use docx4_style::{ResolvedParagraphStyle, ResolvedRunStyle, StyleSheet};
+use docx4_style::{ResolvedParagraphStyle, ResolvedRunStyle, StyleSheet, TableCellContext};
 use docx4_units::{FieldDirtyMask, HalfPt, Twip};
 
 use crate::engine_cache::*;
@@ -187,6 +187,18 @@ pub fn layout_paragraph_ex(
     )
 }
 
+fn is_dark_hex_fill(hex: &str) -> bool {
+    let h = hex.trim_start_matches('#');
+    if h.len() < 6 {
+        return false;
+    }
+    let r = u8::from_str_radix(&h[0..2], 16).unwrap_or(255) as u32;
+    let g = u8::from_str_radix(&h[2..4], 16).unwrap_or(255) as u32;
+    let b = u8::from_str_radix(&h[4..6], 16).unwrap_or(255) as u32;
+    let luma = (77 * r + 150 * g + 29 * b) >> 8;
+    luma < 100
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn layout_paragraph_full(
     para: &Paragraph,
@@ -200,7 +212,39 @@ pub(crate) fn layout_paragraph_full(
     visual_assets: VisualAssets<'_>,
     field_ctx: &mut FieldEvalContext,
 ) -> CachedParagraphLayout {
-    let mut p_style = styles.resolve_paragraph(&para.props, None);
+    layout_paragraph_full_with_table_ctx(
+        para,
+        styles,
+        fonts,
+        avail_width,
+        doc_grid_pitch,
+        compat_mode,
+        markup_mode,
+        list_marker,
+        visual_assets,
+        field_ctx,
+        None,
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn layout_paragraph_full_with_table_ctx(
+    para: &Paragraph,
+    styles: &StyleSheet,
+    fonts: &dyn FontMetricsProvider,
+    avail_width: Twip,
+    doc_grid_pitch: Option<Twip>,
+    compat_mode: CompatibilityMode,
+    markup_mode: MarkupViewMode,
+    list_marker: Option<&ResolvedListMarker>,
+    visual_assets: VisualAssets<'_>,
+    field_ctx: &mut FieldEvalContext,
+    table_ctx: Option<TableCellContext<'_>>,
+    cell_fill_hex: Option<&str>,
+) -> CachedParagraphLayout {
+    let mut p_style = styles.resolve_paragraph(&para.props, table_ctx);
+    let cell_has_dark_fill = cell_fill_hex.map(is_dark_hex_fill).unwrap_or(false);
     apply_list_marker_indents(&para.props, &mut p_style, list_marker);
 
     struct Atom {
@@ -324,7 +368,14 @@ pub(crate) fn layout_paragraph_full(
                        field_dirty: &mut FieldDirtyMask,
                        byte_cursor: &mut usize,
                        field_ctx: &mut FieldEvalContext| {
-        let rs = styles.resolve_run(&para.props, &r.props, None);
+        let mut rs = styles.resolve_run(&para.props, &r.props, table_ctx);
+        if cell_has_dark_fill
+            && r.props.color_hex.is_none()
+            && r.props.theme_color.is_none()
+            && rs.color_hex.eq_ignore_ascii_case("000000")
+        {
+            rs.color_hex = "FFFFFF".to_string();
+        }
         if rs.vanish {
             return;
         }
@@ -352,7 +403,7 @@ pub(crate) fn layout_paragraph_full(
                                 *field_dirty = field_dirty.union(pf.dirty_mask);
                                 let eval_str = field_ctx.evaluate(&pf, Some(&fin.cached_buf));
                                 let sr = fin.style_run.as_ref().unwrap_or(r);
-                                let s_res = styles.resolve_run(&para.props, &sr.props, None);
+                                let s_res = styles.resolve_run(&para.props, &sr.props, table_ctx);
                                 push_text_chars(&eval_str, s_res, rev_dec, atoms, byte_cursor);
                             }
                         }
@@ -817,7 +868,8 @@ pub(crate) fn layout_paragraph_full(
                 }
             }
             InlineNode::Opaque(el) if el.local_name() == "ruby" => {
-                let rs = styles.resolve_run(&para.props, &docx4_model::RunProps::default(), None);
+                let rs =
+                    styles.resolve_run(&para.props, &docx4_model::RunProps::default(), table_ctx);
                 if let Some(rb) = crate::paragraph_layout_passes::layout_ooxml_ruby_element(
                     el, &rs, styles, fonts,
                 ) {
@@ -878,7 +930,7 @@ pub(crate) fn layout_paragraph_full(
                         _ => None,
                     })
                     .unwrap_or_default();
-                let rs = styles.resolve_run(&para.props, &sample_rpr, None);
+                let rs = styles.resolve_run(&para.props, &sample_rpr, table_ctx);
                 push_text_chars(
                     &eval_str,
                     rs,
@@ -955,7 +1007,7 @@ pub(crate) fn layout_paragraph_full(
                     .map(|r| &r.props)
                     .cloned()
                     .unwrap_or_default();
-                let rs = styles.resolve_run(&para.props, &sample_rpr, None);
+                let rs = styles.resolve_run(&para.props, &sample_rpr, table_ctx);
                 push_text_chars(
                     &eval_str,
                     rs,
@@ -977,8 +1029,11 @@ pub(crate) fn layout_paragraph_full(
                             }
                         };
                     }
-                    let def_rs =
-                        styles.resolve_run(&para.props, &docx4_model::RunProps::default(), None);
+                    let def_rs = styles.resolve_run(
+                        &para.props,
+                        &docx4_model::RunProps::default(),
+                        table_ctx,
+                    );
                     let base_ff = styles.font_for_char(&def_rs, 'x');
                     let ea_ff = styles.font_for_char(&def_rs, '한');
                     let oracle = LayoutFontMathOracle::new(fonts);
@@ -1049,8 +1104,11 @@ pub(crate) fn layout_paragraph_full(
                     if is_standalone && para.props.justification.is_none() {
                         p_style.justification = Justification::Center;
                     }
-                    let def_rs =
-                        styles.resolve_run(&para.props, &docx4_model::RunProps::default(), None);
+                    let def_rs = styles.resolve_run(
+                        &para.props,
+                        &docx4_model::RunProps::default(),
+                        table_ctx,
+                    );
                     let base_ff = styles.font_for_char(&def_rs, 'x');
                     let ea_ff = styles.font_for_char(&def_rs, '한');
                     let oracle = LayoutFontMathOracle::new(fonts);
@@ -1089,7 +1147,7 @@ pub(crate) fn layout_paragraph_full(
             }
             InlineNode::CommentRangeStart { id, .. } if show_markup => {
                 let def_rs =
-                    styles.resolve_run(&para.props, &docx4_model::RunProps::default(), None);
+                    styles.resolve_run(&para.props, &docx4_model::RunProps::default(), table_ctx);
                 let ff = styles.font_for_char(&def_rs, ' ');
                 let (asc, desc, sh) = fonts
                     .vertical_metrics(&ff, false)
@@ -1117,7 +1175,7 @@ pub(crate) fn layout_paragraph_full(
         }
     }
 
-    let def_r = styles.resolve_run(&para.props, &docx4_model::RunProps::default(), None);
+    let def_r = styles.resolve_run(&para.props, &docx4_model::RunProps::default(), table_ctx);
     let marker_metrics = list_marker.and_then(|lm| {
         if lm.text.is_empty() {
             return None;
@@ -1164,7 +1222,9 @@ pub(crate) fn layout_paragraph_full(
             .residual_children
             .iter()
             .find(|c| c.qname == "w:rPr")
-            .map(|rpr_el| styles.resolve_run(&para.props, &docx4_model::parse_r_pr(rpr_el), None))
+            .map(|rpr_el| {
+                styles.resolve_run(&para.props, &docx4_model::parse_r_pr(rpr_el), table_ctx)
+            })
             .unwrap_or_else(|| def_r.clone());
         let ff = styles.font_for_char(&empty_r, 'A');
         let (asc, _desc, sh) = fonts
@@ -1914,8 +1974,21 @@ pub(crate) fn layout_paragraph_full(
         } else {
             None
         };
+        let marker_base_off = if is_first_line && !inline_visuals.is_empty() {
+            let def_ff = styles.font_for_char(&def_r, 'A');
+            let (def_asc, _, def_sh) = fonts
+                .vertical_metrics(&def_ff, def_r.bold)
+                .scaled_vertical_twips(def_r.size_hps);
+            if baseline_off.0 > def_sh.0 * 2 {
+                def_asc
+            } else {
+                baseline_off
+            }
+        } else {
+            baseline_off
+        };
         let marker_cmd = if is_first_line {
-            build_marker_cmd_at(baseline_off, marker_override_x)
+            build_marker_cmd_at(marker_base_off, marker_override_x)
         } else {
             None
         };
@@ -1930,6 +2003,7 @@ pub(crate) fn layout_paragraph_full(
             &clusters,
             &inline_visuals,
             marker_cmd.as_ref(),
+            fonts,
             &mut inline_math_boxes,
             &mut inline_vector_scenes,
             &mut inline_charts,

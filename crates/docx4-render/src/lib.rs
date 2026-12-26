@@ -114,6 +114,16 @@ use docx4_units::{DashPatternBits, HalfPt, PointTwip, Twip};
 
 use crate::tile_pool::{parse_colr_cpal_for_font, ColrCpalPair, ColrFontKey};
 
+/// Converts a page canvas dimension in Twips to pixels using ceiling rounding
+/// (`ceil(twip * dpi / 1440)`), matching ISO 32000 PDF rasterizer canvas bounds.
+#[inline]
+pub(crate) fn page_dim_twip_to_px(twip: Twip, dpi: u32) -> u32 {
+    if twip.0 <= 0 {
+        return 1;
+    }
+    ((((twip.0 as i64) * (dpi as i64) + 1439) / 1440).max(1)) as u32
+}
+
 #[derive(Debug, Clone)]
 pub struct RgbaPixmap {
     pub width: u32,
@@ -850,8 +860,8 @@ impl PagePixelRenderer {
         dpi: u32,
         fonts: &TrueTypeFontRegistry,
     ) -> RgbaPixmap {
-        let width_px = page.width_twip.to_px_i32(dpi).max(1) as u32;
-        let height_px = page.height_twip.to_px_i32(dpi).max(1) as u32;
+        let width_px = page_dim_twip_to_px(page.width_twip, dpi);
+        let height_px = page_dim_twip_to_px(page.height_twip, dpi);
         if prev_pixmap.width != width_px || prev_pixmap.height != height_px {
             return self.render_page(page, dpi, fonts);
         }
@@ -1080,8 +1090,8 @@ impl PagePixelRenderer {
         dpi: u32,
         fonts: &TrueTypeFontRegistry,
     ) -> RgbaPixmap {
-        let width_px = page.width_twip.to_px_i32(dpi).max(1) as u32;
-        let height_px = page.height_twip.to_px_i32(dpi).max(1) as u32;
+        let width_px = page_dim_twip_to_px(page.width_twip, dpi);
+        let height_px = page_dim_twip_to_px(page.height_twip, dpi);
         let mut pixmap = RgbaPixmap::new_solid(width_px, height_px, [255, 255, 255, 255]);
 
         for cmd in &page.commands {
@@ -1585,7 +1595,7 @@ mod tests {
     use docx4_style::StyleSheet;
 
     #[test]
-    fn renders_a4_page_at_150_dpi_to_exact_1240x1754_valid_png() {
+    fn renders_a4_page_at_150_dpi_to_exact_1241x1754_valid_png() {
         let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
   <w:p><w:r><w:t>docx4 Pixel Parity Test 한글 렌더링</w:t></w:r></w:p>
@@ -1599,8 +1609,10 @@ mod tests {
 
         let mut renderer = PagePixelRenderer::new();
         let pix = renderer.render_page(&pages[0], 150, &fonts);
-        assert_eq!(pix.width, 1240);
+        assert_eq!(pix.width, 1241);
         assert_eq!(pix.height, 1754);
+        assert_eq!(page_dim_twip_to_px(Twip(12240), 150), 1275);
+        assert_eq!(page_dim_twip_to_px(Twip(15840), 150), 1650);
         let non_white = pix
             .pixels
             .as_chunks::<4>()

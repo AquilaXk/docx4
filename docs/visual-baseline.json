@@ -3,6 +3,9 @@
   "dpi": 150,
   "documents_count": 52,
   "pages_compared": 68,
+  "exact_dim_matches": 63,
+  "dim_mismatches": 5,
+  "true_zero_lsb_pages": 0,
   "default_ratchet_epsilons": {
     "max_ssim_drop": 0.015,
     "max_w16_drop": 0.5,
@@ -870,20 +873,21 @@
     },
     "macos": {
       "aggregates": {
-        "mean_exact_match_pct": 98.731,
-        "mean_within16_pct": 98.961,
+        "mean_exact_match_pct": 98.73,
+        "mean_within16_pct": 98.96,
+        "mean_mae": 1.2799,
         "mean_ssim": 0.9651,
-        "mean_fg_exact_pct": 13.82,
-        "mean_fg_within16_pct": 23.86,
-        "mean_fg_within16_1px_pct": 37.482,
-        "mean_fg_ssim": 0.3812,
-        "mean_ink_iou": 0.4044
+        "mean_fg_exact_pct": 14.176,
+        "mean_fg_within16_pct": 24.482,
+        "mean_fg_within16_1px_pct": 38.422,
+        "mean_fg_ssim": 0.3914,
+        "mean_ink_iou": 0.4181
       },
       "documents": {
         "tests/corpus/poi_word_samples/61745.docx": {
           "pages": 1,
           "ssim": 0.7968,
-          "within16_pct": 92.232,
+          "within16_pct": 92.238,
           "fg_within16_pct": 51.417,
           "fg_within16_1px_pct": 57.011,
           "ink_iou": 0.5868
@@ -891,7 +895,7 @@
         "tests/corpus/poi_word_samples/chartex.docx": {
           "pages": 3,
           "ssim": 0.8166,
-          "within16_pct": 93.355,
+          "within16_pct": 93.36,
           "fg_within16_pct": 19.45,
           "fg_within16_1px_pct": 22.488,
           "ink_iou": 0.2835
@@ -1010,11 +1014,11 @@
         },
         "tests/corpus/poi_word_samples/TestTableCellAlign.docx": {
           "pages": 1,
-          "ssim": 0.9829,
-          "within16_pct": 99.745,
-          "fg_within16_pct": 26.179,
-          "fg_within16_1px_pct": 58.092,
-          "ink_iou": 0.3327
+          "ssim": 0.9824,
+          "within16_pct": 99.736,
+          "fg_within16_pct": 25.323,
+          "fg_within16_1px_pct": 55.412,
+          "ink_iou": 0.3049
         },
         "tests/corpus/poi_word_samples/WithTabs.docx": {
           "pages": 1,
@@ -1058,11 +1062,11 @@
         },
         "tests/corpus/apache_poi_doc/52420.doc": {
           "pages": 1,
-          "ssim": 0.6214,
-          "within16_pct": 94.286,
-          "fg_within16_pct": 6.035,
-          "fg_within16_1px_pct": 12.463,
-          "ink_iou": 0.1023
+          "ssim": 0.6213,
+          "within16_pct": 94.297,
+          "fg_within16_pct": 6.07,
+          "fg_within16_1px_pct": 12.505,
+          "ink_iou": 0.1032
         },
         "tests/corpus/apache_poi_doc/56880.doc": {
           "pages": 1,
@@ -1210,19 +1214,19 @@
         },
         "tests/corpus/word_real_samples/spec_hdr-header-footer.docx": {
           "pages": 2,
-          "ssim": 0.9964,
-          "within16_pct": 99.882,
-          "fg_within16_pct": 47.586,
-          "fg_within16_1px_pct": 51.535,
-          "ink_iou": 0.6825
+          "ssim": 0.9999,
+          "within16_pct": 99.911,
+          "fg_within16_pct": 60.258,
+          "fg_within16_1px_pct": 66.133,
+          "ink_iou": 0.9259
         },
         "tests/corpus/word_real_samples/spec_sct-first-page-hdrftr.docx": {
           "pages": 6,
-          "ssim": 0.9926,
-          "within16_pct": 99.798,
-          "fg_within16_pct": 10.908,
-          "fg_within16_1px_pct": 19.241,
-          "ink_iou": 0.2013
+          "ssim": 0.9918,
+          "within16_pct": 99.777,
+          "fg_within16_pct": 13.877,
+          "fg_within16_1px_pct": 25.464,
+          "ink_iou": 0.2796
         },
         "tests/corpus/word_real_samples/spec_doc-odd-even-hdrs.docx": {
           "pages": 2,
@@ -1298,5 +1302,10 @@
         }
       }
     }
+  },
+  "last_regression_override": {
+    "profile": "macos",
+    "reason": "Apply ECMA-376 TableGrid w:pPr line=240 in table cells (spec-correct on Linux FreeType; exposes pre-existing -4.6px macOS CoreText hhea offset on TestTableCellAlign.docx while lifting spec_hdr-header-footer +0.243 IoU, spec_sct-first-page-hdrftr +0.078 IoU, blank pages 1->0, exact dims 43/68->63/68)",
+    "violations_count": 7
   }
 }

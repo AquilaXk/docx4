@@ -24,6 +24,7 @@ pub(crate) fn prebuild_coalesced_line_commands(
     clusters: &[PositionedCluster],
     inline_visuals: &[(Twip, InlineVisualPayload)],
     list_marker_cmd: Option<&DrawCmd>,
+    fonts: &dyn FontMetricsProvider,
     inline_math_out: &mut Vec<(Twip, Twip, Arc<LaidOutMath>)>,
     inline_scenes_out: &mut Vec<(Twip, Twip, Arc<DrawingScene>, Vec<PlacedLineRef>)>,
     inline_charts_out: &mut Vec<(Twip, Twip, Arc<CompiledChart>)>,
@@ -131,13 +132,20 @@ pub(crate) fn prebuild_coalesced_line_commands(
         let base_y = baseline_off + cl.baseline_shift_twip;
 
         if !cl.text.trim().is_empty() {
+            let natural_adv_of = |c: &PositionedCluster| -> Twip {
+                let mut iter = c.text.chars();
+                if let (Some(ch), None) = (iter.next(), iter.next()) {
+                    fonts.char_advance_styled_twip(&c.font_family, c.bold, c.italic, ch, c.size_hps)
+                } else {
+                    c.advance_twip
+                }
+            };
             let mut merged_text = cl.text.clone();
-            let mut expected_next_x = cl.x_twip + cl.advance_twip;
             let mut scan = idx + 1;
+            let mut cur_cl = cl;
             while scan < clusters.len() {
                 let nxt = &clusters[scan];
                 if nxt.text.trim().is_empty()
-                    || nxt.x_twip != expected_next_x
                     || nxt.size_hps != cl.size_hps
                     || nxt.bold != cl.bold
                     || nxt.italic != cl.italic
@@ -147,8 +155,13 @@ pub(crate) fn prebuild_coalesced_line_commands(
                 {
                     break;
                 }
+                let expected_adv = natural_adv_of(cur_cl);
+                if cur_cl.advance_twip != expected_adv || nxt.x_twip != cur_cl.x_twip + expected_adv
+                {
+                    break;
+                }
                 merged_text.push_str(&nxt.text);
-                expected_next_x = nxt.x_twip + nxt.advance_twip;
+                cur_cl = nxt;
                 scan += 1;
             }
             cmds.push(DrawCmd::DrawGlyphCluster {

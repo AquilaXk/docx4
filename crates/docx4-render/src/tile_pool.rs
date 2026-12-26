@@ -13,7 +13,10 @@ use docx4_ttf::TrueTypeFont;
 use docx4_units::{HalfPt, PointTwip};
 
 use crate::dirty_bitboard::DirtyTileBitboard;
-use crate::{parse_hex_rgb, rasterize_ttf_glyph, PagePixelRenderer, PlacedMetafile, RgbaPixmap};
+use crate::{
+    page_dim_twip_to_px, parse_hex_rgb, rasterize_ttf_glyph, PagePixelRenderer, PlacedMetafile,
+    RgbaPixmap,
+};
 
 pub fn render_page_parallel_tiles(
     page: &PageDisplayList,
@@ -21,8 +24,8 @@ pub fn render_page_parallel_tiles(
     fonts: &TrueTypeFontRegistry,
     tile_count: usize,
 ) -> RgbaPixmap {
-    let width_px = page.width_twip.to_px_i32(dpi).max(1) as u32;
-    let height_px = page.height_twip.to_px_i32(dpi).max(1) as u32;
+    let width_px = page_dim_twip_to_px(page.width_twip, dpi);
+    let height_px = page_dim_twip_to_px(page.height_twip, dpi);
     #[cfg(target_arch = "wasm32")]
     {
         let _ = (width_px, height_px, tile_count);
@@ -214,8 +217,8 @@ pub fn render_dirty_tiles_with_bitboard(
     fonts: &TrueTypeFontRegistry,
     worker_threads: usize,
 ) -> RgbaPixmap {
-    let width_px = page.width_twip.to_px_i32(dpi).max(1) as u32;
-    let height_px = page.height_twip.to_px_i32(dpi).max(1) as u32;
+    let width_px = page_dim_twip_to_px(page.width_twip, dpi);
+    let height_px = page_dim_twip_to_px(page.height_twip, dpi);
     if prev_pixmap.width != width_px || prev_pixmap.height != height_px {
         return render_page_parallel_tiles(page, dpi, fonts, worker_threads);
     }

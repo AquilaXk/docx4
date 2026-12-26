@@ -95,7 +95,7 @@ fn phase5_reference_renders_two_a4_pages_at_150_dpi() {
     let dump_dir = std::env::var("DOCX4_DUMP_DIR").ok().map(PathBuf::from);
     for (idx, page) in res.pages.iter().enumerate() {
         let pix = renderer.render_page(page, 150, &fonts);
-        assert_eq!(pix.width, 1240);
+        assert_eq!(pix.width, 1241);
         assert_eq!(pix.height, 1754);
         let png = pix.encode_png().expect("encode png");
         assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
