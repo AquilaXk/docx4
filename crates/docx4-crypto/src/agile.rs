@@ -5,7 +5,10 @@ use docx4_xml::{parse_xml_bytes, XmlLimits};
 
 use crate::aes::AesCipher;
 use crate::sha::HashAlgorithm;
-use crate::{b64_decode, b64_encode, ct_eq, fill_os_csprng, zeroize_bytes, CryptoError};
+use crate::{
+    b64_decode, b64_encode, ct_eq, expand_caller_entropy, fill_os_csprng, zeroize_bytes,
+    CryptoError, CryptoPolicy,
+};
 
 pub const BLK_VERIFIER_INPUT: [u8; 8] = [0xfe, 0xa7, 0xd2, 0x76, 0x3b, 0x4b, 0x9e, 0x79];
 pub const BLK_VERIFIER_VALUE: [u8; 8] = [0xd7, 0xaa, 0x0f, 0x6d, 0x30, 0x61, 0x34, 0x4e];
@@ -13,7 +16,8 @@ pub const BLK_ENCRYPTED_KEY: [u8; 8] = [0x14, 0x6e, 0x0b, 0xe7, 0xab, 0xac, 0xd0
 pub const BLK_HMAC_KEY: [u8; 8] = [0x5f, 0xb2, 0xad, 0x01, 0x0c, 0xb9, 0xe1, 0xf6];
 pub const BLK_HMAC_VALUE: [u8; 8] = [0xa0, 0x67, 0x7f, 0x02, 0xb2, 0x2c, 0x84, 0x33];
 
-const MAX_AGILE_SPIN_COUNT: u32 = 10_000_000;
+/// Default upper bound on Agile `spinCount` when no stricter [`CryptoPolicy`] is supplied.
+pub const DEFAULT_MAX_AGILE_SPIN_COUNT: u32 = 10_000_000;
 const MAX_ADJUST_BYTES: usize = 128;
 
 #[derive(Debug, Clone)]
@@ -72,9 +76,18 @@ impl AgileEncryptParams {
     }
 
     pub fn generate_random_with_spins(spin_count: u32) -> Result<Self, CryptoError> {
-        if spin_count == 0 || spin_count > MAX_AGILE_SPIN_COUNT {
+        Self::generate_random_with_policy(spin_count, &CryptoPolicy::default())
+    }
+
+    /// Generates Agile encryption parameters using OS/host CSPRNG entropy,
+    /// enforcing `policy.max_agile_spin_count`.
+    pub fn generate_random_with_policy(
+        spin_count: u32,
+        policy: &CryptoPolicy,
+    ) -> Result<Self, CryptoError> {
+        if spin_count == 0 || spin_count > policy.max_agile_spin_count {
             return Err(CryptoError::MalformedDescriptor(
-                "Agile spinCount must be within 1..=10_000_000",
+                "Agile spinCount exceeds configured policy ceiling or is zero",
             ));
         }
         let mut key_data_salt = [0u8; 16];
@@ -87,6 +100,46 @@ impl AgileEncryptParams {
         fill_os_csprng(&mut secret_key)?;
         fill_os_csprng(&mut verifier_seed)?;
         fill_os_csprng(&mut hmac_key_plain)?;
+        Ok(Self {
+            spin_count,
+            key_bits: 256,
+            hash_alg: HashAlgorithm::Sha512,
+            key_data_salt,
+            pw_salt,
+            secret_key,
+            verifier_seed,
+            hmac_key_plain,
+        })
+    }
+
+    /// Builds Agile encryption parameters directly from caller-supplied entropy
+    /// (`>= 32` non-zero bytes), without touching any OS or global RNG state.
+    pub fn from_entropy(spin_count: u32, entropy: &[u8]) -> Result<Self, CryptoError> {
+        Self::from_entropy_with_policy(spin_count, entropy, &CryptoPolicy::default())
+    }
+
+    /// Builds Agile encryption parameters from caller-supplied entropy
+    /// (`>= 32` non-zero bytes), enforcing `policy.max_agile_spin_count`.
+    pub fn from_entropy_with_policy(
+        spin_count: u32,
+        entropy: &[u8],
+        policy: &CryptoPolicy,
+    ) -> Result<Self, CryptoError> {
+        if spin_count == 0 || spin_count > policy.max_agile_spin_count {
+            return Err(CryptoError::MalformedDescriptor(
+                "Agile spinCount exceeds configured policy ceiling or is zero",
+            ));
+        }
+        let mut key_data_salt = [0u8; 16];
+        let mut pw_salt = [0u8; 16];
+        let mut secret_key = vec![0u8; 32];
+        let mut verifier_seed = [0u8; 16];
+        let mut hmac_key_plain = vec![0u8; 64];
+        expand_caller_entropy(entropy, b"docx4-agile-kd-salt", &mut key_data_salt)?;
+        expand_caller_entropy(entropy, b"docx4-agile-pw-salt", &mut pw_salt)?;
+        expand_caller_entropy(entropy, b"docx4-agile-secret-key", &mut secret_key)?;
+        expand_caller_entropy(entropy, b"docx4-agile-verifier", &mut verifier_seed)?;
+        expand_caller_entropy(entropy, b"docx4-agile-hmac-key", &mut hmac_key_plain)?;
         Ok(Self {
             spin_count,
             key_bits: 256,
@@ -279,6 +332,14 @@ fn decode_aligned_cipher_blob(
 }
 
 pub fn parse_agile_encryption_info(info_stream: &[u8]) -> Result<AgileDescriptor, CryptoError> {
+    parse_agile_encryption_info_with_policy(info_stream, &CryptoPolicy::default())
+}
+
+/// Parses an Agile 4.4 `EncryptionInfo` stream under a host [`CryptoPolicy`].
+pub fn parse_agile_encryption_info_with_policy(
+    info_stream: &[u8],
+    policy: &CryptoPolicy,
+) -> Result<AgileDescriptor, CryptoError> {
     if info_stream.len() < 8 {
         return Err(CryptoError::TruncatedStream("EncryptionInfo < 8 bytes"));
     }
@@ -329,9 +390,9 @@ pub fn parse_agile_encryption_info(info_stream: &[u8]) -> Result<AgileDescriptor
                                 .map_err(|_| {
                                     CryptoError::MalformedDescriptor("invalid Agile spinCount")
                                 })?;
-                            if spin > MAX_AGILE_SPIN_COUNT {
+                            if spin == 0 || spin > policy.max_agile_spin_count {
                                 return Err(CryptoError::MalformedDescriptor(
-                                    "Agile spinCount exceeds 10,000,000 DoS guard",
+                                    "Agile spinCount exceeds configured policy ceiling or is zero",
                                 ));
                             }
                             let ev_in = decode_aligned_cipher_blob(
@@ -392,7 +453,23 @@ pub fn decrypt_agile_streams(
     encrypted_pkg: &[u8],
     password: &str,
 ) -> Result<Vec<u8>, CryptoError> {
-    let desc = parse_agile_encryption_info(info_stream)?;
+    decrypt_agile_streams_with_policy(
+        info_stream,
+        encrypted_pkg,
+        password,
+        &CryptoPolicy::default(),
+    )
+}
+
+/// Decrypts Agile 4.4 `EncryptionInfo` + `EncryptedPackage` streams under a
+/// host [`CryptoPolicy`].
+pub fn decrypt_agile_streams_with_policy(
+    info_stream: &[u8],
+    encrypted_pkg: &[u8],
+    password: &str,
+    policy: &CryptoPolicy,
+) -> Result<Vec<u8>, CryptoError> {
+    let desc = parse_agile_encryption_info_with_policy(info_stream, policy)?;
     if desc.encrypted_hmac_key.is_empty() || desc.encrypted_hmac_value.is_empty() {
         return Err(CryptoError::IntegrityCheckFailed);
     }
@@ -550,14 +627,24 @@ pub fn encrypt_agile_package(
     password: &str,
     params: &AgileEncryptParams,
 ) -> Result<Vec<u8>, CryptoError> {
+    encrypt_agile_package_with_policy(plain_zip, password, params, &CryptoPolicy::default())
+}
+
+/// Encrypts `plain_zip` into an Agile 4.4 OLE2 container under a host [`CryptoPolicy`].
+pub fn encrypt_agile_package_with_policy(
+    plain_zip: &[u8],
+    password: &str,
+    params: &AgileEncryptParams,
+    policy: &CryptoPolicy,
+) -> Result<Vec<u8>, CryptoError> {
     if !matches!(params.key_bits, 128 | 192 | 256) {
         return Err(CryptoError::MalformedDescriptor(
             "Agile key_bits must be 128, 192, or 256",
         ));
     }
-    if params.spin_count == 0 || params.spin_count > MAX_AGILE_SPIN_COUNT {
+    if params.spin_count == 0 || params.spin_count > policy.max_agile_spin_count {
         return Err(CryptoError::MalformedDescriptor(
-            "Agile spin_count must be within 1..=10_000_000",
+            "Agile spin_count exceeds configured policy ceiling or is zero",
         ));
     }
     let key_bytes = params.key_bits / 8;
@@ -692,7 +779,16 @@ pub fn encrypt_agile_package(
 }
 
 pub fn read_cfb_encryption_streams(ole_bytes: &[u8]) -> Result<(Vec<u8>, Vec<u8>), CryptoError> {
-    let arch = CfbContainer::open(ole_bytes.to_vec(), CfbLimits::default())
+    read_cfb_encryption_streams_with_limits(ole_bytes, CfbLimits::default())
+}
+
+/// Reads `EncryptionInfo` and `EncryptedPackage` from an OLE2 CFB container
+/// under explicit [`CfbLimits`].
+pub fn read_cfb_encryption_streams_with_limits(
+    ole_bytes: &[u8],
+    limits: CfbLimits,
+) -> Result<(Vec<u8>, Vec<u8>), CryptoError> {
+    let arch = CfbContainer::open(ole_bytes.to_vec(), limits)
         .map_err(|_| CryptoError::NotAnEncryptedOfficePackage)?;
     let info = arch
         .read_stream("EncryptionInfo")

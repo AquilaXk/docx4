@@ -5,7 +5,7 @@ use docx4_cfb::build_cfb_v3_container;
 use crate::aes::AesCipher;
 use crate::agile::encode_utf16le;
 use crate::sha::sha1_digest;
-use crate::{ct_eq, fill_os_csprng, zeroize_bytes, CryptoError};
+use crate::{ct_eq, expand_caller_entropy, fill_os_csprng, zeroize_bytes, CryptoError};
 
 const ALG_ID_AES_128: u32 = 0x0000_660E;
 const ALG_ID_AES_192: u32 = 0x0000_660F;
@@ -186,6 +186,23 @@ pub fn encrypt_standard_package_random(
     let mut verifier = [0u8; 16];
     fill_os_csprng(&mut salt)?;
     fill_os_csprng(&mut verifier)?;
+    let res = encrypt_standard_package(plain_zip, password, &salt, &verifier);
+    zeroize_bytes(&mut salt);
+    zeroize_bytes(&mut verifier);
+    res
+}
+
+/// Encrypts `plain_zip` with Standard AES-128 using caller-supplied entropy
+/// (`>= 32` non-zero bytes), without consulting OS or global RNG state.
+pub fn encrypt_standard_package_with_entropy(
+    plain_zip: &[u8],
+    password: &str,
+    entropy: &[u8],
+) -> Result<Vec<u8>, CryptoError> {
+    let mut salt = [0u8; 16];
+    let mut verifier = [0u8; 16];
+    expand_caller_entropy(entropy, b"docx4-std-salt", &mut salt)?;
+    expand_caller_entropy(entropy, b"docx4-std-verifier", &mut verifier)?;
     let res = encrypt_standard_package(plain_zip, password, &salt, &verifier);
     zeroize_bytes(&mut salt);
     zeroize_bytes(&mut verifier);

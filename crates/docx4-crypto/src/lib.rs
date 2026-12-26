@@ -29,9 +29,11 @@ pub mod xmldsig;
 
 pub use aes::AesCipher;
 pub use agile::{
-    decrypt_agile_streams, derive_agile_iv, derive_agile_key, derive_agile_spun_hash,
-    encrypt_agile_package, expand_agile_block_key, parse_agile_encryption_info,
-    read_cfb_encryption_streams, AgileDescriptor, AgileEncryptParams,
+    decrypt_agile_streams, decrypt_agile_streams_with_policy, derive_agile_iv, derive_agile_key,
+    derive_agile_spun_hash, encrypt_agile_package, encrypt_agile_package_with_policy,
+    expand_agile_block_key, parse_agile_encryption_info, parse_agile_encryption_info_with_policy,
+    read_cfb_encryption_streams, read_cfb_encryption_streams_with_limits, AgileDescriptor,
+    AgileEncryptParams, DEFAULT_MAX_AGILE_SPIN_COUNT,
 };
 pub use bigint_rsa::{build_emsa_pkcs1v15, BigUint, DerReader, RsaPublicKey};
 pub use ctr_gcm::{
@@ -40,7 +42,8 @@ pub use ctr_gcm::{
 };
 pub use doc_protect::{
     compute_document_protection_hash, compute_legacy_word_xor_verifier, odf_aes256_decrypt_entry,
-    odf_aes256_encrypt_entry, verify_document_protection_password, DocumentProtectionCredentials,
+    odf_aes256_encrypt_entry, verify_document_protection_password,
+    verify_document_protection_password_with_policy, DocumentProtectionCredentials,
     OdfEncryptedEntryMeta,
 };
 pub use keywrap_modes::{
@@ -53,13 +56,67 @@ pub use sha::{
 };
 pub use standard::{
     decrypt_standard_streams, derive_standard_aes_key, encrypt_standard_package,
-    encrypt_standard_package_random,
+    encrypt_standard_package_random, encrypt_standard_package_with_entropy,
 };
 pub use xmldsig::{
     canonicalize_xml_fragment, parse_xml_signature, validate_encryption_info_strict,
     verify_xml_signature, EncryptionInfoSummary, ParsedXmlSignature, XmlDsigKeyMaterial,
     XmlDsigReference, XmlSignatureReport,
 };
+
+/// Host-configurable Fail-Closed policy for `[MS-OFFCRYPTO]` parsing,
+/// decryption, encryption, and document-protection verification.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct CryptoPolicy {
+    /// Maximum Agile `spinCount` accepted when parsing, decrypting, or
+    /// encrypting. Defaults to [`DEFAULT_MAX_AGILE_SPIN_COUNT`] (`10_000_000`);
+    /// hosts may lower it (for example to `1_000_000`).
+    pub max_agile_spin_count: u32,
+    /// Maximum `spinCount` accepted when verifying `w:documentProtection`.
+    pub max_doc_protection_spin_count: u32,
+    /// CFB limits applied when opening encrypted OLE2 containers.
+    pub cfb_limits: docx4_cfb::CfbLimits,
+}
+
+impl Default for CryptoPolicy {
+    fn default() -> Self {
+        Self {
+            max_agile_spin_count: DEFAULT_MAX_AGILE_SPIN_COUNT,
+            max_doc_protection_spin_count: DEFAULT_MAX_AGILE_SPIN_COUNT,
+            cfb_limits: docx4_cfb::CfbLimits::default(),
+        }
+    }
+}
+
+impl CryptoPolicy {
+    /// Returns the default policy (`max_agile_spin_count = 10_000_000`).
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Sets the upper bound on Agile `spinCount`.
+    #[must_use]
+    pub const fn with_max_agile_spin_count(mut self, max_spins: u32) -> Self {
+        self.max_agile_spin_count = max_spins;
+        self
+    }
+
+    /// Sets the upper bound on `w:documentProtection` `spinCount`.
+    #[must_use]
+    pub const fn with_max_doc_protection_spin_count(mut self, max_spins: u32) -> Self {
+        self.max_doc_protection_spin_count = max_spins;
+        self
+    }
+
+    /// Sets the CFB container limits used when reading encrypted OLE2 packages.
+    #[must_use]
+    pub const fn with_cfb_limits(mut self, limits: docx4_cfb::CfbLimits) -> Self {
+        self.cfb_limits = limits;
+        self
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
@@ -185,87 +242,45 @@ pub fn fill_os_csprng(buf: &mut [u8]) -> Result<(), CryptoError> {
     Ok(())
 }
 
-static STD_DRBG: Mutex<Option<HostCsprngState>> = Mutex::new(None);
-
-fn mix_std_random_state_entropy() -> [u8; 32] {
-    use std::collections::hash_map::RandomState;
-    use std::hash::{BuildHasher, Hash, Hasher};
-    use std::sync::atomic::{AtomicU64, Ordering};
-    use std::time::{Instant, SystemTime, UNIX_EPOCH};
-
-    static SEED_SEQ: AtomicU64 = AtomicU64::new(1);
-    let seq = SEED_SEQ.fetch_add(1, Ordering::Relaxed);
-    let mut material = Vec::with_capacity(96);
-    // Rust std's RandomState::new() seeds each instance from the OS CSPRNG
-    // (BCryptGenRandom on Windows, getrandom/urandom on Unix).
-    for domain in 0u64..4 {
-        let rs = RandomState::new();
-        let mut h = rs.build_hasher();
-        domain.hash(&mut h);
-        seq.hash(&mut h);
-        material.extend_from_slice(&h.finish().to_le_bytes());
-    }
-    if let Ok(dur) = SystemTime::now().duration_since(UNIX_EPOCH) {
-        material.extend_from_slice(&dur.as_nanos().to_le_bytes());
-    }
-    let inst = Instant::now();
-    let rs_meta = RandomState::new();
-    let mut h_meta = rs_meta.build_hasher();
-    inst.hash(&mut h_meta);
-    std::thread::current().id().hash(&mut h_meta);
-    std::process::id().hash(&mut h_meta);
-    material.extend_from_slice(&h_meta.finish().to_le_bytes());
-
-    let digest = sha256_digest(&material);
-    zeroize_bytes(&mut material);
-    digest
-}
-
-/// Generates cryptographically strong bytes using a SHA-256 CTR-DRBG seeded from
-/// Rust `std`'s OS-backed `RandomState` (`BCryptGenRandom` on Windows) plus monotonic
-/// time and thread/process mixing, with forward-secret rekeying and zero `unsafe` code.
-pub fn fill_std_drbg_csprng(buf: &mut [u8]) -> Result<(), CryptoError> {
-    if buf.is_empty() {
-        return Ok(());
-    }
-    let mut guard = STD_DRBG.lock().unwrap_or_else(|e| e.into_inner());
-    let state = guard.get_or_insert_with(|| HostCsprngState {
-        key: mix_std_random_state_entropy(),
-        counter: 1,
-    });
-    let mut offset = 0usize;
-    while offset < buf.len() {
-        let mut block_in = [0u8; 40];
-        block_in[..32].copy_from_slice(&state.key);
-        block_in[32..40].copy_from_slice(&state.counter.to_le_bytes());
-        state.counter = state.counter.wrapping_add(1);
-        let digest = sha256_digest(&block_in);
-        let take = (buf.len() - offset).min(digest.len());
-        buf[offset..offset + take].copy_from_slice(&digest[..take]);
-        offset += take;
-    }
-    let fresh = mix_std_random_state_entropy();
-    let mut rekey_in = [0u8; 72];
-    rekey_in[..32].copy_from_slice(&state.key);
-    rekey_in[32..40].copy_from_slice(&state.counter.to_le_bytes());
-    rekey_in[40..72].copy_from_slice(&fresh);
-    state.key = sha256_digest(&rekey_in);
-    state.counter = state.counter.wrapping_add(1);
-    zeroize_bytes(&mut rekey_in);
-    if buf.len() >= 16 && buf.iter().all(|&b| b == 0) {
+/// Derives `out.len()` pseudorandom bytes from caller-supplied `entropy`
+/// (`>= 32` non-zero bytes) using domain-separated SHA-256 counter expansion.
+/// Fails closed if `entropy` is too short or all-zero.
+pub(crate) fn expand_caller_entropy(
+    entropy: &[u8],
+    label: &[u8],
+    out: &mut [u8],
+) -> Result<(), CryptoError> {
+    if entropy.len() < 32 || entropy.iter().all(|&b| b == 0) {
         return Err(CryptoError::CsprngUnavailable(
-            "degenerate all-zero DRBG output",
+            "caller entropy must be at least 32 non-zero bytes",
         ));
     }
+    let mut offset = 0usize;
+    let mut ctr = 0u32;
+    let mut material = Vec::with_capacity(label.len() + entropy.len() + 8);
+    while offset < out.len() {
+        material.clear();
+        material.extend_from_slice(label);
+        material.push(0);
+        material.extend_from_slice(&ctr.to_le_bytes());
+        material.extend_from_slice(entropy);
+        let digest = sha256_digest(&material);
+        let take = (out.len() - offset).min(digest.len());
+        out[offset..offset + take].copy_from_slice(&digest[..take]);
+        offset += take;
+        ctr = ctr.wrapping_add(1);
+    }
+    zeroize_bytes(&mut material);
     Ok(())
 }
 
-#[cfg(all(not(unix), not(target_arch = "wasm32")))]
-pub fn fill_os_csprng(buf: &mut [u8]) -> Result<(), CryptoError> {
-    fill_std_drbg_csprng(buf)
-}
-
-#[cfg(target_arch = "wasm32")]
+/// Fills `buf` from the host-seeded CSPRNG on non-Unix and WebAssembly targets.
+///
+/// Non-Unix targets do not fall back to `RandomState`, timestamps, or PIDs:
+/// hosts must supply cryptographic entropy via [`seed_host_csprng`] (or pass
+/// explicit per-call entropy to [`AgileEncryptParams::from_entropy`] /
+/// [`encrypt_standard_package_with_entropy`]), otherwise this fails closed.
+#[cfg(not(all(unix, not(target_arch = "wasm32"))))]
 pub fn fill_os_csprng(buf: &mut [u8]) -> Result<(), CryptoError> {
     fill_host_csprng(buf)
 }
@@ -278,14 +293,25 @@ pub fn is_encrypted_office_package(bytes: &[u8]) -> bool {
 }
 
 pub fn decrypt_office_package(ole_bytes: &[u8], password: &str) -> Result<Vec<u8>, CryptoError> {
-    let (info, pkg) = read_cfb_encryption_streams(ole_bytes)?;
+    decrypt_office_package_with_policy(ole_bytes, password, &CryptoPolicy::default())
+}
+
+/// Decrypts an `[MS-OFFCRYPTO]` Agile 4.4 or Standard 2..4.2 OLE2 package under
+/// a host-supplied [`CryptoPolicy`] (for example capping Agile `spinCount` at
+/// `1_000_000` and CFB directories at `4_096`).
+pub fn decrypt_office_package_with_policy(
+    ole_bytes: &[u8],
+    password: &str,
+    policy: &CryptoPolicy,
+) -> Result<Vec<u8>, CryptoError> {
+    let (info, pkg) = read_cfb_encryption_streams_with_limits(ole_bytes, policy.cfb_limits)?;
     if info.len() < 4 {
         return Err(CryptoError::TruncatedStream("EncryptionInfo < 4 bytes"));
     }
     let major = u16::from_le_bytes([info[0], info[1]]);
     let minor = u16::from_le_bytes([info[2], info[3]]);
     if major == 4 && minor == 4 {
-        decrypt_agile_streams(&info, &pkg, password)
+        decrypt_agile_streams_with_policy(&info, &pkg, password, policy)
     } else if minor == 2 && matches!(major, 2..=4) {
         decrypt_standard_streams(&info, &pkg, password)
     } else {
@@ -392,13 +418,22 @@ mod csprng_tests {
     use super::*;
 
     #[test]
-    fn std_drbg_csprng_produces_distinct_nonzero_blocks_without_unsafe() {
+    fn host_csprng_fails_closed_when_unseeded_and_expands_caller_entropy() {
+        // Explicit caller entropy rejects short or all-zero inputs.
+        let mut out = [0u8; 32];
+        assert!(matches!(
+            expand_caller_entropy(&[1u8; 16], b"test", &mut out),
+            Err(CryptoError::CsprngUnavailable(_))
+        ));
+        assert!(matches!(
+            expand_caller_entropy(&[0u8; 32], b"test", &mut out),
+            Err(CryptoError::CsprngUnavailable(_))
+        ));
+        let seed = [0x5Au8; 32];
         let mut a = [0u8; 32];
         let mut b = [0u8; 32];
-        fill_std_drbg_csprng(&mut a).unwrap();
-        fill_std_drbg_csprng(&mut b).unwrap();
-        assert!(!a.iter().all(|&x| x == 0));
-        assert!(!b.iter().all(|&x| x == 0));
-        assert_ne!(a, b, "consecutive DRBG blocks must differ");
+        expand_caller_entropy(&seed, b"domain-a", &mut a).unwrap();
+        expand_caller_entropy(&seed, b"domain-b", &mut b).unwrap();
+        assert_ne!(a, b);
     }
 }

@@ -3,7 +3,7 @@
 use crate::aes::AesCipher;
 use crate::agile::encode_utf16le;
 use crate::sha::{pbkdf2_derive, sha256_digest, HashAlgorithm};
-use crate::{b64_decode, b64_encode, ct_eq, CryptoError};
+use crate::{b64_decode, b64_encode, ct_eq, CryptoError, CryptoPolicy};
 
 const INITIAL_CODE_ARRAY: [u16; 15] = [
     0xE1F0, 0x1D0F, 0xCC9C, 0x84C0, 0x110C, 0x0E10, 0xF1CE, 0x313E, 0x1872, 0xE139, 0xD40F, 0x84F9,
@@ -104,9 +104,28 @@ pub fn verify_document_protection_password(
     alg: HashAlgorithm,
     spin_count: u32,
 ) -> Result<bool, CryptoError> {
-    if spin_count > 10_000_000 {
+    verify_document_protection_password_with_policy(
+        password,
+        salt_b64,
+        expected_hash_b64,
+        alg,
+        spin_count,
+        &CryptoPolicy::default(),
+    )
+}
+
+/// Verifies a `w:documentProtection` password hash under a host [`CryptoPolicy`].
+pub fn verify_document_protection_password_with_policy(
+    password: &str,
+    salt_b64: &str,
+    expected_hash_b64: &str,
+    alg: HashAlgorithm,
+    spin_count: u32,
+    policy: &CryptoPolicy,
+) -> Result<bool, CryptoError> {
+    if spin_count > policy.max_doc_protection_spin_count {
         return Err(CryptoError::MalformedDescriptor(
-            "protection spinCount > 10,000,000",
+            "protection spinCount exceeds configured policy ceiling",
         ));
     }
     let salt = b64_decode(salt_b64)?;
