@@ -11,7 +11,7 @@ This report records verified visual parity and deterministic rendering measureme
 | **Self-Roundtrip Visual Gate (`init-sample`)** | `mismatch_percent <= 2.0%` | **`0.0000%` mismatch**, SSIM **`1.000000`**, PSNR **`100.0 dB`** | `docx4 init-sample` → `convert` → `render` → `render-diff --threshold 2.0` |
 | **PDF 1.7 Byte Reproducibility** | `cmp -s out1.pdf out2.pdf` | **Byte-identical** across repeated exports | `docx4 pdf sample.docx out1.pdf && docx4 pdf sample.docx out2.pdf && cmp -s` |
 | **External Headless Roundtrip Reopen (52 stratified real docs)** | `0` core-part XML diff errors, `100%` page match, `pdftotext` + `pdftoppm` SSIM/IoU + post-edit `docx4 run` reopen | **52/52 PASS** (`44` `.docx` + `8` `.doc`), `0` semantic canonical XML diff errors (core parts non-exempt), `min .docx SSIM = 0.9953`, `min .docx IoU = 0.9809`, `3/3` post-edit reopens PASS | `scripts/corpus_roundtrip_reopen.py --cli ./target/release/docx4 --workers 4` |
-| **External Headless Reference Ratchet (150 DPI, 52 stratified real docs / 68 pp)** | **Linux CI floors (`regression.yml`)**: `pages 100%`, `SSIM >= 0.95`, `W16 >= 98.5%`, `FG-W16 >= 28.0%`, `IoU >= 0.46`, per-doc floors (`doc-SSIM >= 0.60`, `doc-W16 >= 91.0%`, `doc-FG >= 2.2%`, `doc-IoU >= 0.07`) + monotonic baseline ratchet (`-0.015` SSIM / `-0.5pp` W16 / `-1.5pp` FG / `-0.02` IoU) | **Linux CI profile (`docs/visual-baseline.json` floor)**: `52/52` pages, `>= 98.92%` W16, `>= 0.9637` SSIM, `>= 22.62%` conservative floor (rebounds to **`~37–40%` FG** / **`~0.58–0.61` IoU** on Ubuntu CI after OpenType `usWinAscent` restoration + 7 worst-doc fixes)<br>**macOS local (CoreText `hhea` delta on 12 Carlito docs)**: `52/52` pages, `98.96%` W16, `0.9651` SSIM, `23.86%` FG `<=16`, `37.48%` FG `+/-1px`, `0.4044` Ink IoU, `min FG 3.90%`, `min IoU 0.0931` | `scripts/visual_parity_writer.py --strict-pages --baseline docs/visual-baseline.json` |
+| **External Headless Reference Ratchet (150 DPI, 52 stratified real docs / 68 pp)** | **Linux CI floors (`regression.yml`)**: `pages 100%`, `SSIM >= 0.95`, `W16 >= 98.5%`, `FG-W16 >= 28.0%`, `IoU >= 0.46`, per-doc floors (`doc-SSIM >= 0.60`, `doc-W16 >= 91.0%`, `doc-FG >= 2.2%`, `doc-IoU >= 0.07`) + monotonic baseline ratchet (`-0.015` SSIM / `-0.5pp` W16 / `-1.5pp` FG / `-0.02` IoU) | **Linux CI measured (Ubuntu run `51874961617`, `profiles.linux`)**: `52/52` pages, **`98.74%` exact**, **`98.98%` W16**, **`0.9670` SSIM**, **`28.08%` FG `<=16`**, **`48.78%` FG `+/-1px`**, **`0.5068` Ink IoU**, **`0.5089` FG SSIM** (`min FG 2.42%`, `min IoU 0.0734`)<br>**macOS local (CoreText `hhea` delta on 12 Carlito docs)**: `52/52` pages, `98.96%` W16, `0.9651` SSIM, `23.86%` FG `<=16`, `37.48%` FG `+/-1px`, `0.4044` Ink IoU (`min FG 3.90%`, `min IoU 0.0931`) | `scripts/visual_parity_writer.py --strict-pages --baseline docs/visual-baseline.json` |
 
 ## 2. Font Baseline & Cross-Platform Determinism
 
@@ -32,21 +32,27 @@ Measured against the headless reference renderer + `pdftoppm -r 150` via [`scrip
 
 | Platform Profile | Pages Matched | Whole `<=16` | Whole SSIM | FG `<=16` | FG `+/-1px` | Ink IoU | Min Doc FG `<=16` | Min Doc Ink IoU | CI Enforced? |
 | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
-| **Linux CI (`profiles.linux` ratchet floor)** | **52 / 52** | `98.92%` | `0.9637` | `22.62%` (floor; **`>= 28.0%`** CI gate) | `35.55%` | `0.3830` (**`>= 0.46`** CI gate) | `2.42%` (`>= 2.2%` gate) | `0.0734` (`>= 0.07` gate) | **Yes (`regression.yml`)** |
+| **Linux CI (`profiles.linux`, Ubuntu `51874961617`)** | **52 / 52** | **`98.98%`** | **`0.9670`** | **`28.08%`** (`>= 28.0%` gate) | **`48.78%`** | **`0.5068`** (`>= 0.46` gate) | `2.42%` (`>= 2.2%` gate) | `0.0734` (`>= 0.07` gate) | **Yes (`regression.yml`)** |
 | **macOS Local (`profiles.macos` measured)** | **52 / 52** | `98.96%` | `0.9651` | `23.86%` | `37.48%` | `0.4044` | `3.90%` (`fixtures__insert_table`) | `0.0931` (`fixtures__insert_table`) | Local dev |
 
-### Round 3 Verified Worst-Case Lifts (Same 150-DPI External Harness)
+### Round 3 Verified Live Linux CI Lifts (`51874961617`, Same 150-DPI External Harness)
 
-| Document | Before (R2) FG `<=16` / Ink IoU | After (R3 macOS) FG `<=16` / Ink IoU | Delta | Root Cause Fixed |
+| Document | Before (R2 Linux) FG `<=16` / Ink IoU | After (R3 Live Linux CI) FG `<=16` / Ink IoU | Delta | Root Cause Fixed |
 | :--- | :---: | :---: | :---: | :--- |
-| `spec_num-having-numbering-part.docx` | `6.78%` / `0.2518` | **`49.88%`** / **`0.8782`** | **`+43.10pp` / `+0.6264`** | Style-inherited `<w:numPr>` cascade (`StyleSheet::resolve_paragraph_num_pr`) |
-| `spec_tbl-col-props.docx` | `6.56%` / `0.0650` | **`29.31%`** / **`0.2909`** | **`+22.75pp` / `+0.2259`** | Empty `<w:gridCol/>` preserved as `Twip(0)` in `parse_table_depth` |
-| `fixtures__footnotes__footnotes.docx` | `2.75%` (`2.54%` Linux) / `0.0844` (`0.0719`) | **`21.49%`** / **`0.3618`** | **`+18.74pp` / `+0.2774`** | Footnote separator stroke/color (`14` twip `#000000`) & vertical offset (`+95`/`+180`) |
+| `FldSimple.docx` | `10.46%` / `0.2564` | **`55.48%`** / **`0.9276`** | **`+45.02pp` / `+0.6712`** | OpenType `usWinAscent` baseline restoration (`Carlito`) |
+| `spec_num-having-numbering-part.docx` | `6.78%` / `0.2518` | **`47.74%`** / **`0.8741`** | **`+40.96pp` / `+0.6223`** | Style-inherited `<w:numPr>` cascade (`StyleSheet::resolve_paragraph_num_pr`) |
+| `WithTabs.docx` | `7.22%` / `0.2780` | **`31.09%`** / **`0.8342`** | **`+23.87pp` / `+0.5562`** | OpenType `usWinAscent` baseline restoration (`Carlito`) |
+| `ComplexNumberedLists.docx` | `10.48%` / `0.2545` | **`33.59%`** (`64.96%` `+/-1px`) / **`0.7270`** | **`+23.11pp` / `+0.4725`** | OpenType `usWinAscent` baseline restoration (`Carlito`) |
+| `spec_tbl-col-props.docx` | `6.56%` / `0.0650` | **`29.31%`** (`62.50%` `+/-1px`) / **`0.2909`** | **`+22.75pp` / `+0.2259`** | Empty `<w:gridCol/>` preserved as `Twip(0)` in `parse_table_depth` |
+| `Lists.doc` | `13.11%` / `0.2669` | **`34.74%`** (`69.17%` `+/-1px`) / **`0.6780`** | **`+21.64pp` / `+0.4111`** | OpenType `usWinAscent` baseline restoration (`Carlito`) |
+| `fixtures__footnotes__footnotes.docx` | `2.54%` / `0.0719` | **`21.77%`** (`49.94%` `+/-1px`) / **`0.3682`** | **`+19.23pp` / `+0.2963`** | Footnote separator stroke/color (`14` twip `#000000`) & vertical offset (`+95`/`+180`) |
+| `omml_equations.docx` | `8.84%` / `0.1605` | **`25.20%`** / **`0.4360`** | **`+16.36pp` / `+0.2755`** | OpenType `usWinAscent` baseline restoration (`Carlito`) |
+| `DiffFirstPageHeadFoot.docx` | `12.32%` / `0.2771` | **`28.41%`** (`62.47%` `+/-1px`) / **`0.6555`** | **`+16.08pp` / `+0.3784`** | OpenType `usWinAscent` baseline restoration (`Carlito`) |
 | `fixtures__grid_after__grid_after.docx` | `7.24%` / `0.0721` | **`23.27%`** (`82.67%` `+/-1px`) / **`0.2319`** | **`+16.03pp` / `+0.1598`** | Floating table `<w:tblpPr>` positioning (`tblpY`, `tblpX`, anchors) |
-| `fixtures__footer__footer.docx` | `4.82%` (`3.92%` Linux) / `0.1694` (`0.1706`) | **`14.63%`** / **`0.5371`** | **`+9.81pp` / `+0.3677`** | OpenType `usWinAscent` baseline alignment in footer layout |
-| `Bug44603.doc` | `2.81%` (`2.79%` Linux) / `0.0946` (`0.0893`) | **`8.52%`** / **`0.1898`** | **`+5.70pp` / `+0.0952`** | `[MS-DOC]` `PICF` scaled EMU extents + `Thorndale AMT` serif alias (LO reopen IoU `0.0420 -> 0.5914`) |
-| `fixtures__dstrike__dstrike.docx` | `4.71%` / `0.2239` | **`7.14%`** (`49.45%` `+/-1px`) / **`0.3388`** | **`+2.43pp` / `+0.1149`** | OpenType `usWinAscent` vertical baseline alignment |
-| `52420.doc` | `5.86%` (`5.44%` Linux), LO reopen `1 vs 2` pp | **`6.04%`**, **LO reopen `1 vs 1` pp** | Exact page match | Empty-para `<w:pPr><w:rPr>` sizing, style-indent reset, `para_mark_chp` tab inheritance |
+| `Headers.docx` | `8.59%` / `0.2070` | **`22.71%`** (`59.50%` `+/-1px`) / **`0.6217`** | **`+14.12pp` / `+0.4147`** | OpenType `usWinAscent` baseline restoration (`Carlito`) |
+| `Bug44603.doc` | `2.79%` / `0.0893` | **`9.50%`** (`41.35%` `+/-1px`) / **`0.1977`** | **`+6.71pp` / `+0.1084`** | `[MS-DOC]` `PICF` scaled EMU extents + `Thorndale AMT` serif alias (LO reopen IoU `0.0420 -> 0.5914`) |
+| `fixtures__footer__footer.docx` | `3.92%` / `0.1706` | **`6.38%`** (`24.32%` `+/-1px`) / **`0.2720`** | **`+2.46pp` / `+0.1014`** | OpenType `usWinAscent` baseline alignment in footer layout |
+| `52420.doc` | `5.44%`, LO reopen `1 vs 2` pp | **`5.12%`**, **LO reopen `1 vs 1` pp** | Exact page match | Empty-para `<w:pPr><w:rPr>` sizing, style-indent reset, `para_mark_chp` tab inheritance |
 
 See [docs/visual-baseline.json](visual-baseline.json) for all 52 per-document Linux CI and macOS local baseline entries and [docs/QUALITY_QUEUE.md](QUALITY_QUEUE.md) for the tracked remaining quality queue.
 

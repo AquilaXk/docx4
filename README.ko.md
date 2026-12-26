@@ -145,7 +145,7 @@ DOCX4_FONT_DIR=assets/fonts cargo run --locked -p docx4 --example render_and_exp
 | **PDF 1.7 바이트 재현성** | 반복 출력 **바이트 동일** (`cmp -s out1.pdf out2.pdf`) |
 | **SHA-256 고정 454개 코퍼스 (`281` `.docx` + `173` `.doc`)** | **패닉 `0`건**, 다중 파트 `save_bytes()` + **핵심 파트 비면제 의미론적 정규 XML diff** + 전 페이지 `0-LSB` 픽셀 검증 + `audit_relationships()` 라운드트립, `.doc` 100% 명시 분류(`162`건 변환 + `3`건 암호화 + `8`건 손상 실패 닫힘) |
 | **외부 헤드리스 라운드트립 재오픈 (계층화 52문서)** | **52/52 PASS** (`44` `.docx` + `8` `.doc`), 핵심 파트 정규 XML diff 오류 `0`건, 쪽수 `100%` 일치, `pdftotext` + `pdftoppm` (`최저 .docx SSIM 0.9953`, `최저 .docx IoU 0.9809`), 편집 후 `docx4 run` 재오픈 `3/3` 통과 |
-| **외부 헤드리스 참조 래칫 (150 DPI, 계층화 실제 코퍼스 52문서 / 68쪽)** | **Linux CI 강제 (`regression.yml`)**: `52/52` 쪽수 일치, 하한 **`SSIM >= 0.95`**, **`W16 >= 98.5%`**, **`FG-W16 >= 28.0%`**, **`IoU >= 0.46`**, 문서별 하한(`doc-SSIM >= 0.60`, `doc-FG >= 2.2%`, `doc-IoU >= 0.07`) + 단조 기준선 래칫(`docs/visual-baseline.json`)<br>**macOS 로컬 (Carlito 12문서 CoreText `hhea` 편차 포함)**: `52/52` 쪽수 일치, `98.96%` W16, `0.9651` SSIM, `23.86%` FG `<=16`, `37.48%` FG `+/-1px`, `0.4044` Ink IoU (`최저 FG 3.90%`, `최저 IoU 0.0931`) |
+| **외부 헤드리스 참조 래칫 (150 DPI, 계층화 실제 코퍼스 52문서 / 68쪽)** | **Linux CI 실측 (`regression.yml`, Ubuntu `51874961617`)**: `52/52` 쪽수 일치, **`98.98%` W16**, **`0.9670` SSIM**, **`28.08%` FG `<=16`** (`>= 28.0%`), **`48.78%` FG `+/-1px`**, **`0.5068` Ink IoU** (`>= 0.46`), `최저 FG 2.42%` (`>= 2.2%`), `최저 IoU 0.0734` (`>= 0.07`) + 단조 기준선 래칫(`docs/visual-baseline.json`)<br>**macOS 로컬 (Carlito 12문서 CoreText `hhea` 편차 포함)**: `52/52` 쪽수 일치, `98.96%` W16, `0.9651` SSIM, `23.86%` FG `<=16`, `37.48%` FG `+/-1px`, `0.4044` Ink IoU (`최저 FG 3.90%`, `최저 IoU 0.0931`) |
 | **증분 말단 재배치 (200문단 기준)** | 접두·접미 COW 재배치 중앙값 **`2.79 us`** (전체 조판과 차이 `0`쪽, CI `<= 2.0x` 5회 중앙값 기준선 게이트 적용) |
 
 <details>
@@ -154,7 +154,7 @@ DOCX4_FONT_DIR=assets/fonts cargo run --locked -p docx4 --example render_and_exp
 [`scripts/visual_parity_writer.py`](scripts/visual_parity_writer.py)로 계층화된 실제 코퍼스 52개 문서를 헤드리스 참조 렌더러 + `pdftoppm -r 150` 결과와 직접 비교하고 Linux CI에서 평균 하한, 문서별 하한, **및 [`docs/visual-baseline.json`](docs/visual-baseline.json) 대비 단조 회귀 래칫**으로 검증합니다. 플랫폼별 전체 비교와 최악 문서 개선 큐는 [docs/PIXEL_PARITY_REPORT.md](docs/PIXEL_PARITY_REPORT.md)와 [docs/QUALITY_QUEUE.md](docs/QUALITY_QUEUE.md)에 있습니다.
 
 - **쪽수 일치:** Linux CI·macOS 로컬 모두 `52 / 52` (`100%`, 68페이지 비교)
-- **Linux CI 강제 기준 (`regression.yml` / `profiles.linux`):** `Whole <=16 >= 98.5%`, `SSIM >= 0.95`, **`FG <=16 >= 28.0%`**, **`Ink IoU >= 0.46`**, 문서별 하한(`SSIM >= 0.60`, `W16 >= 91.0%`, `FG <=16 >= 2.2%`, `Ink IoU >= 0.07`)
+- **Linux CI 강제 실측 (`regression.yml` / `profiles.linux`, Ubuntu `51874961617`):** `98.74%` 정확, `98.98%` `<=16`, **`0.9670` SSIM**, **`28.08%` FG `<=16`** (`>= 28.0%` 게이트), **`48.78%` FG `+/-1px`**, **`0.5068` Ink IoU** (`>= 0.46` 게이트), **`0.5089` FG SSIM** (`최저 SSIM 0.6209`, `최저 W16 92.68%`, `최저 FG 2.42%`, `최저 IoU 0.0734`)
 - **macOS 로컬 실측 (`profiles.macos`, Carlito 12문서 CoreText `hhea` 편차 포함):** `98.73%` 정확, `98.96%` `<=16`, **`0.9651` SSIM**, `23.86%` FG `<=16`, `37.48%` FG `+/-1px`, `0.4044` Ink IoU (`최저 SSIM 0.6214`, `최저 W16 92.23%`, `최저 FG 3.90%`, `최저 IoU 0.0931`)
 
 </details>
